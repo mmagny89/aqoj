@@ -1,4 +1,4 @@
-.PHONY: up down build logs restart shell-php shell-node console test test-only stan lint qualite ci check hooks sauvegarde
+.PHONY: up down build logs restart shell-php shell-node console test test-only stan lint qualite ci check test-ui test-ui-cible controle-leger avant-merge merger avant-pr hooks sauvegarde
 
 # Les commandes passent par la clé de service (php, node, worker, database), jamais par le nom de conteneur.
 up:
@@ -51,7 +51,31 @@ ci:
 check: ci
 	docker compose --profile frontend exec -T node sh -c 'npm audit --omit=dev --audit-level=high && npm run lint && npm test && npm run build'
 
-# Active le hook pre-push (une fois par clone) : il lance `make check` et annule le push s'il échoue.
+# Parcours d'interface (Playwright, image officielle, aucun Node sur le poste) : le stack doit tourner.
+test-ui:
+	outils/e2e.sh
+
+# En développement : @smoke + les parcours modifiés depuis la branche de base.
+test-ui-cible:
+	outils/e2e.sh --cible
+
+# Contrôle léger du push vers develop/main (style, analyse).
+controle-leger: lint stan
+
+# Niveaux de contrôle (.claude/rules/tests.md) : branche de travail = ciblé ; fusion dans develop/main = complet
+# (ceci, Playwright compris) ; push = léger, sauté si le contenu vient de passer le complet.
+avant-merge: check test-ui
+	outils/controles.sh marquer complet
+
+# Fusionne BRANCHE=<branche> dans develop/main après contrôle complet, sans pousser.
+merger:
+	outils/controles.sh merger $(BRANCHE)
+
+# Avant d'ouvrir une PR : contrôle de la CI, puis @smoke.
+avant-pr: check
+	outils/e2e.sh --smoke
+
+# Active les hooks pre-push et pre-merge-commit (une fois par clone).
 hooks:
 	git config core.hooksPath .githooks
 

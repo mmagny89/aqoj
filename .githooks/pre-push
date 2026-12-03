@@ -1,13 +1,54 @@
 #!/usr/bin/env bash
-# Hook pre-push : `make check` doit passer avant qu'un push parte. Contournement exceptionnel :
-# SKIP_CHECKS=1 git push
-if [ "${SKIP_CHECKS:-}" = "1" ]; then
-	echo "pre-push : contrôles ignorés (SKIP_CHECKS=1)."
+# pre-push — contrôle LÉGER sur un push vers develop ou main (rules/tests.md, niveaux de contrôle).
+#
+#   - push vers develop ou main : si le contenu poussé a déjà passé le contrôle complet (empreinte écrite par
+#     `make avant-merge` ou `make merger`), rien à rejouer ; sinon contrôle léger (outils/controles.sh leger) ;
+#   - autre branche : rien, sauf RUN_CHECKS=1 (rejoue les portes de la CI en local, outils/ci-local.sh) ;
+#   - SKIP_CHECKS=1 l'emporte, à justifier.
+#
+# Activation, une fois par clone : `git config core.hooksPath .githooks` (ou `make hooks`).
+cd "$(git rev-parse --show-toplevel)" || exit 1
+[ "${SKIP_CHECKS:-}" = "1" ] && { echo "pre-push : contrôles ignorés (SKIP_CHECKS=1)."; exit 0; }
+
+protegee=0
+tous_controles=1
+while read -r _ref_locale sha_local ref_distante _sha_distant; do
+	case "$ref_distante" in
+		refs/heads/develop | refs/heads/main)
+			protegee=1
+			# Suppression de branche : rien à contrôler.
+			[ "$sha_local" = "0000000000000000000000000000000000000000" ] && continue
+			arbre=$(git rev-parse "$sha_local^{tree}" 2> /dev/null) || continue
+			if [ -x outils/controles.sh ] && outils/controles.sh verifier "$arbre"; then
+				echo "pre-push : $ref_distante — contenu déjà contrôlé en complet avant la fusion."
+			else
+				tous_controles=0
+			fi
+			;;
+	esac
+done
+
+if [ "$protegee" = "1" ]; then
+	[ "$tous_controles" = "1" ] && exit 0
+	if [ ! -x outils/controles.sh ]; then
+		echo "pre-push : outils/controles.sh absent (synchroniser-outils.sh) : push annulé." >&2
+		echo "           (SKIP_CHECKS=1 git push, à justifier)" >&2
+		exit 1
+	fi
+	echo "pre-push : contenu jamais contrôlé en complet → contrôle léger…"
+	outils/controles.sh leger || { echo "pre-push : le contrôle léger a échoué, push annulé." >&2; exit 1; }
 	exit 0
 fi
-cd "$(git rev-parse --show-toplevel)" || exit 1
-echo "pre-push : make check…"
-make check || {
-	echo "pre-push : un contrôle a échoué, le push est annulé." >&2
-	exit 1
-}
+
+if [ "${RUN_CHECKS:-}" = "1" ]; then
+	[ -x outils/ci-local.sh ] || { echo "pre-push : outils/ci-local.sh absent : push annulé." >&2; exit 1; }
+	echo "pre-push : portes de la CI en local…"
+	outils/ci-local.sh || { echo "pre-push : une porte a échoué, le push est annulé." >&2; exit 1; }
+	# Portes propres au projet (ex. suite du noyau seul), hors de la synchronisation d'agence.
+	if [ -x outils/ci-projet.sh ]; then
+		outils/ci-projet.sh || { echo "pre-push : une porte propre au projet a échoué, le push est annulé." >&2; exit 1; }
+	fi
+else
+	echo "pre-push : branche de travail, contrôles non lancés (RUN_CHECKS=1 pour les rejouer)."
+fi
+exit 0
