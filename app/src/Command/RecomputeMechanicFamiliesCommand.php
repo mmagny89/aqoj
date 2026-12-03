@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Command;
 
 use App\Service\MechanicFamilyResolver;
@@ -37,16 +39,17 @@ class RecomputeMechanicFamiliesCommand extends Command
         $conn = $this->em->getConnection();
         $total = (int) $conn->fetchOne('SELECT COUNT(*) FROM game');
 
-        if ($total === 0) {
+        if (0 === $total) {
             $io->info('Aucun jeu en base.');
+
             return Command::SUCCESS;
         }
 
-        $familyMap  = $this->familyResolver->getFamilyMap();
+        $familyMap = $this->familyResolver->getFamilyMap();
         $engineKeys = array_flip(MechanicFamilyResolver::ENGINE_FAMILIES);
         $io->progressStart($total);
         $updated = 0;
-        $offset  = 0;
+        $offset = 0;
 
         while (true) {
             $rows = $conn->fetchAllAssociative(
@@ -58,15 +61,15 @@ class RecomputeMechanicFamiliesCommand extends Command
                 break;
             }
 
-            $casesFamilies  = [];
-            $casesEngines   = [];
+            $casesFamilies = [];
+            $casesEngines = [];
             $paramsFamilies = [];
-            $paramsEngines  = [];
-            $ids            = [];
+            $paramsEngines = [];
+            $ids = [];
 
             foreach ($rows as $row) {
-                $mechanics    = json_decode($row['mechanics'], true) ?? [];
-                $families     = [];
+                $mechanics = json_decode($row['mechanics'], true) ?? [];
+                $families = [];
                 $engineCounts = [];
 
                 foreach ($mechanics as $mechanic) {
@@ -83,28 +86,28 @@ class RecomputeMechanicFamiliesCommand extends Command
                 // Moteur le plus représenté en premier
                 arsort($engineCounts);
 
-                $casesFamilies[]  = 'WHEN id = ? THEN ?::jsonb';
+                $casesFamilies[] = 'WHEN id = ? THEN ?::jsonb';
                 $paramsFamilies[] = $row['id'];
                 $paramsFamilies[] = json_encode(array_keys($families));
 
-                $casesEngines[]  = 'WHEN id = ? THEN ?::jsonb';
+                $casesEngines[] = 'WHEN id = ? THEN ?::jsonb';
                 $paramsEngines[] = $row['id'];
                 $paramsEngines[] = json_encode(array_keys($engineCounts));
 
                 $ids[] = $row['id'];
-                $updated++;
+                ++$updated;
             }
 
-            $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+            $placeholders = implode(', ', array_fill(0, \count($ids), '?'));
             $conn->executeStatement(
                 'UPDATE game SET
-                    mechanic_families = CASE ' . implode(' ', $casesFamilies) . ' END,
-                    detected_engines  = CASE ' . implode(' ', $casesEngines) . ' END
-                WHERE id IN (' . $placeholders . ')',
+                    mechanic_families = CASE '.implode(' ', $casesFamilies).' END,
+                    detected_engines  = CASE '.implode(' ', $casesEngines).' END
+                WHERE id IN ('.$placeholders.')',
                 array_merge($paramsFamilies, $paramsEngines, $ids)
             );
 
-            $io->progressAdvance(count($rows));
+            $io->progressAdvance(\count($rows));
 
             $offset += $batchSize;
         }

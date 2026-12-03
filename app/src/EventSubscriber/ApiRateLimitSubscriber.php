@@ -51,7 +51,7 @@ final class ApiRateLimitSubscriber implements EventSubscriberInterface
         }
 
         $factory = $this->factoryFor($request->getPathInfo());
-        if ($factory === null) {
+        if (null === $factory) {
             return;
         }
 
@@ -75,8 +75,8 @@ final class ApiRateLimitSubscriber implements EventSubscriberInterface
     {
         return match (true) {
             str_starts_with($path, '/api/catalogue') => $this->catalogue,
-            $path === '/api/games/search' => $this->search,
-            $path === '/api/games' || str_starts_with($path, '/api/games/') || $path === '/api/theme-mappings' => $this->publicApi,
+            '/api/games/search' === $path => $this->search,
+            '/api/games' === $path || str_starts_with($path, '/api/games/') || '/api/theme-mappings' === $path => $this->publicApi,
             default => null,
         };
     }

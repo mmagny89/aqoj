@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use App\Service\JobRunControl;
@@ -44,7 +46,7 @@ final class JobStopTest extends ApiTestCase
         self::assertNotNull($this->conn()->fetchOne('SELECT stop_requested_at FROM job_run WHERE id = ?', [$id]));
 
         $liste = $this->call($client, 'GET', '/api/admin/jobs?limit=5', token: $token);
-        $ligne = array_values(array_filter($liste['runs'], fn(array $r) => $r['id'] === $id))[0];
+        $ligne = array_values(array_filter($liste['runs'], static fn (array $r) => $r['id'] === $id))[0];
         self::assertSame('running', $ligne['status']);
         self::assertNotNull($ligne['stopRequestedAt']);
     }

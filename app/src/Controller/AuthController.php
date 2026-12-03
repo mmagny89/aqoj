@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Entity\InvitationCode;
@@ -7,15 +9,15 @@ use App\Entity\User;
 use App\Repository\InvitationCodeRepository;
 use App\Repository\UserRepository;
 use App\Service\AccountMailer;
-use App\Service\UserTokens;
 use App\Service\JwtService;
+use App\Service\UserTokens;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\RateLimiter\RateLimit;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 class AuthController extends AbstractController
@@ -52,11 +54,11 @@ class AuthController extends AbstractController
         $email = trim(strtolower($data['email'] ?? ''));
         $password = $data['password'] ?? '';
 
-        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if ('' === $email || !filter_var($email, \FILTER_VALIDATE_EMAIL)) {
             return $this->json(['error' => 'Adresse e-mail invalide.'], 422);
         }
 
-        if (strlen($password) < 8) {
+        if (\strlen($password) < 8) {
             return $this->json(['error' => 'Le mot de passe doit contenir au moins 8 caractères.'], 422);
         }
 
@@ -67,19 +69,19 @@ class AuthController extends AbstractController
         // Un code est exigé selon l'environnement, et vérifié dès qu'il est fourni. L'erreur est la même
         // dans tous les cas : elle ne dit pas si le code existe, ni s'il était obligatoire.
         $code = trim((string) ($data['code'] ?? ''));
-        if ($code === '' && $requiresCode) {
+        if ('' === $code && $requiresCode) {
             return $this->json(['error' => self::INVALID_CODE], 422);
         }
 
         $user = (new User())
             ->setEmail($email)
-            ->setPasswordHash(password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]));
+            ->setPasswordHash(password_hash($password, \PASSWORD_BCRYPT, ['cost' => 12]));
 
         // Usage consommé et compte créé dans la même transaction : un échec n'use pas le code.
-        $accepted = $em->wrapInTransaction(function () use ($code, $invitations, $user, $em): bool {
-            if ($code !== '') {
+        $accepted = $em->wrapInTransaction(static function () use ($code, $invitations, $user, $em): bool {
+            if ('' !== $code) {
                 $used = $invitations->consume($code);
-                if ($used === null) {
+                if (null === $used) {
                     return false;
                 }
                 $user->setRole($used['role'])->setInvitationCode($em->getReference(InvitationCode::class, $used['id']));
@@ -118,11 +120,11 @@ class AuthController extends AbstractController
         }
 
         $data = json_decode($request->getContent(), true);
-        $token = trim((string) (is_array($data) ? ($data['token'] ?? '') : ''));
+        $token = trim((string) (\is_array($data) ? ($data['token'] ?? '') : ''));
 
-        $userId = $token !== '' ? $tokens->consume($token, UserTokens::EMAIL_VERIFICATION) : null;
-        $user = $userId !== null ? $userRepository->find($userId) : null;
-        if ($user === null) {
+        $userId = '' !== $token ? $tokens->consume($token, UserTokens::EMAIL_VERIFICATION) : null;
+        $user = null !== $userId ? $userRepository->find($userId) : null;
+        if (null === $user) {
             return $this->json(['error' => 'Lien invalide ou expiré. Demandez-en un nouveau.'], 422);
         }
 
@@ -142,7 +144,7 @@ class AuthController extends AbstractController
         RateLimiterFactoryInterface $passwordResetLimiter,
     ): JsonResponse {
         $data = json_decode($request->getContent(), true);
-        $email = trim(strtolower((string) (is_array($data) ? ($data['email'] ?? '') : '')));
+        $email = trim(strtolower((string) (\is_array($data) ? ($data['email'] ?? '') : '')));
 
         $byAddress = $passwordResetLimiter->create('ip-'.($request->getClientIp() ?? 'inconnue'))->consume();
         $byEmail = $passwordResetLimiter->create('verification-'.sha1($email))->consume();
@@ -150,12 +152,12 @@ class AuthController extends AbstractController
             return $this->tooManyAttempts($byAddress->isAccepted() ? $byEmail : $byAddress);
         }
 
-        $user = $email !== '' ? $userRepository->findByEmail($email) : null;
-        if ($user !== null && !$user->isEmailVerified()) {
+        $user = '' !== $email ? $userRepository->findByEmail($email) : null;
+        if (null !== $user && !$user->isEmailVerified()) {
             $this->sendVerification($user, $tokens, $mailer);
         }
 
-        return $this->json(['message' => "Si un compte à confirmer existe avec cette adresse, un e-mail vient de lui être envoyé."], 202);
+        return $this->json(['message' => 'Si un compte à confirmer existe avec cette adresse, un e-mail vient de lui être envoyé.'], 202);
     }
 
     private function sendVerification(User $user, UserTokens $tokens, AccountMailer $mailer): void
@@ -183,7 +185,7 @@ class AuthController extends AbstractController
         // se laisserait contourner en alternant avec un compte valide.
         $ip = $request->getClientIp() ?? 'inconnue';
         $limit = $loginIpLimiter->create($ip)->consume();
-        $limitPair = $loginLimiter->create($ip . '|' . $email)->consume();
+        $limitPair = $loginLimiter->create($ip.'|'.$email)->consume();
         if (!$limit->isAccepted() || !$limitPair->isAccepted()) {
             return $this->tooManyAttempts($limitPair->isAccepted() ? $limit : $limitPair);
         }
@@ -234,7 +236,7 @@ class AuthController extends AbstractController
         RateLimiterFactoryInterface $passwordResetLimiter,
     ): JsonResponse {
         $data = json_decode($request->getContent(), true);
-        $email = trim(strtolower((string) (is_array($data) ? ($data['email'] ?? '') : '')));
+        $email = trim(strtolower((string) (\is_array($data) ? ($data['email'] ?? '') : '')));
 
         $byAddress = $passwordResetLimiter->create('ip-'.($request->getClientIp() ?? 'inconnue'))->consume();
         $byEmail = $passwordResetLimiter->create('mail-'.sha1($email))->consume();
@@ -242,8 +244,8 @@ class AuthController extends AbstractController
             return $this->tooManyAttempts($byAddress->isAccepted() ? $byEmail : $byAddress);
         }
 
-        $user = $email !== '' ? $userRepository->findByEmail($email) : null;
-        if ($user !== null) {
+        $user = '' !== $email ? $userRepository->findByEmail($email) : null;
+        if (null !== $user) {
             try {
                 $mailer->sendResetLink($user, $tokens->issue($user, UserTokens::PASSWORD_RESET));
             } catch (\Throwable) {
@@ -269,22 +271,22 @@ class AuthController extends AbstractController
         }
 
         $data = json_decode($request->getContent(), true);
-        $data = is_array($data) ? $data : [];
+        $data = \is_array($data) ? $data : [];
         $token = trim((string) ($data['token'] ?? ''));
         $password = (string) ($data['password'] ?? '');
 
-        if (strlen($password) < 8) {
+        if (\strlen($password) < 8) {
             return $this->json(['error' => 'Le mot de passe doit contenir au moins 8 caractères.'], 422);
         }
 
-        $userId = $token !== '' ? $tokens->consume($token, UserTokens::PASSWORD_RESET) : null;
-        $user = $userId !== null ? $userRepository->find($userId) : null;
-        if ($user === null) {
+        $userId = '' !== $token ? $tokens->consume($token, UserTokens::PASSWORD_RESET) : null;
+        $user = null !== $userId ? $userRepository->find($userId) : null;
+        if (null === $user) {
             return $this->json(['error' => 'Lien invalide ou expiré. Demandez-en un nouveau.'], 422);
         }
 
         // Recevoir ce lien prouve que l'adresse est la sienne : la confirmation vient avec.
-        $user->changePasswordHash(password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]))->markEmailVerified();
+        $user->changePasswordHash(password_hash($password, \PASSWORD_BCRYPT, ['cost' => 12]))->markEmailVerified();
         $em->flush();
         try {
             $mailer->sendPasswordChanged($user);
@@ -304,12 +306,12 @@ class AuthController extends AbstractController
     {
         $user = $this->appUser();
         $payload = $jwt->payloadFromRequest($request);
-        if ($user === null || $payload === null) {
+        if (null === $user || null === $payload) {
             return $this->json(['error' => 'Non authentifié.'], 401);
         }
 
         $token = $jwt->renew($user, $payload);
-        if ($token === null) {
+        if (null === $token) {
             return $this->json(['error' => 'Session expirée : reconnectez-vous.'], 401);
         }
 

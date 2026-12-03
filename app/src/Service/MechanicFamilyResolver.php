@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service;
 
 use App\Entity\Game;
@@ -34,7 +36,9 @@ class MechanicFamilyResolver
 
     private ?array $familyMap = null;
 
-    public function __construct(private readonly MechanicMappingRepository $repository) {}
+    public function __construct(private readonly MechanicMappingRepository $repository)
+    {
+    }
 
     /**
      * Retourne [families, detectedEngines] pour une liste de mécaniques BGG.
@@ -49,7 +53,7 @@ class MechanicFamilyResolver
     {
         $familyMap = $this->getFamilyMap();
 
-        $families     = [];
+        $families = [];
         $engineCounts = []; // famille => nombre de mécaniques matchées
 
         foreach ($bggMechanics as $mechanic) {
@@ -59,7 +63,7 @@ class MechanicFamilyResolver
             $family = $familyMap[$mechanic];
             $families[$family] = true;
 
-            if (in_array($family, self::ENGINE_FAMILIES, true)) {
+            if (\in_array($family, self::ENGINE_FAMILIES, true)) {
                 $engineCounts[$family] = ($engineCounts[$family] ?? 0) + 1;
             }
         }
@@ -68,7 +72,7 @@ class MechanicFamilyResolver
         arsort($engineCounts);
 
         return [
-            'families'        => array_keys($families),
+            'families' => array_keys($families),
             'detectedEngines' => array_keys($engineCounts),
         ];
     }
@@ -80,7 +84,7 @@ class MechanicFamilyResolver
 
     public function getFamilyMap(): array
     {
-        if ($this->familyMap === null) {
+        if (null === $this->familyMap) {
             $this->familyMap = $this->repository->getFamilyMap();
         }
 

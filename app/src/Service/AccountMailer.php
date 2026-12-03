@@ -60,9 +60,9 @@ final readonly class AccountMailer
      */
     private function send(User $user, string $subject, array $lines, ?string $link = null, ?string $linkLabel = null): void
     {
-        $html = '<p>'.implode('</p><p>', array_map(static fn (string $line): string => htmlspecialchars($line, ENT_QUOTES), $lines)).'</p>';
-        if ($link !== null) {
-            $html = str_replace(htmlspecialchars($link, ENT_QUOTES), '<a href="'.htmlspecialchars($link, ENT_QUOTES).'">'.htmlspecialchars((string) $linkLabel, ENT_QUOTES).'</a>', $html);
+        $html = '<p>'.implode('</p><p>', array_map(static fn (string $line): string => htmlspecialchars($line, \ENT_QUOTES), $lines)).'</p>';
+        if (null !== $link) {
+            $html = str_replace(htmlspecialchars($link, \ENT_QUOTES), '<a href="'.htmlspecialchars($link, \ENT_QUOTES).'">'.htmlspecialchars((string) $linkLabel, \ENT_QUOTES).'</a>', $html);
         }
 
         $this->mailer->send(

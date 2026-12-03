@@ -27,9 +27,9 @@ final class GameReleaseTest extends TestCase
     #[DataProvider('cas')]
     public function testEtiquetteDeSortie(int $annee, ?string $decouvert, bool $extension, ?string $attendu): void
     {
-        $now  = new \DateTimeImmutable(self::NOW);
+        $now = new \DateTimeImmutable(self::NOW);
         $game = (new Game())->setYearPublished($annee)->setIsExpansion($extension);
-        if ($decouvert !== null) {
+        if (null !== $decouvert) {
             (new \ReflectionProperty(Game::class, 'discoveredAt'))->setValue($game, $now->modify($decouvert));
         }
 

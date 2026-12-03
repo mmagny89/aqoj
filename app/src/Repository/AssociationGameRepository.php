@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repository;
 
 use App\Entity\User;
@@ -11,7 +13,9 @@ use Doctrine\DBAL\Connection;
  */
 class AssociationGameRepository
 {
-    public function __construct(private readonly Connection $conn) {}
+    public function __construct(private readonly Connection $conn)
+    {
+    }
 
     /**
      * @param list<int> $gameIds
@@ -21,11 +25,11 @@ class AssociationGameRepository
     public function addMany(array $gameIds, User $by): array
     {
         $gameIds = array_values(array_unique($gameIds));
-        if ($gameIds === []) {
+        if ([] === $gameIds) {
             return ['added' => 0, 'existing' => 0];
         }
 
-        $placeholders = implode(',', array_fill(0, count($gameIds), '?'));
+        $placeholders = implode(',', array_fill(0, \count($gameIds), '?'));
         $existing = (int) $this->conn->fetchOne("SELECT COUNT(*) FROM association_game WHERE game_id IN ($placeholders)", $gameIds);
 
         foreach ($gameIds as $gameId) {
@@ -35,7 +39,7 @@ class AssociationGameRepository
             );
         }
 
-        return ['added' => count($gameIds) - $existing, 'existing' => $existing];
+        return ['added' => \count($gameIds) - $existing, 'existing' => $existing];
     }
 
     public function count(): int
@@ -53,15 +57,15 @@ class AssociationGameRepository
             [$limit],
         );
 
-        return array_map(fn(array $r) => [
-            'id'            => (int) $r['id'],
-            'name'          => $r['name'],
-            'yearPublished' => $r['year_published'] !== null && (int) $r['year_published'] > 0 ? (int) $r['year_published'] : null,
-            'minPlayers'    => (int) $r['min_players'],
-            'maxPlayers'    => (int) $r['max_players'],
-            'playingTime'   => (int) $r['playing_time'],
-            'isExpansion'   => (bool) $r['is_expansion'],
-            'addedAt'       => $r['added_at'],
+        return array_map(static fn (array $r) => [
+            'id' => (int) $r['id'],
+            'name' => $r['name'],
+            'yearPublished' => null !== $r['year_published'] && (int) $r['year_published'] > 0 ? (int) $r['year_published'] : null,
+            'minPlayers' => (int) $r['min_players'],
+            'maxPlayers' => (int) $r['max_players'],
+            'playingTime' => (int) $r['playing_time'],
+            'isExpansion' => (bool) $r['is_expansion'],
+            'addedAt' => $r['added_at'],
         ], $rows);
     }
 
@@ -81,11 +85,11 @@ class AssociationGameRepository
     public function availability(array $gameIds, ?User $except): array
     {
         $gameIds = array_values(array_unique($gameIds));
-        if ($gameIds === []) {
+        if ([] === $gameIds) {
             return [];
         }
 
-        $placeholders = implode(',', array_fill(0, count($gameIds), '?'));
+        $placeholders = implode(',', array_fill(0, \count($gameIds), '?'));
         $rows = $this->conn->fetchAllAssociative(
             "SELECT g.id,
                     EXISTS (SELECT 1 FROM association_game ag WHERE ag.game_id = g.id) AS association,

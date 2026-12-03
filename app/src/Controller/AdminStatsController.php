@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use Doctrine\DBAL\Connection;
@@ -55,16 +57,16 @@ class AdminStatsController extends AbstractController
         ");
 
         // ── Utilisateurs ─────────────────────────────────────────────────────
-        $users = $conn->fetchAssociative("
+        $users = $conn->fetchAssociative('
             SELECT
                 COUNT(*)                                              AS total,
                 COUNT(*) FILTER (WHERE bgg_username IS NOT NULL)     AS with_bgg,
                 COUNT(*) FILTER (WHERE bgg_username IS NULL)         AS without_bgg,
                 COUNT(*) FILTER (WHERE is_admin = true)              AS admins
             FROM app_user
-        ");
+        ');
 
-        $collections = $conn->fetchAssociative("
+        $collections = $conn->fetchAssociative('
             SELECT
                 COUNT(*)                                             AS total_links,
                 COUNT(DISTINCT user_id)                              AS users_with_games,
@@ -75,7 +77,7 @@ class AdminStatsController extends AbstractController
             LEFT JOIN (
                 SELECT user_id, COUNT(*) AS cnt FROM user_game GROUP BY user_id
             ) per_user USING (user_id)
-        ");
+        ');
 
         // ── Parties ──────────────────────────────────────────────────────────
         $sessions = $conn->fetchAssociative("
@@ -92,12 +94,12 @@ class AdminStatsController extends AbstractController
         ");
 
         // ── Mappings mécaniques ───────────────────────────────────────────────
-        $mappings = $conn->fetchAssociative("
+        $mappings = $conn->fetchAssociative('
             SELECT
                 COUNT(*)                                AS total_mappings,
                 COUNT(DISTINCT engelstein_family)       AS families_used
             FROM mechanic_mapping
-        ");
+        ');
 
         $unmapped = $conn->fetchOne("
             SELECT COUNT(DISTINCT sub.mechanic)
@@ -110,13 +112,13 @@ class AdminStatsController extends AbstractController
         ");
 
         // ── Mappings thématiques ──────────────────────────────────────────────
-        $themes = $conn->fetchAssociative("
+        $themes = $conn->fetchAssociative('
             SELECT
                 COUNT(*)                            AS total_mappings,
                 COUNT(DISTINCT theme_label)         AS distinct_labels,
                 COUNT(DISTINCT theme_group)         AS distinct_groups
             FROM theme_mapping
-        ");
+        ');
 
         $unmappedThemes = $conn->fetchOne("
             SELECT COUNT(DISTINCT sub.category)
@@ -129,12 +131,12 @@ class AdminStatsController extends AbstractController
         ");
 
         return $this->json([
-            'games'      => $games,
+            'games' => $games,
             'expansions' => $expansions,
-            'users'      => array_merge($users, ['collections' => $collections]),
-            'sessions'   => $sessions,
-            'mappings'   => array_merge($mappings, ['unmapped_bgg_mechanics' => (int) $unmapped]),
-            'themes'     => array_merge($themes,   ['unmapped_bgg_categories' => (int) $unmappedThemes]),
+            'users' => array_merge($users, ['collections' => $collections]),
+            'sessions' => $sessions,
+            'mappings' => array_merge($mappings, ['unmapped_bgg_mechanics' => (int) $unmapped]),
+            'themes' => array_merge($themes, ['unmapped_bgg_categories' => (int) $unmappedThemes]),
             'generated_at' => (new \DateTimeImmutable())->format('c'),
         ]);
     }

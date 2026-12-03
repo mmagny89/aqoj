@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
@@ -49,16 +51,16 @@ final class ForgottenGemsTest extends ApiTestCase
         $conn->executeStatement(
             "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, year_published, rating_bgg, users_rated, is_expansion, mechanic_families, created_at)
              VALUES (?, ?, 2, 4, 45, 2.0, '[]', '[\"Dice Rolling\"]', 2015, 7.5, 1000, ?, '[]', NOW())",
-            ['zz' . md5($nom), $nom, $extension ? 't' : 'f'],
+            ['zz'.md5($nom), $nom, $extension ? 't' : 'f'],
         );
     }
 
     private function partie(Connection $conn, string $jeu, string $ilYA): void
     {
         $conn->executeStatement(
-            "INSERT INTO game_session (game_id, players_count, played_at, user_id)
-             VALUES ((SELECT id FROM game WHERE bgg_id = ?), 3, NOW() - ?::interval, (SELECT id FROM app_user WHERE email = ?))",
-            ['zz' . md5($jeu), $ilYA, 'oublies@example.test'],
+            'INSERT INTO game_session (game_id, players_count, played_at, user_id)
+             VALUES ((SELECT id FROM game WHERE bgg_id = ?), 3, NOW() - ?::interval, (SELECT id FROM app_user WHERE email = ?))',
+            ['zz'.md5($jeu), $ilYA, 'oublies@example.test'],
         );
     }
 }

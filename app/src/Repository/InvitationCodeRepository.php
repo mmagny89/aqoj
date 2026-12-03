@@ -40,7 +40,7 @@ class InvitationCodeRepository extends ServiceEntityRepository
             for ($i = 0; $i < self::LENGTH; ++$i) {
                 $code .= self::ALPHABET[random_int(0, \strlen(self::ALPHABET) - 1)];
             }
-        } while ($this->findOneBy(['code' => $code]) !== null);
+        } while (null !== $this->findOneBy(['code' => $code]));
 
         return $code;
     }
@@ -61,6 +61,6 @@ class InvitationCodeRepository extends ServiceEntityRepository
             ['code' => self::normalize($code)],
         );
 
-        return $row === false ? null : ['id' => (int) $row['id'], 'role' => UserRole::from($row['role'])];
+        return false === $row ? null : ['id' => (int) $row['id'], 'role' => UserRole::from($row['role'])];
     }
 }

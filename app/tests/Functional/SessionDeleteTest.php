@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
@@ -21,18 +23,18 @@ final class SessionDeleteTest extends ApiTestCase
         $siennes = $this->call($client, 'POST', '/api/sessions', ['gameId' => $gameId, 'playersCount' => 2], $autre);
 
         // Celle d'un autre : introuvable, et elle reste.
-        $this->call($client, 'DELETE', '/api/sessions/' . $siennes['id'], token: $moi);
+        $this->call($client, 'DELETE', '/api/sessions/'.$siennes['id'], token: $moi);
         self::assertResponseStatusCodeSame(404);
         self::assertCount(1, $this->call($client, 'GET', '/api/sessions', token: $autre));
 
-        $this->call($client, 'DELETE', '/api/sessions/' . $mienne['id'], token: $moi);
+        $this->call($client, 'DELETE', '/api/sessions/'.$mienne['id'], token: $moi);
         self::assertResponseStatusCodeSame(204);
         self::assertSame([], $this->call($client, 'GET', '/api/sessions', token: $moi));
         self::assertSame(0, $this->call($client, 'GET', '/api/sessions/summary', token: $moi)['plays']);
 
-        $this->call($client, 'DELETE', '/api/sessions/' . $mienne['id'], token: $moi);
+        $this->call($client, 'DELETE', '/api/sessions/'.$mienne['id'], token: $moi);
         self::assertResponseStatusCodeSame(404);
-        $this->call($client, 'DELETE', '/api/sessions/' . $mienne['id']);
+        $this->call($client, 'DELETE', '/api/sessions/'.$mienne['id']);
         self::assertResponseStatusCodeSame(401);
     }
 
@@ -51,7 +53,7 @@ final class SessionDeleteTest extends ApiTestCase
         );
         $id = (int) $conn->fetchOne('SELECT id FROM game_session WHERE import_key = ?', ['ffffffffffffffffffffffffffffffff']);
 
-        $this->call($client, 'DELETE', '/api/sessions/' . $id, token: $token);
+        $this->call($client, 'DELETE', '/api/sessions/'.$id, token: $token);
 
         self::assertResponseStatusCodeSame(403);
         self::assertCount(1, $this->call($client, 'GET', '/api/sessions', token: $token));

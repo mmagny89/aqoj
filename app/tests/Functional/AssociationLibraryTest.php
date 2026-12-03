@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
@@ -16,7 +18,7 @@ final class AssociationLibraryTest extends ApiTestCase
 
         $bilan = $this->call($client, 'POST', '/api/myludo/import', [
             'target' => 'association',
-            'items'  => [['gameId' => $a, 'rating' => 9], ['gameId' => $b]],
+            'items' => [['gameId' => $a, 'rating' => 9], ['gameId' => $b]],
         ], $token);
 
         self::assertResponseIsSuccessful();
@@ -101,7 +103,7 @@ final class AssociationLibraryTest extends ApiTestCase
         $conn->executeStatement(
             "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, year_published, is_expansion, mechanic_families, created_at)
              VALUES (?, ?, 2, 4, 30, 2, '[]', '[]', 2020, FALSE, '[]', NOW())",
-            ['zzas' . md5($nom), $nom],
+            ['zzas'.md5($nom), $nom],
         );
 
         return (int) $conn->lastInsertId();

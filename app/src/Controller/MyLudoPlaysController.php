@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\MyLudo\Matcher;
@@ -28,7 +30,7 @@ class MyLudoPlaysController extends AbstractController
     public function analyze(Request $request, PlaysParser $parser, Matcher $matcher, Connection $conn): JsonResponse
     {
         $plays = $this->readPlays($request, $parser, $error);
-        if ($plays === null) {
+        if (null === $plays) {
             return $error;
         }
         $user = $this->appUser();
@@ -39,8 +41,8 @@ class MyLudoPlaysController extends AbstractController
             if ($play['excluded']) {
                 continue;
             }
-            $games[$play['id']] ??= $play + ['index' => count($games), 'plays' => 0];
-            $games[$play['id']]['plays']++;
+            $games[$play['id']] ??= $play + ['index' => \count($games), 'plays' => 0];
+            ++$games[$play['id']]['plays'];
         }
 
         $already = array_flip($conn->fetchFirstColumn(
@@ -55,19 +57,19 @@ class MyLudoPlaysController extends AbstractController
         }
 
         $rows = array_map(
-            fn(array $row) => $row + ['already' => $alreadyByGame[$row['id']] ?? 0],
+            static fn (array $row) => $row + ['already' => $alreadyByGame[$row['id']] ?? 0],
             $matcher->match(array_values($games)),
         );
-        $count = fn(string $status) => count(array_filter($rows, fn(array $r) => $r['status'] === $status));
+        $count = static fn (string $status) => \count(array_filter($rows, static fn (array $r) => $r['status'] === $status));
 
         return $this->json([
-            'rows'    => $rows,
+            'rows' => $rows,
             'summary' => [
-                'plays'     => count($plays) - count(array_filter($plays, fn(array $p) => $p['excluded'])),
-                'excluded'  => count(array_filter($plays, fn(array $p) => $p['excluded'])),
-                'already'   => array_sum($alreadyByGame),
-                'total'     => count($rows),
-                'matched'   => $count('matched'),
+                'plays' => \count($plays) - \count(array_filter($plays, static fn (array $p) => $p['excluded'])),
+                'excluded' => \count(array_filter($plays, static fn (array $p) => $p['excluded'])),
+                'already' => array_sum($alreadyByGame),
+                'total' => \count($rows),
+                'matched' => $count('matched'),
                 'ambiguous' => $count('ambiguous'),
                 'unmatched' => $count('unmatched'),
             ],
@@ -79,27 +81,27 @@ class MyLudoPlaysController extends AbstractController
     public function import(Request $request, PlaysParser $parser, Connection $conn, UserPreferenceService $prefService): JsonResponse
     {
         $plays = $this->readPlays($request, $parser, $error);
-        if ($plays === null) {
+        if (null === $plays) {
             return $error;
         }
         $user = $this->appUser();
 
         $mapping = json_decode($request->getContent(), true)['mapping'] ?? null;
-        if (!is_array($mapping) || $mapping === []) {
+        if (!\is_array($mapping) || [] === $mapping) {
             return $this->json(['error' => 'Aucun jeu à importer.'], 400);
         }
         $gameIds = [];
         foreach ($mapping as $myludoId => $gameId) {
-            if (!is_int($gameId) || $gameId < 1) {
+            if (!\is_int($gameId) || $gameId < 1) {
                 return $this->json(['error' => 'Jeu invalide.'], 400);
             }
             $gameIds[$gameId] = true;
         }
         $known = $conn->fetchFirstColumn(
-            'SELECT id FROM game WHERE id IN (' . implode(',', array_fill(0, count($gameIds), '?')) . ')',
+            'SELECT id FROM game WHERE id IN ('.implode(',', array_fill(0, \count($gameIds), '?')).')',
             array_keys($gameIds),
         );
-        if (count($known) !== count($gameIds)) {
+        if (\count($known) !== \count($gameIds)) {
             return $this->json(['error' => 'Un des jeux n\'existe pas dans le catalogue.'], 422);
         }
 
@@ -107,11 +109,11 @@ class MyLudoPlaysController extends AbstractController
         $left = $excluded = $invalid = 0;
         foreach ($plays as $play) {
             if ($play['excluded']) {
-                $excluded++;
+                ++$excluded;
             } elseif (!isset($mapping[$play['id']])) {
-                $left++;
-            } elseif ($play['playedAt'] === null) {
-                $invalid++;
+                ++$left;
+            } elseif (null === $play['playedAt']) {
+                ++$invalid;
             } else {
                 $rows[] = $play + ['gameId' => $mapping[$play['id']]];
             }
@@ -126,11 +128,11 @@ class MyLudoPlaysController extends AbstractController
                 foreach ($chunk as $row) {
                     $values[] = '(?, ?, ?, ?, ?, ?, ?, ?)';
                     // Midi : une partie n'a ici qu'une date, et midi ne change pas de jour d'un fuseau à l'autre.
-                    array_push($params, $user->getId(), $row['gameId'], $row['playersCount'], $row['rating'], $row['comment'] ?: null, $row['playedAt'] . ' 12:00:00', $row['place'] ?: null, $row['key']);
+                    array_push($params, $user->getId(), $row['gameId'], $row['playersCount'], $row['rating'], $row['comment'] ?: null, $row['playedAt'].' 12:00:00', $row['place'] ?: null, $row['key']);
                 }
                 $imported += $conn->executeStatement(
                     'INSERT INTO game_session (user_id, game_id, players_count, rating, note, played_at, context, import_key) VALUES '
-                    . implode(', ', $values) . ' ON CONFLICT (user_id, import_key) WHERE import_key IS NOT NULL DO NOTHING',
+                    .implode(', ', $values).' ON CONFLICT (user_id, import_key) WHERE import_key IS NOT NULL DO NOTHING',
                     $params,
                 );
             }
@@ -145,11 +147,11 @@ class MyLudoPlaysController extends AbstractController
         }
 
         return $this->json([
-            'imported'   => $imported,
-            'duplicates' => count($rows) - $imported,
-            'left'       => $left,
-            'excluded'   => $excluded,
-            'invalid'    => $invalid,
+            'imported' => $imported,
+            'duplicates' => \count($rows) - $imported,
+            'left' => $left,
+            'excluded' => $excluded,
+            'invalid' => $invalid,
         ]);
     }
 
@@ -157,12 +159,12 @@ class MyLudoPlaysController extends AbstractController
     private function readPlays(Request $request, PlaysParser $parser, ?JsonResponse &$error): ?array
     {
         $csv = json_decode($request->getContent(), true)['csv'] ?? null;
-        if (!is_string($csv) || trim($csv) === '') {
+        if (!\is_string($csv) || '' === trim($csv)) {
             $error = $this->json(['error' => 'Déposez le fichier CSV des parties exporté de MyLudo.'], 400);
 
             return null;
         }
-        if (strlen($csv) > self::MAX_CSV_BYTES) {
+        if (\strlen($csv) > self::MAX_CSV_BYTES) {
             $error = $this->json(['error' => 'Fichier trop volumineux (3 Mo au plus).'], 413);
 
             return null;
@@ -175,13 +177,13 @@ class MyLudoPlaysController extends AbstractController
 
             return null;
         }
-        if ($plays === []) {
+        if ([] === $plays) {
             $error = $this->json(['error' => 'Aucune partie dans ce fichier.'], 422);
 
             return null;
         }
-        if (count($plays) > self::MAX_PLAYS) {
-            $error = $this->json(['error' => 'Trop de parties (' . self::MAX_PLAYS . ' au plus).'], 413);
+        if (\count($plays) > self::MAX_PLAYS) {
+            $error = $this->json(['error' => 'Trop de parties ('.self::MAX_PLAYS.' au plus).'], 413);
 
             return null;
         }

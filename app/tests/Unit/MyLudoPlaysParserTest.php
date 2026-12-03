@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Unit;
 
 use App\MyLudo\PlaysParser;
@@ -11,7 +13,7 @@ final class MyLudoPlaysParserTest extends TestCase
 
     public function testLitUnePartieAvecSesJoueursSaDateEtSaNote(): void
     {
-        $csv = self::HEADER . "92398;\"Under the Leaves\";;2025;basegame;0793969563968;2026-10-25;Maison;25;2;\"Moi (39), Mymy (41)\";Mymy;Non;Non;Non;Non;Non;0;Non;Non;Très bien;7,1;7,3;8\n";
+        $csv = self::HEADER."92398;\"Under the Leaves\";;2025;basegame;0793969563968;2026-10-25;Maison;25;2;\"Moi (39), Mymy (41)\";Mymy;Non;Non;Non;Non;Non;0;Non;Non;Très bien;7,1;7,3;8\n";
 
         $plays = (new PlaysParser())->parse($csv);
 
@@ -29,20 +31,20 @@ final class MyLudoPlaysParserTest extends TestCase
 
     public function testDeuxPartiesDuMemeJourOntDesClesDifferentes(): void
     {
-        $ligne = fn(string $joueurs) => "90195;\"Spirits of the Wild\";Awakening;2025;basegame;;2026-10-23;Travail;20;2;\"$joueurs\";Moi;Non;Non;Non;Non;Non;0;Non;Non;;7,2;7,4;0\n";
-        $plays = (new PlaysParser())->parse(self::HEADER . $ligne('Moi (5), Audrey (5)') . $ligne('Moi (12), Audrey (12)') . $ligne('Moi (5), Audrey (5)'));
+        $ligne = static fn (string $joueurs) => "90195;\"Spirits of the Wild\";Awakening;2025;basegame;;2026-10-23;Travail;20;2;\"$joueurs\";Moi;Non;Non;Non;Non;Non;0;Non;Non;;7,2;7,4;0\n";
+        $plays = (new PlaysParser())->parse(self::HEADER.$ligne('Moi (5), Audrey (5)').$ligne('Moi (12), Audrey (12)').$ligne('Moi (5), Audrey (5)'));
 
         self::assertNotSame($plays[0]['key'], $plays[1]['key']);
         // Deux parties strictement identiques restent deux parties (la seconde porte un rang), sans changer la clé de la première.
         self::assertNotSame($plays[0]['key'], $plays[2]['key']);
-        self::assertSame($plays[0]['key'], (new PlaysParser())->parse(self::HEADER . $ligne('Moi (5), Audrey (5)'))[0]['key']);
-        self::assertSame($plays[2]['key'], (new PlaysParser())->parse(self::HEADER . $ligne('Moi (5), Audrey (5)') . $ligne('Moi (5), Audrey (5)'))[1]['key']);
+        self::assertSame($plays[0]['key'], (new PlaysParser())->parse(self::HEADER.$ligne('Moi (5), Audrey (5)'))[0]['key']);
+        self::assertSame($plays[2]['key'], (new PlaysParser())->parse(self::HEADER.$ligne('Moi (5), Audrey (5)').$ligne('Moi (5), Audrey (5)'))[1]['key']);
         self::assertSame('Awakening', $plays[0]['subtitle']);
     }
 
     public function testSansTotalLesJoueursSontComptesEtUneDateInvalideEstSignalee(): void
     {
-        $csv = self::HEADER . "1;Panorama;;2026;basegame;;31/02/2026;;20;;\"Moi (63), Audrey (42), Léo (10)\";Moi;Non;Non;Non;Non;Non;0;Non;Non;;7,1;7,1;0\n";
+        $csv = self::HEADER."1;Panorama;;2026;basegame;;31/02/2026;;20;;\"Moi (63), Audrey (42), Léo (10)\";Moi;Non;Non;Non;Non;Non;0;Non;Non;;7,1;7,1;0\n";
 
         $play = (new PlaysParser())->parse($csv)[0];
 
@@ -69,6 +71,6 @@ final class MyLudoPlaysParserTest extends TestCase
 
     public function testLeFichierSansPartieDonneUneListeVide(): void
     {
-        self::assertSame([], (new PlaysParser())->parse(self::HEADER . "\n"));
+        self::assertSame([], (new PlaysParser())->parse(self::HEADER."\n"));
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service;
 
 use App\Entity\Game;
@@ -28,9 +30,9 @@ class RecommendationService
      * null = pas de borne.
      */
     public const DIFFICULTY_BANDS = [
-        'light'  => [null, 2.0],
+        'light' => [null, 2.0],
         'medium' => [2.0, 3.0],
-        'heavy'  => [3.0, null],
+        'heavy' => [3.0, null],
     ];
 
     /** Un jeu n'est « joué par les autres membres » qu'à partir de ce nombre de joueurs distincts : jamais le choix d'une seule personne. */
@@ -54,7 +56,8 @@ class RecommendationService
         private readonly GameSessionRepository $sessionRepository,
         private readonly UserGameRepository $userGameRepository,
         private readonly Connection $conn,
-    ) {}
+    ) {
+    }
 
     /**
      * Bornes de poids BGG du niveau `difficulty` des critères ; [null, null] sans niveau (ou inconnu).
@@ -65,7 +68,7 @@ class RecommendationService
     {
         $level = $criteria['difficulty'] ?? null;
 
-        return is_string($level) ? (self::DIFFICULTY_BANDS[$level] ?? [null, null]) : [null, null];
+        return \is_string($level) ? (self::DIFFICULTY_BANDS[$level] ?? [null, null]) : [null, null];
     }
 
     /**
@@ -82,11 +85,11 @@ class RecommendationService
     public function recommend(User $user, array $criteria): array
     {
         [$minComplexity, $maxComplexity] = $this->difficultyBand($criteria);
-        $players    = isset($criteria['players']) && $criteria['players'] > 0
+        $players = isset($criteria['players']) && $criteria['players'] > 0
             ? (int) $criteria['players'] : null;
-        $maxTime    = isset($criteria['maxTime']) && $criteria['maxTime'] > 0
+        $maxTime = isset($criteria['maxTime']) && $criteria['maxTime'] > 0
             ? (int) $criteria['maxTime'] : null;
-        $families   = (array) ($criteria['families']   ?? []);
+        $families = (array) ($criteria['families'] ?? []);
         $categories = (array) ($criteria['categories'] ?? []);
 
         $games = $this->gameRepository->findUserCollectionForRecommendation(
@@ -114,17 +117,18 @@ class RecommendationService
             $stats = $sessionStats[$game->getId()] ?? null;
             $bggUserRating = $bggUserRatings[$game->getId()] ?? null;
             $score = $this->computeScore($game, $stats, $bggUserRating, $maxTime, $now);
+
             return [
-                'game'   => $game,
-                'score'  => $score,
+                'game' => $game,
+                'score' => $score,
                 'reason' => $this->buildReason($game, $stats, $bggUserRating, $now),
             ];
         }, $games);
 
         // Exclure les jeux détestés (score très négatif)
-        $scored = array_filter($scored, fn($r) => $r['score'] > -50);
+        $scored = array_filter($scored, static fn ($r) => $r['score'] > -50);
 
-        usort($scored, fn($a, $b) => $b['score'] <=> $a['score']);
+        usort($scored, static fn ($a, $b) => $b['score'] <=> $a['score']);
 
         return $scored;
     }
@@ -138,13 +142,13 @@ class RecommendationService
     public function recommendDiscover(User $user, array $criteria, bool $library = false): array
     {
         [$minComplexity, $maxComplexity] = $this->difficultyBand($criteria);
-        $players    = isset($criteria['players']) && $criteria['players'] > 0 ? (int) $criteria['players'] : null;
-        $maxTime    = isset($criteria['maxTime']) && $criteria['maxTime'] > 0 ? (int) $criteria['maxTime'] : null;
-        $families   = (array) ($criteria['families']   ?? []);
+        $players = isset($criteria['players']) && $criteria['players'] > 0 ? (int) $criteria['players'] : null;
+        $maxTime = isset($criteria['maxTime']) && $criteria['maxTime'] > 0 ? (int) $criteria['maxTime'] : null;
+        $families = (array) ($criteria['families'] ?? []);
         $categories = (array) ($criteria['categories'] ?? []);
 
         $currentYear = (int) date('Y');
-        $excludeIds  = $this->getFeedbackGameIds($user);
+        $excludeIds = $this->getFeedbackGameIds($user);
 
         // Triée par note brute, la réserve générale ne contient presque que des classiques : on y ajoute
         // un second lot de jeux récents, sinon aucune nouveauté n'atteindrait jamais le classement.
@@ -181,18 +185,22 @@ class RecommendationService
         }
 
         $scored = array_map(function (Game $game) use ($maxTime, $currentYear) {
-            $score  = $this->recencyBonus($game, $currentYear);
+            $score = $this->recencyBonus($game, $currentYear);
             $rating = $this->qualityRating($game, $currentYear);
 
             // Qualité continue : 0 point à 6,5, 40 points dès 8,0 (plus de palier qui départage deux jeux à 0,01 près).
             $score += max(0.0, min(40.0, ($rating - 6.5) * 40 / 1.5));
 
-            if ($maxTime !== null && $game->getPlayingTime() > 0) {
+            if (null !== $maxTime && $game->getPlayingTime() > 0) {
                 $ratio = $game->getPlayingTime() / $maxTime;
-                if ($ratio <= 0.6)       $score += 10;
-                elseif ($ratio <= 0.8)   $score += 7;
-                elseif ($ratio <= 1.0)   $score += 3;
-            } elseif ($game->getPlayingTime() === 0) {
+                if ($ratio <= 0.6) {
+                    $score += 10;
+                } elseif ($ratio <= 0.8) {
+                    $score += 7;
+                } elseif ($ratio <= 1.0) {
+                    $score += 3;
+                }
+            } elseif (0 === $game->getPlayingTime()) {
                 $score += 5;
             }
 
@@ -200,7 +208,7 @@ class RecommendationService
             return ['game' => $game, 'score' => $score, 'reason' => ''];
         }, $games);
 
-        usort($scored, fn($a, $b) => $b['score'] <=> $a['score']);
+        usort($scored, static fn ($a, $b) => $b['score'] <=> $a['score']);
 
         return $scored;
     }
@@ -220,7 +228,7 @@ class RecommendationService
     public function recommendHomeDiscover(User $user, bool $library = false): array
     {
         // 1. Profil mécanique — jeux notés en priorité, sinon toute la collection
-        $declared    = $this->getDeclaredFamilies($user);
+        $declared = $this->getDeclaredFamilies($user);
         $topFamilies = $this->getUserTopFamilies($user, $declared);
         $currentYear = (int) date('Y');
 
@@ -229,11 +237,11 @@ class RecommendationService
 
         if (empty($topFamilies)) {
             return [
-                'families'  => [],
-                'recent'    => $this->newReleases($user),
-                'byDecade'  => [],
+                'families' => [],
+                'recent' => $this->newReleases($user),
+                'byDecade' => [],
                 'coldStart' => true,
-                'declared'  => $declared,
+                'declared' => $declared,
                 'hasHistory' => $this->hasHistory($user),
             ];
         }
@@ -243,31 +251,31 @@ class RecommendationService
 
         // 4. Par décennie
         $decades = [
-            '2020s'    => [2020, null],
-            '2010s'    => [2010, 2019],
-            '2000s'    => [2000, 2009],
-            '1990s'    => [1990, 1999],
+            '2020s' => [2020, null],
+            '2010s' => [2010, 2019],
+            '2000s' => [2000, 2009],
+            '1990s' => [1990, 1999],
             'Classiques' => [null, 1989],
         ];
 
         $byDecade = [];
         foreach ($decades as $label => [$min, $max]) {
             // On saute la décennie 2020 si $min > $max (cas où la fenêtre des récents couvre déjà tout le début des années 2020)
-            if ($max !== null && $min !== null && $min > $max) {
+            if (null !== $max && null !== $min && $min > $max) {
                 continue;
             }
 
             $games = $this->gameRepository->findDiscoverForRecommendation(
                 $user,
-                players:    null,
-                maxTime:    null,
+                players: null,
+                maxTime: null,
                 familyKeys: $library ? [] : $topFamilies,
-                limit:      20,
-                minYear:    $min,
-                maxYear:    $max,
+                limit: 20,
+                minYear: $min,
+                maxYear: $max,
                 excludeIds: $excludeIds,
                 baseGamesOnly: true,
-                library:    $library,
+                library: $library,
             );
 
             if (empty($games)) {
@@ -281,11 +289,11 @@ class RecommendationService
         }
 
         return [
-            'families'  => $topFamilies,
-            'recent'    => $recent,
-            'byDecade'  => $byDecade,
+            'families' => $topFamilies,
+            'recent' => $recent,
+            'byDecade' => $byDecade,
             'coldStart' => false,
-            'declared'  => $declared,
+            'declared' => $declared,
             'hasHistory' => $this->hasHistory($user),
         ];
     }
@@ -304,15 +312,17 @@ class RecommendationService
      * propose d'autres jeux à chaque chargement sans descendre dans les mal classés.
      *
      * @template T
+     *
      * @param list<T> $ranked
+     *
      * @return list<T>
      */
     private function pickRandom(array $ranked, int $pool, int $count): array
     {
-        $candidates = array_slice(array_values($ranked), 0, $pool);
+        $candidates = \array_slice(array_values($ranked), 0, $pool);
         shuffle($candidates);
 
-        return array_slice($candidates, 0, $count);
+        return \array_slice($candidates, 0, $count);
     }
 
     /**
@@ -330,18 +340,18 @@ class RecommendationService
     private function newReleases(User $user): array
     {
         $currentYear = (int) date('Y');
-        $fromYear    = (int) date('n') <= 6 ? $currentYear - 1 : $currentYear;
+        $fromYear = (int) date('n') <= 6 ? $currentYear - 1 : $currentYear;
         // Les 30 plus suivies, dont 10 au hasard : d'autres nouveautés à chaque chargement.
         $excluded = array_flip($this->getFeedbackGameIds($user));
-        $pool     = array_filter(
+        $pool = array_filter(
             $this->gameRepository->findNewReleases($user, $fromYear, $currentYear + 1, 30),
-            fn(Game $game): bool => !isset($excluded[$game->getId()]),
+            static fn (Game $game): bool => !isset($excluded[$game->getId()]),
         );
         $games = $this->pickRandom($pool, 30, 10);
 
         // Aucune raison : le tag « Nouveauté » / « À paraître » de la carte (Game::getRelease) dit déjà tout.
         return array_map(
-            fn(Game $game): array => ['game' => $game, 'score' => (float) ($game->getUsersRated() ?? 0), 'reason' => ''],
+            static fn (Game $game): array => ['game' => $game, 'score' => (float) ($game->getUsersRated() ?? 0), 'reason' => ''],
             $games,
         );
     }
@@ -350,9 +360,9 @@ class RecommendationService
     private function getDeclaredFamilies(User $user): array
     {
         $raw = $this->conn->fetchOne('SELECT declared_families FROM user_preference WHERE user_id = ?', [$user->getId()]);
-        $families = $raw === false ? [] : json_decode((string) $raw, true);
+        $families = false === $raw ? [] : json_decode((string) $raw, true);
 
-        return is_array($families) ? array_values(array_filter($families, 'is_string')) : [];
+        return \is_array($families) ? array_values(array_filter($families, 'is_string')) : [];
     }
 
     /**
@@ -367,7 +377,7 @@ class RecommendationService
     {
         [$minComplexity, $maxComplexity] = self::DIFFICULTY_BANDS[$difficulty ?? ''] ?? [null, self::EASY_MAX_COMPLEXITY];
         $currentYear = (int) date('Y');
-        $excludeIds  = $this->getDislikedGameIds($user);
+        $excludeIds = $this->getDislikedGameIds($user);
 
         $pool = [];
         foreach ([
@@ -376,13 +386,13 @@ class RecommendationService
         ] as $lot) {
             $games = $this->gameRepository->findDiscoverForRecommendation(
                 $user, $players, $maxTime,
-                limit:         $lot['limit'],
-                minYear:       $lot['minYear'],
-                excludeIds:    $excludeIds,
+                limit: $lot['limit'],
+                minYear: $lot['minYear'],
+                excludeIds: $excludeIds,
                 baseGamesOnly: true,
                 maxComplexity: $maxComplexity,
-                minVotes:      $lot['minVotes'],
-                library:       $library,
+                minVotes: $lot['minVotes'],
+                library: $library,
                 minComplexity: $minComplexity,
             );
             foreach ($games as $game) {
@@ -392,17 +402,18 @@ class RecommendationService
 
         $easy = array_map(function (Game $game) use ($currentYear, $difficulty): array {
             // Avec un niveau choisi, le poids figure déjà sur la carte (points) : rien à ajouter.
-            $reason = $difficulty === null ? 'Facile à aborder' : '';
+            $reason = null === $difficulty ? 'Facile à aborder' : '';
+
             return [
-                'game'   => $game,
-                'score'  => $this->qualityRating($game, $currentYear) * 5 + $this->recencyBonus($game, $currentYear),
+                'game' => $game,
+                'score' => $this->qualityRating($game, $currentYear) * 5 + $this->recencyBonus($game, $currentYear),
                 'reason' => $reason,
             ];
         }, array_values($pool));
-        usort($easy, fn($a, $b) => $b['score'] <=> $a['score']);
+        usort($easy, static fn ($a, $b) => $b['score'] <=> $a['score']);
 
         return [
-            'easy'    => $this->pickRandom($easy, 30, 10),
+            'easy' => $this->pickRandom($easy, 30, 10),
             'popular' => $this->popularAmongMembers($user, $players, $maxTime, $excludeIds, $library, $difficulty),
         ];
     }
@@ -424,41 +435,41 @@ class RecommendationService
         if ($library) {
             $conditions[] = GameRepository::IN_LIBRARY;
         }
-        if ($players !== null) {
+        if (null !== $players) {
             $conditions[] = 'g.min_players <= ? AND g.max_players >= ?';
             array_push($params, $players, $players);
         }
-        if ($maxTime !== null) {
+        if (null !== $maxTime) {
             $conditions[] = '(g.playing_time <= ? OR g.playing_time = 0)';
             $params[] = $maxTime;
         }
         if (isset(self::DIFFICULTY_BANDS[$difficulty ?? ''])) {
             [$min, $max] = self::DIFFICULTY_BANDS[$difficulty];
             $conditions[] = 'g.complexity > ?';
-            $params[]     = $min ?? 0;
-            if ($max !== null) {
+            $params[] = $min ?? 0;
+            if (null !== $max) {
                 $conditions[] = 'g.complexity <= ?';
-                $params[]     = $max;
+                $params[] = $max;
             }
         }
-        if ($excludeIds !== []) {
-            $conditions[] = 'g.id NOT IN (' . implode(',', array_fill(0, count($excludeIds), '?')) . ')';
+        if ([] !== $excludeIds) {
+            $conditions[] = 'g.id NOT IN ('.implode(',', array_fill(0, \count($excludeIds), '?')).')';
             array_push($params, ...$excludeIds);
         }
-        array_push($params, self::POPULAR_MIN_PLAYERS);
+        $params[] = self::POPULAR_MIN_PLAYERS;
 
         $rows = $this->conn->fetchAllAssociative(
             'SELECT gs.game_id, COUNT(DISTINCT gs.user_id) AS players, COUNT(*) AS sessions
              FROM game_session gs
              JOIN game g ON g.id = gs.game_id
-             WHERE ' . implode(' AND ', $conditions) . '
+             WHERE '.implode(' AND ', $conditions).'
              GROUP BY gs.game_id
              HAVING COUNT(DISTINCT gs.user_id) >= ?
              ORDER BY players DESC, sessions DESC, gs.game_id
              LIMIT 20',
             $params
         );
-        if ($rows === []) {
+        if ([] === $rows) {
             return [];
         }
 
@@ -470,8 +481,8 @@ class RecommendationService
         $popular = [];
         foreach ($rows as $row) {
             $game = $games[(int) $row['game_id']] ?? null;
-            if ($game !== null) {
-                $popular[] = ['game' => $game, 'reason' => 'Joué par ' . $row['players'] . ' membres cette année'];
+            if (null !== $game) {
+                $popular[] = ['game' => $game, 'reason' => 'Joué par '.$row['players'].' membres cette année'];
             }
         }
 
@@ -485,7 +496,7 @@ class RecommendationService
         $positiveFamilies = "SELECT json_array_elements_text(g.mechanic_families) AS family_key
                  FROM game_feedback f
                  JOIN game g ON g.id = f.game_id
-                 WHERE f.user_id = ? AND f.source = 'user' AND f.verdict IN (" . self::POSITIVE_VERDICTS . ") AND g.mechanic_families::text != '[]'";
+                 WHERE f.user_id = ? AND f.source = 'user' AND f.verdict IN (".self::POSITIVE_VERDICTS.") AND g.mechanic_families::text != '[]'";
 
         // Priorité 1 : jeux bien notés sur BGG (>= 6) — signal fort "j'aime"
         $rows = $this->conn->fetchAllAssociative(
@@ -498,11 +509,11 @@ class RecommendationService
                    AND ug.bgg_user_rating >= 6
                    AND g.mechanic_families::text != '[]'
                  UNION ALL
-                 " . $positiveFamilies . "
+                 ".$positiveFamilies.'
              ) sub
              GROUP BY family_key
              ORDER BY cnt DESC
-             LIMIT 4",
+             LIMIT 4',
             [$user->getId(), $user->getId()]
         );
 
@@ -520,23 +531,23 @@ class RecommendationService
                        AND gs.rating = 5
                        AND g.mechanic_families::text != '[]'
                      UNION ALL
-                     " . $positiveFamilies . "
+                     ".$positiveFamilies.'
                  ) sub
                  GROUP BY family_key
                  ORDER BY cnt DESC
-                 LIMIT 4",
+                 LIMIT 4',
                 [$user->getId(), $user->getId()]
             );
             $families = array_column($rows, 'family_key');
         }
 
         // Les familles de jeux « déjà joué, bof » ne se déduisent plus de l'historique (un goût déclaré les garde).
-        $avoided  = $this->getAvoidedFamilies($user);
+        $avoided = $this->getAvoidedFamilies($user);
         $families = array_values(array_diff($families, $avoided));
 
         // Les goûts déclarés passent devant : un choix explicite vaut mieux qu'une déduction, et l'historique
         // complète ce que le joueur n'a pas dit (jusqu'à quatre familles).
-        $families = array_slice(array_values(array_unique([...$declared, ...$families])), 0, 4);
+        $families = \array_slice(array_values(array_unique([...$declared, ...$families])), 0, 4);
 
         // Fallback : collection entière (hors jeux explicitement détestés)
         if (empty($families)) {
@@ -573,8 +584,8 @@ class RecommendationService
                  WHERE gs.user_id = ? AND gs.rating = 1
                  UNION
                  SELECT f.game_id FROM game_feedback f
-                 WHERE f.user_id = ? AND f.source = 'user' AND f.verdict IN (" . self::EXCLUDING_VERDICTS . ")
-             ) sub",
+                 WHERE f.user_id = ? AND f.source = 'user' AND f.verdict IN (".self::EXCLUDING_VERDICTS.')
+             ) sub',
             [$user->getId(), $user->getId(), $user->getId()]
         );
 
@@ -585,7 +596,7 @@ class RecommendationService
     private function getFeedbackGameIds(User $user): array
     {
         return array_map('intval', $this->conn->fetchFirstColumn(
-            "SELECT game_id FROM game_feedback WHERE user_id = ? AND source = 'user' AND verdict IN (" . self::EXCLUDING_VERDICTS . ')',
+            "SELECT game_id FROM game_feedback WHERE user_id = ? AND source = 'user' AND verdict IN (".self::EXCLUDING_VERDICTS.')',
             [$user->getId()]
         ));
     }
@@ -622,7 +633,7 @@ class RecommendationService
                  WHERE f.user_id = ? AND f.verdict = 'played_meh' AND g.mechanic_families::text != '[]'
              ) sub
              GROUP BY family_key
-             HAVING COUNT(*) >= " . self::AVOIDED_MIN_GAMES,
+             HAVING COUNT(*) >= ".self::AVOIDED_MIN_GAMES,
             [$user->getId()]
         ));
     }
@@ -652,19 +663,19 @@ class RecommendationService
                  UNION ALL
                  SELECT f.game_id, 10 AS score
                  FROM game_feedback f JOIN game g ON g.id = f.game_id
-                 WHERE f.user_id = ? AND f.source = 'user' AND f.verdict IN (" . self::POSITIVE_VERDICTS . ") AND g.is_expansion = false
+                 WHERE f.user_id = ? AND f.source = 'user' AND f.verdict IN (".self::POSITIVE_VERDICTS.') AND g.is_expansion = false
              ) sub
              GROUP BY game_id
              ORDER BY MAX(score) DESC, game_id
-             LIMIT " . self::EXPLAIN_LIKED_GAMES,
+             LIMIT '.self::EXPLAIN_LIKED_GAMES,
             [$user->getId(), $user->getId(), $user->getId()]
         );
-        $liked = $ids === [] ? [] : $this->gameRepository->findBy(['id' => array_map('intval', $ids)]);
+        $liked = [] === $ids ? [] : $this->gameRepository->findBy(['id' => array_map('intval', $ids)]);
 
         return function (Game $game) use ($profile, $liked): ?array {
             $families = array_values(array_intersect($profile, $game->getMechanicFamilies()));
 
-            $best      = null;
+            $best = null;
             $bestScore = self::EXPLAIN_MIN_SIMILARITY - 1;
             foreach ($liked as $candidate) {
                 if ($candidate->getId() === $game->getId()) {
@@ -672,17 +683,17 @@ class RecommendationService
                 }
                 $score = $this->computeSimilarity($candidate, $game);
                 if ($score > $bestScore) {
-                    $best      = $candidate;
+                    $best = $candidate;
                     $bestScore = $score;
                 }
             }
 
-            if ($best === null && $families === []) {
+            if (null === $best && [] === $families) {
                 return null;
             }
 
             return [
-                'liked'    => $best === null ? null : ['id' => $best->getId(), 'name' => $best->getName()],
+                'liked' => null === $best ? null : ['id' => $best->getId(), 'name' => $best->getName()],
                 'families' => $families,
             ];
         };
@@ -690,7 +701,8 @@ class RecommendationService
 
     /**
      * Score une liste de jeux selon l'overlap avec le profil + note BGG.
-     * @param Game[]  $games
+     *
+     * @param Game[]   $games
      * @param string[] $topFamilies
      */
     private function scoreGames(array $games, array $topFamilies, bool $recentBoost): array
@@ -699,29 +711,33 @@ class RecommendationService
 
         $scored = array_map(function (Game $game) use ($topFamilies, $recentBoost, $currentYear): array {
             $gameFamilies = $game->getMechanicFamilies();
-            $overlap      = count(array_intersect($topFamilies, $gameFamilies));
-            $rating       = $this->qualityRating($game, $currentYear);
-            $year         = $game->getYearPublished();
+            $overlap = \count(array_intersect($topFamilies, $gameFamilies));
+            $rating = $this->qualityRating($game, $currentYear);
+            $year = $game->getYearPublished();
 
             $score = ($overlap * 15) + ($rating * 3);
 
-            if ($rating >= 8.0)     $score += 20;
-            elseif ($rating >= 7.5) $score += 10;
+            if ($rating >= 8.0) {
+                $score += 20;
+            } elseif ($rating >= 7.5) {
+                $score += 10;
+            }
 
             // Bonus de récence continu, réclamé seulement pour la liste des nouveautés
             if ($recentBoost) {
                 $score += $this->recencyBonus($game, $currentYear);
             }
 
-            $reason = match(true) {
+            $reason = match (true) {
                 $overlap >= 3 => "Correspond à {$overlap} de vos mécaniques préférées",
-                $overlap === 2 => 'Partage 2 de vos mécaniques préférées',
-                default        => 'Correspond à votre style de jeu',
+                2 === $overlap => 'Partage 2 de vos mécaniques préférées',
+                default => 'Correspond à votre style de jeu',
             };
+
             return ['game' => $game, 'score' => $score, 'reason' => $reason];
         }, $games);
 
-        usort($scored, fn($a, $b) => $b['score'] <=> $a['score']);
+        usort($scored, static fn ($a, $b) => $b['score'] <=> $a['score']);
 
         return $scored;
     }
@@ -743,10 +759,10 @@ class RecommendationService
         $parts = [];
 
         $engines = array_unique([...$ref->getDetectedEngines(), ...$candidate->getDetectedEngines()]);
-        $weight  = fn(string $family): int => in_array($family, $engines, true) ? 3 : 1;
+        $weight = static fn (string $family): int => \in_array($family, $engines, true) ? 3 : 1;
         $parts[] = [30, $this->weightedJaccard($ref->getMechanicFamilies(), $candidate->getMechanicFamilies(), $weight)];
-        $parts[] = [15, $this->weightedJaccard($ref->getMechanics(), $candidate->getMechanics(), fn() => 1)];
-        $parts[] = [20, $this->weightedJaccard($ref->getCategories(), $candidate->getCategories(), fn() => 1)];
+        $parts[] = [15, $this->weightedJaccard($ref->getMechanics(), $candidate->getMechanics(), static fn () => 1)];
+        $parts[] = [20, $this->weightedJaccard($ref->getCategories(), $candidate->getCategories(), static fn () => 1)];
 
         $refComp = $ref->getComplexity();
         $canComp = $candidate->getComplexity();
@@ -754,8 +770,8 @@ class RecommendationService
 
         $overlapMin = max($ref->getMinPlayers(), $candidate->getMinPlayers());
         $overlapMax = min($ref->getMaxPlayers(), $candidate->getMaxPlayers());
-        $unionMin   = min($ref->getMinPlayers(), $candidate->getMinPlayers());
-        $unionMax   = max($ref->getMaxPlayers(), $candidate->getMaxPlayers());
+        $unionMin = min($ref->getMinPlayers(), $candidate->getMinPlayers());
+        $unionMax = max($ref->getMaxPlayers(), $candidate->getMaxPlayers());
         $parts[] = [10, $overlapMax >= $overlapMin ? ($overlapMax - $overlapMin + 1) / ($unionMax - $unionMin + 1) : 0.0];
 
         $refTime = $ref->getPlayingTime();
@@ -763,11 +779,11 @@ class RecommendationService
         $parts[] = [10, ($refTime > 0 && $canTime > 0) ? min($refTime, $canTime) / max($refTime, $canTime) : null];
 
         $weights = 0;
-        $total   = 0.0;
+        $total = 0.0;
         foreach ($parts as [$w, $score]) {
-            if ($score !== null) {
+            if (null !== $score) {
                 $weights += $w;
-                $total   += $w * $score;
+                $total += $w * $score;
             }
         }
 
@@ -785,7 +801,7 @@ class RecommendationService
     private function weightedJaccard(array $a, array $b, callable $weight): ?float
     {
         $union = array_unique([...$a, ...$b]);
-        if ($union === []) {
+        if ([] === $union) {
             return null;
         }
         $common = array_intersect($a, $b);
@@ -804,11 +820,11 @@ class RecommendationService
         $candidates = $this->gameRepository->findSimilarCandidates($ref, max(120, $limit * 12));
 
         $scored = array_map(function (Game $candidate) use ($ref): array {
-            $sim    = $this->computeSimilarity($ref, $candidate);
+            $sim = $this->computeSimilarity($ref, $candidate);
             $rating = $this->bayesianRating($candidate->getRatingBgg(), $candidate->getUsersRated());
 
             // Boost note pour départager les ex-aequo
-            $score  = $sim * 100 + $rating * 0.5;
+            $score = $sim * 100 + $rating * 0.5;
 
             $reason = $this->buildSimilarReason($ref, $candidate, $sim);
 
@@ -816,11 +832,11 @@ class RecommendationService
         }, $candidates);
 
         // En dessous de 25 %, ce n'est plus « similaire » : mieux vaut en montrer moins.
-        $scored = array_filter($scored, fn($r) => $r['similarity'] >= 25);
-        usort($scored, fn($a, $b) => $b['_score'] <=> $a['_score']);
+        $scored = array_filter($scored, static fn ($r) => $r['similarity'] >= 25);
+        usort($scored, static fn ($a, $b) => $b['_score'] <=> $a['_score']);
 
-        return array_slice(
-            array_map(fn($r) => ['game' => $r['game'], 'similarity' => $r['similarity'], 'reason' => $r['reason']], $scored),
+        return \array_slice(
+            array_map(static fn ($r) => ['game' => $r['game'], 'similarity' => $r['similarity'], 'reason' => $r['reason']], $scored),
             0, $limit
         );
     }
@@ -829,18 +845,18 @@ class RecommendationService
     {
         // Ce qu'ils ont concrètement en commun : mécaniques BGG d'abord, sinon catégories.
         $shared = array_values(array_intersect($ref->getMechanics(), $candidate->getMechanics()));
-        if ($shared === []) {
+        if ([] === $shared) {
             $shared = array_values(array_intersect($ref->getCategories(), $candidate->getCategories()));
         }
 
         $parts = [];
-        if ($shared !== []) {
-            $parts[] = 'en commun : ' . implode(', ', array_slice($shared, 0, 2));
+        if ([] !== $shared) {
+            $parts[] = 'en commun : '.implode(', ', \array_slice($shared, 0, 2));
         }
 
         $prefix = $sim >= 75 ? 'Très proche' : ($sim >= 55 ? 'Proche' : 'Dans le même style');
 
-        return $prefix . ($parts ? ' · ' . implode(' · ', $parts) : '');
+        return $prefix.($parts ? ' · '.implode(' · ', $parts) : '');
     }
 
     private function recentFromYear(int $currentYear): int
@@ -852,14 +868,14 @@ class RecommendationService
     {
         $year = $game->getYearPublished();
 
-        return $year !== null && $year >= $this->recentFromYear($currentYear);
+        return null !== $year && $year >= $this->recentFromYear($currentYear);
     }
 
     /** De RECENT_MAX_BONUS (paru cette année) à 0 (hors de la fenêtre), sans palier. */
     private function recencyBonus(Game $game, int $currentYear): float
     {
         $year = $game->getYearPublished();
-        if ($year === null) {
+        if (null === $year) {
             return 0.0;
         }
         $age = max(0, $currentYear - $year);
@@ -889,11 +905,12 @@ class RecommendationService
      */
     private function bayesianRating(?float $ratingBgg, ?int $usersRated, int $C = 500): float
     {
-        if ($ratingBgg === null) {
+        if (null === $ratingBgg) {
             return 0.0;
         }
         $votes = $usersRated ?? 0;
-        $mean  = 6.8;
+        $mean = 6.8;
+
         return ($votes * $ratingBgg + $C * $mean) / ($votes + $C);
     }
 
@@ -908,7 +925,7 @@ class RecommendationService
             : $this->gameRepository->findUserCollectionForRecommendation($user, null, null);
 
         // Une extension ne s'« oublie » pas : on ressort les jeux de base.
-        $games = array_values(array_filter($games, fn(Game $g) => !$g->isExpansion()));
+        $games = array_values(array_filter($games, static fn (Game $g) => !$g->isExpansion()));
         if (empty($games)) {
             return [];
         }
@@ -929,20 +946,19 @@ class RecommendationService
             $stats = $sessionStats[$game->getId()] ?? null;
             $lastPlayed = $stats['lastPlayedAt'] ?? null;
 
-            $isOldOrNeverPlayed = $lastPlayed === null || $lastPlayed < $threshold;
+            $isOldOrNeverPlayed = null === $lastPlayed || $lastPlayed < $threshold;
             $isNotDisliked = ($stats['worstRating'] ?? null) !== 1;
             $hasGoodRating = $library || ($game->getRatingBgg() ?? 0) >= 7.0;
 
             if ($isOldOrNeverPlayed && $isNotDisliked && $hasGoodRating) {
                 $gems[] = [
-                    'game'   => $game,
+                    'game' => $game,
                     'reason' => $this->buildForgottenReason($stats, $library),
                 ];
             }
         }
 
-        usort($gems, fn($a, $b) =>
-            ($b['game']->getRatingBgg() ?? 0) <=> ($a['game']->getRatingBgg() ?? 0)
+        usort($gems, static fn ($a, $b) => ($b['game']->getRatingBgg() ?? 0) <=> ($a['game']->getRatingBgg() ?? 0)
         );
 
         return $this->pickRandom($gems, 30, 10);
@@ -966,7 +982,7 @@ class RecommendationService
         }
 
         // --- Adéquation durée (gradient) ---
-        if ($maxTime !== null && $game->getPlayingTime() > 0) {
+        if (null !== $maxTime && $game->getPlayingTime() > 0) {
             $ratio = $game->getPlayingTime() / $maxTime;
             if ($ratio <= 0.6) {
                 $score += 10;
@@ -975,8 +991,8 @@ class RecommendationService
             } elseif ($ratio <= 1.0) {
                 $score += 3;
             }
-            // Au-delà de max → déjà exclu par le filtre
-        } elseif ($game->getPlayingTime() === 0) {
+        // Au-delà de max → déjà exclu par le filtre
+        } elseif (0 === $game->getPlayingTime()) {
             $score += 5; // durée inconnue, neutre légèrement positif
         }
 
@@ -986,22 +1002,22 @@ class RecommendationService
     private function personalScore(?array $stats, ?float $bggUserRating, \DateTimeImmutable $now): float
     {
         // Note personnelle BGG : signal le plus fort (1-10)
-        if ($bggUserRating !== null) {
+        if (null !== $bggUserRating) {
             if ($bggUserRating < 5) {
                 return -50.0; // Pas aimé — écarté
             }
-            $score = match(true) {
+            $score = match (true) {
                 $bggUserRating >= 9.0 => 35.0,
                 $bggUserRating >= 8.0 => 25.0,
                 $bggUserRating >= 7.0 => 15.0,
                 $bggUserRating >= 6.0 => 5.0,
-                default               => -5.0,
+                default => -5.0,
             };
 
             // Bonus fraîcheur même sur jeux notés
-            if ($stats !== null) {
+            if (null !== $stats) {
                 $lastPlayed = $stats['lastPlayedAt'];
-                if ($lastPlayed !== null) {
+                if (null !== $lastPlayed) {
                     $daysSince = (int) $now->diff($lastPlayed)->days;
                     if ($daysSince >= 365) {
                         $score += 20;
@@ -1017,7 +1033,7 @@ class RecommendationService
         }
 
         // Pas de note BGG — on se base sur les sessions locales
-        if ($stats === null) {
+        if (null === $stats) {
             // Jamais joué — découverte
             return 15.0;
         }
@@ -1034,7 +1050,7 @@ class RecommendationService
 
         // Fraîcheur
         $lastPlayed = $stats['lastPlayedAt'];
-        if ($lastPlayed !== null) {
+        if (null !== $lastPlayed) {
             $daysSince = (int) $now->diff($lastPlayed)->days;
 
             if ($daysSince >= 365) {
@@ -1055,9 +1071,9 @@ class RecommendationService
     {
         $parts = [];
 
-        if ($bggUserRating !== null) {
+        if (null !== $bggUserRating) {
             $parts[] = "vous avez noté {$bggUserRating}/10 sur BGG";
-        } elseif ($stats === null) {
+        } elseif (null === $stats) {
             $parts[] = 'jamais joué — à découvrir';
         } elseif (($stats['worstRating'] ?? null) !== 1) {
             if (($stats['bestRating'] ?? null) === 5) {
@@ -1069,9 +1085,9 @@ class RecommendationService
             }
         }
 
-        if ($stats !== null) {
+        if (null !== $stats) {
             $lastPlayed = $stats['lastPlayedAt'];
-            if ($lastPlayed !== null) {
+            if (null !== $lastPlayed) {
                 $daysSince = (int) $now->diff($lastPlayed)->days;
                 if ($daysSince >= 365) {
                     $parts[] = 'pas joué depuis plus d\'un an';
@@ -1092,8 +1108,9 @@ class RecommendationService
     private function buildForgottenReason(?array $stats, bool $library = false): string
     {
         $lastPlayed = $stats['lastPlayedAt'] ?? null;
-        if ($lastPlayed !== null) {
+        if (null !== $lastPlayed) {
             $months = max(1, intdiv((new \DateTimeImmutable())->diff($lastPlayed)->days, 30));
+
             return "Pas joué depuis {$months} mois";
         }
 

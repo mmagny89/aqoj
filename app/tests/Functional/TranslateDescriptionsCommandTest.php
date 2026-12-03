@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
@@ -20,7 +22,7 @@ final class TranslateDescriptionsCommandTest extends KernelTestCase
     {
         static::bootKernel();
         $this->sent = [];
-        $respond ??= fn(array $q) => new MockResponse(json_encode(['translatedText' => array_map(fn($p) => "FR: $p", $q)]));
+        $respond ??= static fn (array $q) => new MockResponse(json_encode(['translatedText' => array_map(static fn ($p) => "FR: $p", $q)]));
         static::getContainer()->set('test.translate_http_client', new MockHttpClient(function (string $m, string $u, array $o) use ($respond): MockResponse {
             $q = json_decode($o['body'], true)['q'];
             $this->sent[] = $q[0];
@@ -48,7 +50,7 @@ final class TranslateDescriptionsCommandTest extends KernelTestCase
         self::assertSame(0, $code);
         self::assertSame([
             'Description of Zzcmd Asso', 'Description of Zzcmd Possede', 'Description of Zzcmd Classe', 'Description of Zzcmd Simple',
-        ], array_values(array_filter($this->sent, fn($s) => str_contains($s, 'Zzcmd'))));
+        ], array_values(array_filter($this->sent, static fn ($s) => str_contains($s, 'Zzcmd'))));
         self::assertSame('FR: Description of Zzcmd Asso', $conn->fetchOne('SELECT description_fr FROM game WHERE id = ?', [$asso]));
         self::assertNotNull($conn->fetchOne('SELECT description_fr_hash FROM game WHERE id = ?', [$classe]));
         self::assertNotNull($conn->fetchOne('SELECT description_fr_at FROM game WHERE id = ?', [$simple]));
@@ -68,16 +70,16 @@ final class TranslateDescriptionsCommandTest extends KernelTestCase
 
         $this->tester()->execute(['--limit' => '2']);
 
-        self::assertSame(['Description of Zzlim A', 'Description of Zzlim B'], array_values(array_filter($this->sent, fn($s) => str_contains($s, 'Zzlim'))));
+        self::assertSame(['Description of Zzlim A', 'Description of Zzlim B'], array_values(array_filter($this->sent, static fn ($s) => str_contains($s, 'Zzlim'))));
     }
 
     public function testUnServiceEnPanneInterromptLePassageApresTroisEchecs(): void
     {
-        for ($i = 1; $i <= 6; $i++) {
+        for ($i = 1; $i <= 6; ++$i) {
             $this->jeu("Zzpan $i", rang: $i);
         }
 
-        $tester = $this->tester(fn() => new MockResponse('', ['http_code' => 503]));
+        $tester = $this->tester(static fn () => new MockResponse('', ['http_code' => 503]));
         $code = $tester->execute(['--limit' => '6']);
 
         self::assertSame(1, $code);
@@ -93,14 +95,14 @@ final class TranslateDescriptionsCommandTest extends KernelTestCase
         $this->jeu('Zzstop C', rang: 3);
         static::bootKernel();
         $translated = 0;
-        static::getContainer()->set('test.translate_http_client', new MockHttpClient(function (string $m, string $u, array $o) use ($conn, &$translated): MockResponse {
+        static::getContainer()->set('test.translate_http_client', new MockHttpClient(static function (string $m, string $u, array $o) use ($conn, &$translated): MockResponse {
             // Un administrateur demande l'arrêt pendant le premier jeu ; la tâche ne relit la demande qu'une fois par seconde.
-            if (++$translated === 1) {
+            if (1 === ++$translated) {
                 $conn->executeStatement("UPDATE job_run SET stop_requested_at = NOW() WHERE command = 'app:translate:descriptions' AND status = 'running'");
                 usleep(1_100_000);
             }
 
-            return new MockResponse(json_encode(['translatedText' => array_map(fn($p) => "FR: $p", json_decode($o['body'], true)['q'])]));
+            return new MockResponse(json_encode(['translatedText' => array_map(static fn ($p) => "FR: $p", json_decode($o['body'], true)['q'])]));
         }));
 
         $application = new Application(static::$kernel);
@@ -132,7 +134,7 @@ final class TranslateDescriptionsCommandTest extends KernelTestCase
             "INSERT INTO game (bgg_id, name, description, min_players, max_players, playing_time, complexity, categories, mechanics,
                                year_published, bgg_rank, mechanic_families, source, created_at)
              VALUES (?, ?, ?, 2, 4, 30, 2, '[]', '[\"Dice Rolling\"]', 2020, ?, '[]', 'bgg_api', NOW())",
-            ['zzcm' . md5($nom), $nom, "Description of $nom", $rang],
+            ['zzcm'.md5($nom), $nom, "Description of $nom", $rang],
         );
 
         return (int) $conn->lastInsertId();

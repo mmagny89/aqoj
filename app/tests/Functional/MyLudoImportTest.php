@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
@@ -23,19 +25,19 @@ final class MyLudoImportTest extends ApiTestCase
         $this->jeu('Zzml Sous-titre Les Jardins', null, 2019);
 
         $csv = self::HEADER
-            . "1;Zzml Unique;;2022;basegame;0\n"          // un seul candidat : reconnu malgré l'écart d'année
-            . "2;Zzml Double;;2019;basegame;0\n"          // deux candidats, un seul de l'année d'édition : reconnu
-            . "3;Zzml Triple;;2019;basegame;0\n"          // deux candidats, aucun de l'année : à trancher
-            . "4;Zzml Futur;;2020;basegame;0\n"           // paru après l'édition : impossible
-            . "5;Zzml Inconnu;;2020;basegame;0\n"
-            . "6;Zzml Extension;;2018;basegame;0\n"       // seule une extension porte ce nom
-            . "7;Zzml Extension;;2018;expansion;0\n"
-            . "8;Zzml Sous-titre;Les Jardins;2019;basegame;0\n"; // le titre complet l'emporte
+            ."1;Zzml Unique;;2022;basegame;0\n"          // un seul candidat : reconnu malgré l'écart d'année
+            ."2;Zzml Double;;2019;basegame;0\n"          // deux candidats, un seul de l'année d'édition : reconnu
+            ."3;Zzml Triple;;2019;basegame;0\n"          // deux candidats, aucun de l'année : à trancher
+            ."4;Zzml Futur;;2020;basegame;0\n"           // paru après l'édition : impossible
+            ."5;Zzml Inconnu;;2020;basegame;0\n"
+            ."6;Zzml Extension;;2018;basegame;0\n"       // seule une extension porte ce nom
+            ."7;Zzml Extension;;2018;expansion;0\n"
+            ."8;Zzml Sous-titre;Les Jardins;2019;basegame;0\n"; // le titre complet l'emporte
 
         $analyse = $this->call($client, 'POST', '/api/myludo/analyze', ['csv' => $csv], $token);
 
         self::assertResponseIsSuccessful();
-        $par = fn(int $i) => $analyse['rows'][$i];
+        $par = static fn (int $i) => $analyse['rows'][$i];
         self::assertSame('matched', $par(0)['status']);
         self::assertSame('Zzml Unique', $par(0)['game']['name']);
         self::assertSame('matched', $par(1)['status']);
@@ -58,7 +60,7 @@ final class MyLudoImportTest extends ApiTestCase
         $token = $this->register($client, 'analyse@example.test');
         $this->jeu('Zzml Lecture', null, 2020);
 
-        $this->call($client, 'POST', '/api/myludo/analyze', ['csv' => self::HEADER . "1;Zzml Lecture;;2020;basegame;0\n"], $token);
+        $this->call($client, 'POST', '/api/myludo/analyze', ['csv' => self::HEADER."1;Zzml Lecture;;2020;basegame;0\n"], $token);
 
         self::assertSame(0, $this->possedes('analyse@example.test'));
     }
@@ -116,7 +118,7 @@ final class MyLudoImportTest extends ApiTestCase
         $this->call($client, 'POST', '/api/myludo/analyze', ['csv' => ''], $token);
         self::assertResponseStatusCodeSame(400);
 
-        $this->call($client, 'POST', '/api/myludo/analyze', ['csv' => self::HEADER . "1;Lama;;2019;basegame;0\n"]);
+        $this->call($client, 'POST', '/api/myludo/analyze', ['csv' => self::HEADER."1;Lama;;2019;basegame;0\n"]);
         self::assertResponseStatusCodeSame(401);
         $this->call($client, 'POST', '/api/myludo/import', ['items' => [['gameId' => 1]]]);
         self::assertResponseStatusCodeSame(401);
@@ -144,7 +146,7 @@ final class MyLudoImportTest extends ApiTestCase
             "INSERT INTO game (bgg_id, name, name_original, min_players, max_players, playing_time, complexity, categories, mechanics,
                                year_published, users_rated, is_expansion, mechanic_families, created_at)
              VALUES (?, ?, ?, 2, 4, 30, 2, '[]', '[]', ?, ?, ?, '[]', NOW())",
-            ['zzml' . md5($nom . $annee . ($extension ? 'e' : 'b')), $nom, $original, $annee, $votes, $extension ? 't' : 'f'],
+            ['zzml'.md5($nom.$annee.($extension ? 'e' : 'b')), $nom, $original, $annee, $votes, $extension ? 't' : 'f'],
         );
 
         return (int) $conn->lastInsertId();
@@ -173,6 +175,6 @@ final class MyLudoImportTest extends ApiTestCase
             [$jeu, $email],
         );
 
-        return $note === false || $note === null ? null : (float) $note;
+        return false === $note || null === $note ? null : (float) $note;
     }
 }

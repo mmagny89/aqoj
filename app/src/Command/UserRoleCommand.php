@@ -28,8 +28,8 @@ final readonly class UserRoleCommand
     ): int {
         $user = $this->users->findByEmail(strtolower(trim($email)));
         $parsed = UserRole::tryFrom($role);
-        if ($user === null || $parsed === null) {
-            $io->error($user === null ? 'Compte introuvable.' : 'Rôle inconnu : member ou vip.');
+        if (null === $user || null === $parsed) {
+            $io->error(null === $user ? 'Compte introuvable.' : 'Rôle inconnu : member ou vip.');
 
             return Command::FAILURE;
         }

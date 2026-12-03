@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service;
 
 use App\Entity\Game;
@@ -13,7 +15,8 @@ class GameEnrichmentService
         private readonly EntityManagerInterface $em,
         private readonly MechanicFamilyResolver $familyResolver,
         private readonly GameRepository $gameRepository,
-    ) {}
+    ) {
+    }
 
     /**
      * Premier enrichissement à la demande, pour un joueur qui ouvre la fiche d'un
@@ -25,12 +28,12 @@ class GameEnrichmentService
      */
     public function enrichIfNeeded(Game $game): void
     {
-        if ($game->getSource() !== 'bgg_csv' && $game->getMechanics() !== []) {
+        if ('bgg_csv' !== $game->getSource() && [] !== $game->getMechanics()) {
             return;
         }
 
         $lastAttempt = $game->getLastFetchAttemptAt();
-        if ($lastAttempt !== null && $lastAttempt > new \DateTimeImmutable('-1 day')) {
+        if (null !== $lastAttempt && $lastAttempt > new \DateTimeImmutable('-1 day')) {
             return;
         }
 
@@ -38,7 +41,7 @@ class GameEnrichmentService
 
         try {
             $results = $this->bggApi->fetchGamesDetails([$game->getBggId()]);
-            if ($results !== []) {
+            if ([] !== $results) {
                 $this->hydrate($game, $results[0]);
             }
         } catch (\Throwable) {
@@ -51,9 +54,9 @@ class GameEnrichmentService
     public function hydrate(Game $game, array $data): Game
     {
         $originalName = $data['name'];
-        $nameFr       = $data['nameFr'] ?? null;
+        $nameFr = $data['nameFr'] ?? null;
         // Le nom d'affichage : FR si détecté, sinon nom original BGG
-        $displayName  = $nameFr ?: $originalName;
+        $displayName = $nameFr ?: $originalName;
 
         $bggType = $data['bggType'] ?? 'boardgame';
 
@@ -62,14 +65,14 @@ class GameEnrichmentService
             ->setName($displayName)
             ->setNameOriginal($originalName)
             ->setBggType($bggType)
-            ->setIsExpansion($bggType === 'boardgameexpansion')
+            ->setIsExpansion('boardgameexpansion' === $bggType)
             ->setDescription($data['description'] ?? $game->getDescription())
             ->setMinPlayers($data['minPlayers'])
             ->setMaxPlayers($data['maxPlayers'])
             ->setPlayingTime($data['playingTime'])
             ->setComplexity($data['complexity'] > 0 ? $data['complexity'] : $game->getComplexity())
             ->setCategories(!empty($data['categories']) ? $data['categories'] : $game->getCategories())
-            ->setMechanics(!empty($data['mechanics'])   ? $data['mechanics']   : $game->getMechanics())
+            ->setMechanics(!empty($data['mechanics']) ? $data['mechanics'] : $game->getMechanics())
             ->setImageUrl($data['imageUrl'] ?? $game->getImageUrl())
             ->setPublisherOriginal($data['publisherOriginal'] ?? $game->getPublisherOriginal())
             ->setEditionFrPublisher($data['editionFr']['publisher'] ?? $game->getEditionFrPublisher())
@@ -77,14 +80,14 @@ class GameEnrichmentService
             ->setEditionFrImageUrl($data['editionFr']['imageUrl'] ?? $game->getEditionFrImageUrl())
             ->setYearPublished($data['yearPublished'] ?? $game->getYearPublished())
             ->setRatingBgg($data['ratingBgg'] ?? $game->getRatingBgg())
-            ->setBggRank($data['bggRank']    ?? $game->getBggRank())
+            ->setBggRank($data['bggRank'] ?? $game->getBggRank())
             ->setUsersRated($data['usersRated'] ?? $game->getUsersRated())
             ->setMinAge($data['minAge'] ?? $game->getMinAge())
             ->setBestPlayers($data['bestPlayers'] ?? $game->getBestPlayers())
             ->setRecommendedPlayers($data['recommendedPlayers'] ?? $game->getRecommendedPlayers())
-            ->setExpansionBggIds(!empty($data['expansionIds'])  ? $data['expansionIds']  : $game->getExpansionBggIds())
+            ->setExpansionBggIds(!empty($data['expansionIds']) ? $data['expansionIds'] : $game->getExpansionBggIds())
             ->setImplementsBggIds($this->buildImplementsIds(
-                $data['baseGameIds']   ?? [],
+                $data['baseGameIds'] ?? [],
                 $data['implementsIds'] ?? [],
                 $game->getImplementsBggIds()
             ))
@@ -97,7 +100,7 @@ class GameEnrichmentService
         $game->setDetectedEngines($resolved['detectedEngines']);
 
         // Si c'est une extension, lier le(s) jeu(x) de base
-        if ($bggType === 'boardgameexpansion' && !empty($data['baseGameIds'])) {
+        if ('boardgameexpansion' === $bggType && !empty($data['baseGameIds'])) {
             $this->linkToBaseGames($game, $data['baseGameIds']);
         }
 
@@ -111,11 +114,11 @@ class GameEnrichmentService
     {
         foreach ($baseGameBggIds as $baseId) {
             $baseGame = $this->gameRepository->findOneBy(['bggId' => $baseId]);
-            if ($baseGame === null) {
+            if (null === $baseGame) {
                 continue;
             }
             $current = $baseGame->getExpansionBggIds();
-            if (!in_array($expansion->getBggId(), $current, true)) {
+            if (!\in_array($expansion->getBggId(), $current, true)) {
                 $baseGame->setExpansionBggIds(array_keys(array_flip([...$current, $expansion->getBggId()])));
             }
         }
@@ -130,6 +133,7 @@ class GameEnrichmentService
     private function buildImplementsIds(array $baseGameIds, array $implementsIds, array $existing): array
     {
         $merged = array_values(array_unique(array_merge($baseGameIds, $implementsIds)));
+
         return !empty($merged) ? $merged : $existing;
     }
 

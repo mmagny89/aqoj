@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repository;
 
 use App\Entity\User;
@@ -11,7 +13,9 @@ use Doctrine\DBAL\Connection;
  */
 class UserGameRepository
 {
-    public function __construct(private readonly Connection $conn) {}
+    public function __construct(private readonly Connection $conn)
+    {
+    }
 
     /**
      * Retourne la map [gameId => bggUserRating|null] pour tous les jeux
@@ -28,7 +32,7 @@ class UserGameRepository
 
         $map = [];
         foreach ($rows as $row) {
-            $map[(int) $row['game_id']] = $row['bgg_user_rating'] !== null
+            $map[(int) $row['game_id']] = null !== $row['bgg_user_rating']
                 ? (float) $row['bgg_user_rating']
                 : null;
         }
@@ -39,7 +43,7 @@ class UserGameRepository
     /**
      * Retourne le set des gameId (int) possédés par l'utilisateur.
      *
-     * @return array<int, int>  clés = gameId (à tester avec isset)
+     * @return array<int, int> clés = gameId (à tester avec isset)
      */
     public function getOwnedGameIds(User $user): array
     {
@@ -54,7 +58,7 @@ class UserGameRepository
     /**
      * Sauvegarde en masse les notes BGG utilisateur lors de l'import.
      *
-     * @param array<string, float|null> $ratingsByBggId  bggId => rating
+     * @param array<string, float|null> $ratingsByBggId bggId => rating
      */
     public function saveRatingsForUser(User $user, array $ratingsByBggId): void
     {
@@ -64,7 +68,7 @@ class UserGameRepository
 
         // Récupère les game_id correspondant aux bggIds
         $bggIds = array_keys($ratingsByBggId);
-        $placeholders = implode(', ', array_fill(0, count($bggIds), '?'));
+        $placeholders = implode(', ', array_fill(0, \count($bggIds), '?'));
 
         $rows = $this->conn->fetchAllAssociative(
             "SELECT id, bgg_id FROM game WHERE bgg_id IN ({$placeholders})",
@@ -90,11 +94,11 @@ class UserGameRepository
      */
     public function addMany(User $user, array $ratingsByGameId): array
     {
-        if ($ratingsByGameId === []) {
+        if ([] === $ratingsByGameId) {
             return ['added' => 0, 'existing' => 0];
         }
 
-        $existing = count(array_intersect_key($ratingsByGameId, $this->getOwnedGameIds($user)));
+        $existing = \count(array_intersect_key($ratingsByGameId, $this->getOwnedGameIds($user)));
 
         foreach ($ratingsByGameId as $gameId => $rating) {
             $this->conn->executeStatement(
@@ -105,7 +109,7 @@ class UserGameRepository
             );
         }
 
-        return ['added' => count($ratingsByGameId) - $existing, 'existing' => $existing];
+        return ['added' => \count($ratingsByGameId) - $existing, 'existing' => $existing];
     }
 
     /**

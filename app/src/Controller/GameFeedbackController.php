@@ -35,13 +35,13 @@ class GameFeedbackController extends AbstractController
             return $this->json(['error' => 'Authentification requise.'], 401);
         }
 
-        $data    = json_decode($request->getContent(), true);
-        $verdict = is_array($data) ? ($data['verdict'] ?? null) : null;
-        if (!is_string($verdict) || !in_array($verdict, self::VERDICTS, true)) {
+        $data = json_decode($request->getContent(), true);
+        $verdict = \is_array($data) ? ($data['verdict'] ?? null) : null;
+        if (!\is_string($verdict) || !\in_array($verdict, self::VERDICTS, true)) {
             return $this->json(['error' => 'Retour inconnu.'], 400);
         }
 
-        if ($connection->fetchOne('SELECT 1 FROM game WHERE id = ?', [$id]) === false) {
+        if (false === $connection->fetchOne('SELECT 1 FROM game WHERE id = ?', [$id])) {
             return $this->json(['error' => 'Jeu introuvable'], 404);
         }
 
@@ -67,7 +67,7 @@ class GameFeedbackController extends AbstractController
             "SELECT game_id FROM game_feedback WHERE user_id = ? AND verdict = 'want_to_play' ORDER BY created_at DESC, game_id LIMIT 60",
             [$user->getId()],
         ));
-        if ($ids === []) {
+        if ([] === $ids) {
             return $this->json([]);
         }
 
@@ -103,12 +103,12 @@ class GameFeedbackController extends AbstractController
             'SELECT game_id, verdict, source, created_at FROM game_feedback WHERE user_id = ? ORDER BY created_at DESC, game_id LIMIT 500',
             [$user->getId()],
         );
-        if ($rows === []) {
+        if ([] === $rows) {
             return $this->json([]);
         }
 
         $byId = [];
-        foreach ($games->findBy(['id' => array_map(static fn(array $r): int => (int) $r['game_id'], $rows)]) as $game) {
+        foreach ($games->findBy(['id' => array_map(static fn (array $r): int => (int) $r['game_id'], $rows)]) as $game) {
             $byId[$game->getId()] = $game;
         }
 

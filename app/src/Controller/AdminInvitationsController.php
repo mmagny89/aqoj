@@ -34,10 +34,10 @@ final class AdminInvitationsController extends AbstractController
         $label = trim((string) ($data['label'] ?? ''));
         $role = UserRole::tryFrom((string) ($data['role'] ?? 'member'));
         $maxUses = (int) ($data['maxUses'] ?? 1);
-        if ($label === '' || mb_strlen($label) > 100) {
+        if ('' === $label || mb_strlen($label) > 100) {
             return $this->json(['error' => 'Le libellé est obligatoire (100 caractères au plus).'], 422);
         }
-        if ($role === null) {
+        if (null === $role) {
             return $this->json(['error' => 'Rôle inconnu.'], 422);
         }
         if ($maxUses < 1 || $maxUses > 1000) {
@@ -67,7 +67,7 @@ final class AdminInvitationsController extends AbstractController
     public function revoke(int $id, InvitationCodeRepository $invitations, EntityManagerInterface $em): JsonResponse
     {
         $code = $invitations->find($id);
-        if ($code === null) {
+        if (null === $code) {
             return $this->json(['error' => 'Code introuvable.'], 404);
         }
         $code->revoke();

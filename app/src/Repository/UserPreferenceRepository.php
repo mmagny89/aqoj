@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repository;
 
 use App\Entity\User;
@@ -17,9 +19,10 @@ class UserPreferenceRepository extends ServiceEntityRepository
     public function findOrCreate(User $user): UserPreference
     {
         $pref = $this->find($user->getId());
-        if ($pref === null) {
+        if (null === $pref) {
             $pref = new UserPreference($user);
         }
+
         return $pref;
     }
 }

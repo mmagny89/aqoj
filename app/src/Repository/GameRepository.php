@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repository;
 
 use App\Entity\Game;
 use App\Entity\User;
 use App\Service\ContextFilters;
-use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\Persistence\ManagerRegistry;
 
 class GameRepository extends ServiceEntityRepository
@@ -27,7 +29,7 @@ class GameRepository extends ServiceEntityRepository
      */
     private function contextSql(?ContextFilters $context, ?User $user): array
     {
-        return $context === null ? [[], []] : $context->conditions($user?->getId());
+        return null === $context ? [[], []] : $context->conditions($user?->getId());
     }
 
     public function findByCriteria(?int $players, ?int $maxTime, array $categories = [], array $mechanics = [], int $page = 1, int $limit = 50): array
@@ -35,13 +37,13 @@ class GameRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('g')
             ->where('g.isExpansion = false');
 
-        if ($players !== null) {
+        if (null !== $players) {
             $qb->andWhere('g.minPlayers <= :players')
                ->andWhere('g.maxPlayers >= :players')
                ->setParameter('players', $players);
         }
 
-        if ($maxTime !== null) {
+        if (null !== $maxTime) {
             $qb->andWhere('(g.playingTime <= :maxTime OR g.playingTime = 0)')
                ->setParameter('maxTime', $maxTime);
         }
@@ -59,7 +61,7 @@ class GameRepository extends ServiceEntityRepository
      * Pool pour les recommandations : uniquement les jeux de la collection de l'utilisateur.
      * Les moteurs/joueurs/durée sont des filtres durs — le scoring gère le reste.
      *
-     * @param string[] $familyKeys  filtre dur sur mechanic_families (engines + support) si non vide
+     * @param string[] $familyKeys filtre dur sur mechanic_families (engines + support) si non vide
      */
     public function findUserCollectionForRecommendation(
         User $user,
@@ -77,37 +79,37 @@ class GameRepository extends ServiceEntityRepository
 
         if (!empty($familyKeys)) {
             // Cherche dans mechanic_families (contient engines + support)
-            $jsonClauses = array_map(fn($k) => 'g.mechanic_families::jsonb @> ?::jsonb', $familyKeys);
-            $conditions[] = '(' . implode(' OR ', $jsonClauses) . ')';
+            $jsonClauses = array_map(static fn ($k) => 'g.mechanic_families::jsonb @> ?::jsonb', $familyKeys);
+            $conditions[] = '('.implode(' OR ', $jsonClauses).')';
             foreach ($familyKeys as $key) {
                 $params[] = json_encode([$key]);
             }
         }
 
         if (!empty($categoryKeys)) {
-            $jsonClauses = array_map(fn($c) => 'g.categories::jsonb @> ?::jsonb', $categoryKeys);
-            $conditions[] = '(' . implode(' OR ', $jsonClauses) . ')';
+            $jsonClauses = array_map(static fn ($c) => 'g.categories::jsonb @> ?::jsonb', $categoryKeys);
+            $conditions[] = '('.implode(' OR ', $jsonClauses).')';
             foreach ($categoryKeys as $cat) {
                 $params[] = json_encode([$cat]);
             }
         }
 
-        if ($players !== null) {
+        if (null !== $players) {
             $conditions[] = 'g.min_players <= ? AND g.max_players >= ?';
             $params[] = $players;
             $params[] = $players;
         }
 
-        if ($maxTime !== null) {
+        if (null !== $maxTime) {
             $conditions[] = '(g.playing_time <= ? OR g.playing_time = 0)';
             $params[] = $maxTime;
         }
 
-        if ($minComplexity !== null || $maxComplexity !== null) {
+        if (null !== $minComplexity || null !== $maxComplexity) {
             // 0 = complexité inconnue : écartée dès qu'une difficulté est demandée
             $conditions[] = 'g.complexity > ?';
             $params[] = $minComplexity ?? 0;
-            if ($maxComplexity !== null) {
+            if (null !== $maxComplexity) {
                 $conditions[] = 'g.complexity <= ?';
                 $params[] = $maxComplexity;
             }
@@ -142,7 +144,7 @@ class GameRepository extends ServiceEntityRepository
         }
 
         return array_values(array_filter(
-            array_map(fn(int $id) => $indexed[$id] ?? null, array_map('intval', $ids))
+            array_map(static fn (int $id) => $indexed[$id] ?? null, array_map('intval', $ids))
         ));
     }
 
@@ -173,7 +175,7 @@ class GameRepository extends ServiceEntityRepository
         $conn = $this->getEntityManager()->getConnection();
 
         $conditions = [];
-        $params     = [];
+        $params = [];
 
         if ($library) {
             // Ludothèque de l'association et des membres : on y joue, donc la collection du joueur n'est pas exclue.
@@ -190,47 +192,47 @@ class GameRepository extends ServiceEntityRepository
             // Exclure les rééditions/versions collector de jeux déjà en collection.
             // implements_bgg_ids est un tableau jsonb de bgg_id (strings).
             // On utilise EXISTS + jsonb_array_elements_text car && n'existe pas sur jsonb.
-            $conditions[] = "NOT EXISTS (
+            $conditions[] = 'NOT EXISTS (
                 SELECT 1
                 FROM jsonb_array_elements_text(g.implements_bgg_ids) impl_id
                 JOIN game g2 ON g2.bgg_id = impl_id
                 JOIN user_game ug2 ON ug2.game_id = g2.id AND ug2.user_id = ?
-            )";
+            )';
             array_push($params, $user->getId(), $user->getId());
         }
 
         if (!empty($familyKeys)) {
-            $jsonClauses = array_map(fn($k) => 'g.mechanic_families::jsonb @> ?::jsonb', $familyKeys);
-            $conditions[] = '(' . implode(' OR ', $jsonClauses) . ')';
+            $jsonClauses = array_map(static fn ($k) => 'g.mechanic_families::jsonb @> ?::jsonb', $familyKeys);
+            $conditions[] = '('.implode(' OR ', $jsonClauses).')';
             foreach ($familyKeys as $key) {
                 $params[] = json_encode([$key]);
             }
         }
 
-        if ($players !== null) {
+        if (null !== $players) {
             $conditions[] = 'g.min_players <= ? AND g.max_players >= ?';
             $params[] = $players;
             $params[] = $players;
         }
 
-        if ($maxTime !== null) {
+        if (null !== $maxTime) {
             $conditions[] = '(g.playing_time <= ? OR g.playing_time = 0)';
             $params[] = $maxTime;
         }
 
-        if ($minYear !== null) {
+        if (null !== $minYear) {
             $conditions[] = 'g.year_published >= ?';
             $params[] = $minYear;
         }
 
-        if ($maxYear !== null) {
+        if (null !== $maxYear) {
             $conditions[] = 'g.year_published <= ?';
             $params[] = $maxYear;
         }
 
         if (!empty($categoryKeys)) {
-            $jsonClauses = array_map(fn($c) => 'g.categories::jsonb @> ?::jsonb', $categoryKeys);
-            $conditions[] = '(' . implode(' OR ', $jsonClauses) . ')';
+            $jsonClauses = array_map(static fn ($c) => 'g.categories::jsonb @> ?::jsonb', $categoryKeys);
+            $conditions[] = '('.implode(' OR ', $jsonClauses).')';
             foreach ($categoryKeys as $cat) {
                 $params[] = json_encode([$cat]);
             }
@@ -240,24 +242,24 @@ class GameRepository extends ServiceEntityRepository
             $conditions[] = 'g.is_expansion = false';
         }
 
-        if ($maxComplexity !== null) {
+        if (null !== $maxComplexity) {
             // 0 = complexité inconnue : on ne la présente pas comme « accessible »
             $conditions[] = 'g.complexity > 0 AND g.complexity <= ?';
             $params[] = $maxComplexity;
         }
 
-        if ($minComplexity !== null) {
+        if (null !== $minComplexity) {
             $conditions[] = 'g.complexity > ?';
             $params[] = $minComplexity;
         }
 
-        if ($minVotes !== null) {
+        if (null !== $minVotes) {
             $conditions[] = 'g.users_rated >= ?';
             $params[] = $minVotes;
         }
 
         if (!empty($excludeIds)) {
-            $placeholders = implode(',', array_fill(0, count($excludeIds), '?'));
+            $placeholders = implode(',', array_fill(0, \count($excludeIds), '?'));
             $conditions[] = "g.id NOT IN ({$placeholders})";
             foreach ($excludeIds as $id) {
                 $params[] = $id;
@@ -295,7 +297,7 @@ class GameRepository extends ServiceEntityRepository
         }
 
         return array_values(array_filter(
-            array_map(fn(int $id) => $indexed[$id] ?? null, array_map('intval', $ids))
+            array_map(static fn (int $id) => $indexed[$id] ?? null, array_map('intval', $ids))
         ));
     }
 
@@ -313,20 +315,20 @@ class GameRepository extends ServiceEntityRepository
             'g.users_rated >= 20',
             '(g.rating_bgg IS NULL OR g.rating_bgg >= 6.0)',
             'NOT EXISTS (SELECT 1 FROM user_game ug WHERE ug.game_id = g.id AND ug.user_id = ?)',
-            "NOT EXISTS (
+            'NOT EXISTS (
                 SELECT 1
                 FROM jsonb_array_elements_text(g.implements_bgg_ids) impl_id
                 JOIN game g2 ON g2.bgg_id = impl_id
                 JOIN user_game ug2 ON ug2.game_id = g2.id AND ug2.user_id = ?
-            )",
+            )',
         ];
         $params = [$fromYear, $toYear, $user->getId(), $user->getId()];
 
         $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
-            'SELECT g.id FROM game g WHERE ' . implode(' AND ', $conditions) . ' ORDER BY g.users_rated DESC, g.id LIMIT ?',
+            'SELECT g.id FROM game g WHERE '.implode(' AND ', $conditions).' ORDER BY g.users_rated DESC, g.id LIMIT ?',
             [...$params, $limit]
         );
-        if ($ids === []) {
+        if ([] === $ids) {
             return [];
         }
 
@@ -335,16 +337,16 @@ class GameRepository extends ServiceEntityRepository
             $games[$game->getId()] = $game;
         }
 
-        return array_values(array_filter(array_map(fn($id) => $games[(int) $id] ?? null, $ids)));
+        return array_values(array_filter(array_map(static fn ($id) => $games[(int) $id] ?? null, $ids)));
     }
 
     /** Jeux de base de la ludothèque de l'association et des membres, sans doublon. */
     public function findLibraryGames(): array
     {
         $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
-            'SELECT g.id FROM game g WHERE g.is_expansion = false AND ' . self::IN_LIBRARY
+            'SELECT g.id FROM game g WHERE g.is_expansion = false AND '.self::IN_LIBRARY
         );
-        if ($ids === []) {
+        if ([] === $ids) {
             return [];
         }
 
@@ -389,13 +391,13 @@ class GameRepository extends ServiceEntityRepository
                       is_expansion ASC, rating_bgg DESC NULLS LAST
              LIMIT :limit",
             [
-                'q'      => '%' . addcslashes($query, '%_\\') . '%',
-                'exact'  => $query,
-                'prefix' => addcslashes($query, '%_\\') . '%',
-                'limit'  => $limit,
+                'q' => '%'.addcslashes($query, '%_\\').'%',
+                'exact' => $query,
+                'prefix' => addcslashes($query, '%_\\').'%',
+                'limit' => $limit,
             ],
         );
-        if ($ids === []) {
+        if ([] === $ids) {
             return [];
         }
 
@@ -404,7 +406,7 @@ class GameRepository extends ServiceEntityRepository
             $games[$game->getId()] = $game;
         }
 
-        return array_values(array_filter(array_map(fn($id) => $games[$id] ?? null, $ids)));
+        return array_values(array_filter(array_map(static fn ($id) => $games[$id] ?? null, $ids)));
     }
 
     public function findByBggIds(array $bggIds): array
@@ -425,20 +427,20 @@ class GameRepository extends ServiceEntityRepository
         OR EXISTS (SELECT 1 FROM game_session gs WHERE gs.user_id = ug.user_id AND gs.game_id = ug.game_id))';
 
     /**
-     * @param bool|null $played  true = déjà joués (notés sur BGG ou avec une partie), false = pas encore joués, null = tous
+     * @param bool|null $played true = déjà joués (notés sur BGG ou avec une partie), false = pas encore joués, null = tous
      */
     public function findByUserCollection(User $user, int $page = 1, int $limit = 50, ?bool $played = null, ?bool $isExpansion = null): array
     {
         $playedClause = match ($played) {
-            true  => 'AND ' . self::USER_GAME_PLAYED,
-            false => 'AND NOT ' . self::USER_GAME_PLAYED,
-            null  => '',
+            true => 'AND '.self::USER_GAME_PLAYED,
+            false => 'AND NOT '.self::USER_GAME_PLAYED,
+            null => '',
         };
 
         $expansionClause = match ($isExpansion) {
-            true  => 'AND g.is_expansion = TRUE',
+            true => 'AND g.is_expansion = TRUE',
             false => 'AND g.is_expansion = FALSE',
-            null  => '',
+            null => '',
         };
 
         // DBAL pour la pagination : le JOIN ManyToMany + setFirstResult de Doctrine ORM
@@ -447,9 +449,9 @@ class GameRepository extends ServiceEntityRepository
         // Pas encore joués → ordre alphabétique
         // Tous → rang BGG croissant
         $orderBy = match ($played) {
-            true  => 'ug.bgg_user_rating DESC NULLS LAST, g.rating_bgg DESC NULLS LAST',
+            true => 'ug.bgg_user_rating DESC NULLS LAST, g.rating_bgg DESC NULLS LAST',
             false => 'g.name ASC',
-            null  => 'g.bgg_rank ASC NULLS LAST, g.rating_bgg DESC NULLS LAST',
+            null => 'g.bgg_rank ASC NULLS LAST, g.rating_bgg DESC NULLS LAST',
         };
 
         $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
@@ -479,7 +481,7 @@ class GameRepository extends ServiceEntityRepository
         }
 
         return array_values(array_filter(array_map(
-            fn(int $id) => $indexed[$id] ?? null,
+            static fn (int $id) => $indexed[$id] ?? null,
             array_map('intval', $ids)
         )));
     }
@@ -487,18 +489,18 @@ class GameRepository extends ServiceEntityRepository
     public function countUserCollection(User $user, ?bool $played = null, ?bool $isExpansion = null): int
     {
         $playedClause = match ($played) {
-            true  => 'AND ' . self::USER_GAME_PLAYED,
-            false => 'AND NOT ' . self::USER_GAME_PLAYED,
-            null  => '',
+            true => 'AND '.self::USER_GAME_PLAYED,
+            false => 'AND NOT '.self::USER_GAME_PLAYED,
+            null => '',
         };
 
         $expansionClause = match ($isExpansion) {
-            true  => 'AND g.is_expansion = TRUE',
+            true => 'AND g.is_expansion = TRUE',
             false => 'AND g.is_expansion = FALSE',
-            null  => '',
+            null => '',
         };
 
-        $joinNeeded = $isExpansion !== null;
+        $joinNeeded = null !== $isExpansion;
         if ($joinNeeded) {
             return (int) $this->getEntityManager()->getConnection()->fetchOne(
                 "SELECT COUNT(*) FROM user_game ug JOIN game g ON g.id = ug.game_id WHERE ug.user_id = ? {$playedClause} {$expansionClause}",
@@ -517,7 +519,7 @@ class GameRepository extends ServiceEntityRepository
      * depuis moins de 7 jours (absents de la réponse, ou lot en erreur) sont
      * écartés ; ceux que des joueurs possèdent passent avant le reste du classement.
      *
-     * @return string[]  bggIds
+     * @return string[] bggIds
      */
     public function findPendingEnrichmentIds(int $limit): array
     {
@@ -543,7 +545,7 @@ class GameRepository extends ServiceEntityRepository
      * anciens d'abord. Un jeu déjà demandé depuis moins de 7 jours est écarté.
      * Utilisé par la tâche cron de resync quotidien incrémental.
      *
-     * @return string[]  bggIds
+     * @return string[] bggIds
      */
     public function findStaleForResync(int $limit): array
     {
@@ -573,7 +575,7 @@ class GameRepository extends ServiceEntityRepository
      */
     public function markFetchAttempted(array $bggIds): void
     {
-        if ($bggIds === []) {
+        if ([] === $bggIds) {
             return;
         }
 
@@ -587,15 +589,15 @@ class GameRepository extends ServiceEntityRepository
     /**
      * Extensions citées par des jeux déjà enrichis mais absentes de la base.
      *
-     * @return string[]  bggIds
+     * @return string[] bggIds
      */
     public function findMissingExpansionBggIds(int $limit): array
     {
         return $this->getEntityManager()->getConnection()->fetchFirstColumn(
-            "SELECT DISTINCT e.bgg_id
+            'SELECT DISTINCT e.bgg_id
              FROM game g, jsonb_array_elements_text(g.expansion_bgg_ids::jsonb) AS e(bgg_id)
              WHERE NOT EXISTS (SELECT 1 FROM game x WHERE x.bgg_id = e.bgg_id)
-             LIMIT ?",
+             LIMIT ?',
             [$limit],
         );
     }
@@ -615,7 +617,7 @@ class GameRepository extends ServiceEntityRepository
      * Filtre par moteur(s) central(aux) (colonne JSON detected_engines) + critères optionnels.
      * Utilise DBAL pour le @> opérateur PostgreSQL sur jsonb.
      *
-     * @param string[] $engineKeys  ex: ['worker_placement', 'deck_building']
+     * @param string[] $engineKeys ex: ['worker_placement', 'deck_building']
      */
     public function findByEngines(array $engineKeys, ?int $players, ?int $maxTime, int $page = 1, int $limit = 50): array
     {
@@ -629,16 +631,16 @@ class GameRepository extends ServiceEntityRepository
                 $jsonClauses[] = 'detected_engines::jsonb @> ?::jsonb';
                 $params[] = json_encode([$key]);
             }
-            $conditions[] = '(' . implode(' OR ', $jsonClauses) . ')';
+            $conditions[] = '('.implode(' OR ', $jsonClauses).')';
         }
 
-        if ($players !== null) {
+        if (null !== $players) {
             $conditions[] = 'min_players <= ? AND max_players >= ?';
             $params[] = $players;
             $params[] = $players;
         }
 
-        if ($maxTime !== null) {
+        if (null !== $maxTime) {
             $conditions[] = '(playing_time <= ? OR playing_time = 0)';
             $params[] = $maxTime;
         }
@@ -672,7 +674,7 @@ class GameRepository extends ServiceEntityRepository
         }
 
         return array_values(array_filter(
-            array_map(fn(int $id) => $indexed[$id] ?? null, array_map('intval', $ids))
+            array_map(static fn (int $id) => $indexed[$id] ?? null, array_map('intval', $ids))
         ));
     }
 
@@ -685,10 +687,10 @@ class GameRepository extends ServiceEntityRepository
     public function findSimilarCandidates(Game $ref, int $limit = 30): array
     {
         $families = $ref->getMechanicFamilies();
-        $conn     = $this->getEntityManager()->getConnection();
+        $conn = $this->getEntityManager()->getConnection();
 
         $conditions = [
-            'g.id != ' . (int) $ref->getId(),
+            'g.id != '.(int) $ref->getId(),
             'g.is_expansion = false',
             'g.rating_bgg IS NOT NULL',
             'g.rating_bgg >= 5.5',
@@ -703,14 +705,14 @@ class GameRepository extends ServiceEntityRepository
         $shared = '0';
 
         if (!empty($families)) {
-            $jsonClauses = array_map(fn($k) => 'g.mechanic_families::jsonb @> ?::jsonb', $families);
-            $conditions[] = '(' . implode(' OR ', $jsonClauses) . ')';
+            $jsonClauses = array_map(static fn ($k) => 'g.mechanic_families::jsonb @> ?::jsonb', $families);
+            $conditions[] = '('.implode(' OR ', $jsonClauses).')';
             foreach ($families as $key) {
                 $params[] = json_encode([$key]);
             }
-            $placeholders = implode(',', array_fill(0, count($families), '?'));
-            $shared       = "(SELECT COUNT(*) FROM jsonb_array_elements_text(g.mechanic_families::jsonb) fam WHERE fam IN ({$placeholders}))";
-            $orderParams  = array_values($families);
+            $placeholders = implode(',', array_fill(0, \count($families), '?'));
+            $shared = "(SELECT COUNT(*) FROM jsonb_array_elements_text(g.mechanic_families::jsonb) fam WHERE fam IN ({$placeholders}))";
+            $orderParams = array_values($families);
         }
 
         $where = implode(' AND ', $conditions);

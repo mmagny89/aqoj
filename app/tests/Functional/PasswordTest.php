@@ -6,7 +6,6 @@ namespace App\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
 use Firebase\JWT\JWT;
-use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Mime\Email;
 
 final class PasswordTest extends ApiTestCase
@@ -103,7 +102,7 @@ final class PasswordTest extends ApiTestCase
     {
         $client = static::createClient();
 
-        for ($i = 0; $i < 5; $i++) {
+        for ($i = 0; $i < 5; ++$i) {
             $this->call($client, 'POST', '/api/auth/forgot-password', ['email' => "cible{$i}@example.test"]);
             self::assertResponseStatusCodeSame(202);
         }

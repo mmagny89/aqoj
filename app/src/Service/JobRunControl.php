@@ -17,7 +17,9 @@ use Doctrine\DBAL\Connection;
  */
 class JobRunControl
 {
-    public function __construct(private readonly Connection $connection) {}
+    public function __construct(private readonly Connection $connection)
+    {
+    }
 
     /** Pose la demande d'arrêt d'une exécution en cours. Rend false si elle n'existe pas ou n'est plus en cours. */
     public function requestStop(int $runId): bool

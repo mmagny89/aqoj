@@ -1,16 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Entity\User;
 use App\Service\AccountMailer;
 use App\Service\JwtService;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -58,14 +60,14 @@ class AccountController extends AbstractController
         $user = $this->currentUser();
 
         $data = json_decode($request->getContent(), true);
-        $password = is_array($data) ? (string) ($data['password'] ?? '') : '';
+        $password = \is_array($data) ? (string) ($data['password'] ?? '') : '';
         if (!password_verify($password, $user->getPasswordHash())) {
             return $this->json(['error' => 'Mot de passe incorrect.'], 403);
         }
 
         // Les parties jouées sont effacées avec le compte : la clé étrangère les conserverait sans propriétaire.
         // user_game et user_preference partent en cascade.
-        $connection->transactional(function (Connection $tx) use ($user): void {
+        $connection->transactional(static function (Connection $tx) use ($user): void {
             $tx->executeStatement('DELETE FROM game_session WHERE user_id = ?', [$user->getId()]);
             $tx->executeStatement('DELETE FROM app_user WHERE id = ?', [$user->getId()]);
         });
@@ -93,21 +95,21 @@ class AccountController extends AbstractController
         }
 
         $data = json_decode($request->getContent(), true);
-        $data = is_array($data) ? $data : [];
+        $data = \is_array($data) ? $data : [];
         $current = (string) ($data['currentPassword'] ?? '');
         $new = (string) ($data['newPassword'] ?? '');
 
         if (!password_verify($current, $user->getPasswordHash())) {
             return $this->json(['error' => 'Mot de passe actuel incorrect.'], 403);
         }
-        if (strlen($new) < 8) {
+        if (\strlen($new) < 8) {
             return $this->json(['error' => 'Le nouveau mot de passe doit contenir au moins 8 caractères.'], 422);
         }
         if ($new === $current) {
             return $this->json(['error' => "Le nouveau mot de passe doit différer de l'actuel."], 422);
         }
 
-        $user->changePasswordHash(password_hash($new, PASSWORD_BCRYPT, ['cost' => 12]));
+        $user->changePasswordHash(password_hash($new, \PASSWORD_BCRYPT, ['cost' => 12]));
         $em->flush();
         try {
             $mailer->sendPasswordChanged($user);
@@ -124,12 +126,12 @@ class AccountController extends AbstractController
         $user = $this->currentUser();
 
         $data = json_decode($request->getContent(), true);
-        $raw = trim((string) (is_array($data) ? ($data['memberNumber'] ?? '') : ''));
+        $raw = trim((string) (\is_array($data) ? ($data['memberNumber'] ?? '') : ''));
 
         $number = null;
-        if ($raw !== '') {
+        if ('' !== $raw) {
             $number = self::normalizeMemberNumber($raw);
-            if ($number === null) {
+            if (null === $number) {
                 return $this->json(['error' => "Numéro d'adhérent illisible : il ressemble à EDJ-0123."], 422);
             }
         }
@@ -145,8 +147,8 @@ class AccountController extends AbstractController
     {
         $compact = strtoupper((string) preg_replace('/[\s\-]+/', '', $raw));
 
-        return preg_match('/^(?:EDJ)?(\d{1,12})$/', $compact, $m) === 1
-            ? 'EDJ-'.str_pad($m[1], 4, '0', STR_PAD_LEFT)
+        return 1 === preg_match('/^(?:EDJ)?(\d{1,12})$/', $compact, $m)
+            ? 'EDJ-'.str_pad($m[1], 4, '0', \STR_PAD_LEFT)
             : null;
     }
 

@@ -34,7 +34,7 @@ final readonly class UserTokens
         $token = bin2hex(random_bytes(32));
         $now = new \DateTimeImmutable();
 
-        $this->connection->transactional(function (Connection $tx) use ($user, $purpose, $token, $now, $ttl): void {
+        $this->connection->transactional(static function (Connection $tx) use ($user, $purpose, $token, $now, $ttl): void {
             $tx->executeStatement(
                 'UPDATE user_token SET used_at = ? WHERE user_id = ? AND purpose = ? AND used_at IS NULL',
                 [$now, $user->getId(), $purpose],
@@ -63,7 +63,7 @@ final readonly class UserTokens
             [self::hash($token), $purpose],
         );
 
-        return $id === false ? null : (int) $id;
+        return false === $id ? null : (int) $id;
     }
 
     private static function hash(string $token): string

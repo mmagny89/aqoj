@@ -15,7 +15,7 @@ final class ApiRateLimitTest extends ApiTestCase
         self::assertSame('240', $client->getResponse()->headers->get('X-RateLimit-Limit'));
         self::assertSame('239', $client->getResponse()->headers->get('X-RateLimit-Remaining'));
 
-        for ($i = 0; $i < 239; $i++) {
+        for ($i = 0; $i < 239; ++$i) {
             $client->request('GET', '/api/catalogue/games?itemsPerPage=1');
         }
         self::assertResponseIsSuccessful();
@@ -31,9 +31,9 @@ final class ApiRateLimitTest extends ApiTestCase
     {
         $client = static::createClient();
         $token = $this->register($client, 'recherche-plafond@example.test');
-        $serveur = ['HTTP_AUTHORIZATION' => 'Bearer ' . $token];
+        $serveur = ['HTTP_AUTHORIZATION' => 'Bearer '.$token];
 
-        for ($i = 0; $i < 120; $i++) {
+        for ($i = 0; $i < 120; ++$i) {
             $client->request('GET', '/api/games/search?q=zzzxqjw-introuvable&local=1', server: $serveur);
             self::assertResponseIsSuccessful();
         }

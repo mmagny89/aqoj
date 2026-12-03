@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\MyLudo;
 
 use Doctrine\DBAL\Connection;
@@ -20,7 +22,9 @@ final class Matcher
 
     private ?\Transliterator $transliterator = null;
 
-    public function __construct(private readonly Connection $conn) {}
+    public function __construct(private readonly Connection $conn)
+    {
+    }
 
     /**
      * @param list<array<string, mixed>> $rows lignes de {@see CsvParser}
@@ -30,10 +34,10 @@ final class Matcher
     public function match(array $rows): array
     {
         $keysByRow = [];
-        $allKeys   = [];
+        $allKeys = [];
         foreach ($rows as $row) {
             $keys = array_values(array_filter(array_unique([
-                $this->key($row['title'] . ' ' . $row['subtitle']),
+                $this->key($row['title'].' '.$row['subtitle']),
                 $this->key($row['title']),
             ])));
             $keysByRow[$row['index']] = $keys;
@@ -51,7 +55,7 @@ final class Matcher
     }
 
     /**
-     * @param list<string>                     $keys
+     * @param list<string>                              $keys
      * @param array<string, list<array<string, mixed>>> $byKey
      *
      * @return array<string, mixed>
@@ -61,8 +65,8 @@ final class Matcher
         $candidates = [];
         // Le titre complet (avec sous-titre) prime ; le titre seul ne sert que s'il n'a rien donné.
         foreach ($keys as $key) {
-            $found = array_filter($byKey[$key] ?? [], fn(array $g) => $g['isExpansion'] === $row['isExpansion']);
-            if ($found !== []) {
+            $found = array_filter($byKey[$key] ?? [], static fn (array $g) => $g['isExpansion'] === $row['isExpansion']);
+            if ([] !== $found) {
                 $candidates = $found;
                 break;
             }
@@ -72,27 +76,27 @@ final class Matcher
         // Une édition ne peut pas précéder le jeu : un candidat paru plus tard n'est pas plausible.
         $plausible = array_values(array_filter(
             $candidates,
-            fn(array $g) => $edition === null || $g['yearPublished'] === null || $g['yearPublished'] <= $edition + 1,
+            static fn (array $g) => null === $edition || null === $g['yearPublished'] || $g['yearPublished'] <= $edition + 1,
         ));
-        if ($plausible === []) {
+        if ([] === $plausible) {
             return ['status' => 'unmatched'];
         }
 
-        usort($plausible, function (array $a, array $b) use ($edition): int {
-            $distance = fn(array $g) => $edition !== null && $g['yearPublished'] !== null ? abs($edition - $g['yearPublished']) : 999;
+        usort($plausible, static function (array $a, array $b) use ($edition): int {
+            $distance = static fn (array $g) => null !== $edition && null !== $g['yearPublished'] ? abs($edition - $g['yearPublished']) : 999;
 
             return [$distance($a), -($a['usersRated'] ?? 0)] <=> [$distance($b), -($b['usersRated'] ?? 0)];
         });
 
-        $sameYear = array_values(array_filter($plausible, fn(array $g) => $edition !== null && $g['yearPublished'] === $edition));
-        if (count($plausible) === 1) {
+        $sameYear = array_values(array_filter($plausible, static fn (array $g) => null !== $edition && $g['yearPublished'] === $edition));
+        if (1 === \count($plausible)) {
             return ['status' => 'matched', 'game' => $plausible[0]];
         }
-        if (count($sameYear) === 1) {
+        if (1 === \count($sameYear)) {
             return ['status' => 'matched', 'game' => $sameYear[0]];
         }
 
-        return ['status' => 'ambiguous', 'candidates' => array_slice($plausible, 0, self::MAX_CANDIDATES)];
+        return ['status' => 'ambiguous', 'candidates' => \array_slice($plausible, 0, self::MAX_CANDIDATES)];
     }
 
     /**
@@ -102,7 +106,7 @@ final class Matcher
      */
     private function fetchByKey(array $keys): array
     {
-        if ($keys === []) {
+        if ([] === $keys) {
             return [];
         }
 
@@ -120,17 +124,17 @@ final class Matcher
         );
 
         $wanted = array_flip($keys);
-        $byKey  = [];
+        $byKey = [];
         foreach ($rows as $r) {
             $game = [
-                'id'            => (int) $r['id'],
-                'name'          => $r['name'],
-                'nameOriginal'  => $r['name_original'],
-                'yearPublished' => $r['year_published'] !== null && (int) $r['year_published'] > 0 ? (int) $r['year_published'] : null,
-                'ratingBgg'     => $r['rating_bgg'] !== null ? (float) $r['rating_bgg'] : null,
-                'usersRated'    => $r['users_rated'] !== null ? (int) $r['users_rated'] : null,
-                'isExpansion'   => (bool) $r['is_expansion'],
-                'imageUrl'      => $r['image_url'],
+                'id' => (int) $r['id'],
+                'name' => $r['name'],
+                'nameOriginal' => $r['name_original'],
+                'yearPublished' => null !== $r['year_published'] && (int) $r['year_published'] > 0 ? (int) $r['year_published'] : null,
+                'ratingBgg' => null !== $r['rating_bgg'] ? (float) $r['rating_bgg'] : null,
+                'usersRated' => null !== $r['users_rated'] ? (int) $r['users_rated'] : null,
+                'isExpansion' => (bool) $r['is_expansion'],
+                'imageUrl' => $r['image_url'],
             ];
             foreach ([$r['name_key'], $r['original_key']] as $key) {
                 if (isset($wanted[$key])) {

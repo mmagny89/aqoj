@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
@@ -43,8 +45,8 @@ final class HomeRecommendationTest extends ApiTestCase
         $client = static::createClient();
         $token = $this->register($client, 'dix@example.test');
         $annee = (int) date('Y');
-        for ($i = 1; $i <= 40; $i++) {
-            $this->creerJeu(sprintf('Zzdix %02d', $i), $annee, 2.0, 7.0, 2000 - $i);
+        for ($i = 1; $i <= 40; ++$i) {
+            $this->creerJeu(\sprintf('Zzdix %02d', $i), $annee, 2.0, 7.0, 2000 - $i);
         }
         static::getContainer()->get(Connection::class)->executeStatement(
             'INSERT INTO user_game (user_id, game_id) VALUES ((SELECT id FROM app_user WHERE email = ?), (SELECT id FROM game WHERE name = ?))',
@@ -52,7 +54,7 @@ final class HomeRecommendationTest extends ApiTestCase
         );
 
         $tirages = [];
-        for ($essai = 0; $essai < 4; $essai++) {
+        for ($essai = 0; $essai < 4; ++$essai) {
             $reco = $this->call($client, 'GET', '/api/games/home-reco', token: $token);
             $noms = array_column(array_column($reco['recent'], 'game'), 'name');
             self::assertCount(10, $noms);
@@ -63,7 +65,7 @@ final class HomeRecommendationTest extends ApiTestCase
             }
             $tirages[] = $noms;
         }
-        self::assertGreaterThan(1, count(array_unique(array_map('json_encode', $tirages))));
+        self::assertGreaterThan(1, \count(array_unique(array_map('json_encode', $tirages))));
     }
 
     public function testLesGoutsDeclaresDonnentUnProfil(): void
@@ -94,7 +96,7 @@ final class HomeRecommendationTest extends ApiTestCase
         $client = static::createClient();
         $token = $this->register($client, 'decouverte@example.test');
         $annee = (int) date('Y');
-        for ($i = 1; $i <= 100; $i++) {
+        for ($i = 1; $i <= 100; ++$i) {
             $this->creerJeu("Zzdec Classique $i", $annee - 15, 2.5, 8.5, 30000);
         }
         $this->creerJeu('Zzdec Nouveau', $annee - 1, 2.5, 7.6, 800);
@@ -104,7 +106,7 @@ final class HomeRecommendationTest extends ApiTestCase
         self::assertResponseIsSuccessful();
         $noms = array_column(array_column($reco, 'game'), 'name');
         self::assertContains('Zzdec Nouveau', $noms);
-        $nouveau = array_values(array_filter($reco, fn(array $r) => $r['game']['name'] === 'Zzdec Nouveau'))[0];
+        $nouveau = array_values(array_filter($reco, static fn (array $r) => 'Zzdec Nouveau' === $r['game']['name']))[0];
         self::assertStringNotContainsString('Nouveauté', $nouveau['reason']);
     }
 
@@ -113,19 +115,19 @@ final class HomeRecommendationTest extends ApiTestCase
         $client = static::createClient();
         $token = $this->register($client, 'hasard@example.test');
         $annee = (int) date('Y');
-        for ($i = 1; $i <= 30; $i++) {
-            $this->creerJeu(sprintf('Zzhasard %02d', $i), $annee - 3, 2.0, 7.0, 1000 + $i);
+        for ($i = 1; $i <= 30; ++$i) {
+            $this->creerJeu(\sprintf('Zzhasard %02d', $i), $annee - 3, 2.0, 7.0, 1000 + $i);
         }
 
         $tirages = [];
-        for ($essai = 0; $essai < 4; $essai++) {
+        for ($essai = 0; $essai < 4; ++$essai) {
             $table = $this->call($client, 'GET', '/api/games/home-tonight', token: $token);
             self::assertCount(10, $table['easy']);
             $tirages[] = array_column(array_column($table['easy'], 'game'), 'name');
         }
 
         // Dix jeux parmi les trente meilleurs, dans un ordre qui change : quatre tirages identiques ne se produisent pas.
-        self::assertGreaterThan(1, count(array_unique(array_map('json_encode', $tirages))));
+        self::assertGreaterThan(1, \count(array_unique(array_map('json_encode', $tirages))));
         foreach ($tirages as $noms) {
             self::assertCount(10, array_unique($noms));
         }
@@ -157,8 +159,8 @@ final class HomeRecommendationTest extends ApiTestCase
         $this->creerJeu('Zzdif Moyen', $annee - 2, 2.6, 7.6, 5000);
         $this->creerJeu('Zzdif Costaud', $annee - 2, 3.8, 8.0, 5000);
 
-        $noms = fn(string $niveau): array => array_column(array_column(
-            $this->call($client, 'GET', '/api/games/home-tonight?difficulty=' . $niveau, token: $token)['easy'],
+        $noms = fn (string $niveau): array => array_column(array_column(
+            $this->call($client, 'GET', '/api/games/home-tonight?difficulty='.$niveau, token: $token)['easy'],
             'game',
         ), 'name');
 
@@ -183,7 +185,7 @@ final class HomeRecommendationTest extends ApiTestCase
         }
 
         foreach (['collection', 'discover'] as $perimetre) {
-            $reco = $this->call($client, 'GET', '/api/games/recommendation?scope=' . $perimetre . '&difficulty=heavy', token: $token)['items'];
+            $reco = $this->call($client, 'GET', '/api/games/recommendation?scope='.$perimetre.'&difficulty=heavy', token: $token)['items'];
             $noms = array_column(array_column($reco, 'game'), 'name');
             self::assertNotContains('Zzrd Leger', $noms, $perimetre);
         }
@@ -196,20 +198,20 @@ final class HomeRecommendationTest extends ApiTestCase
         $client = static::createClient();
         $token = $this->register($client, 'pages@example.test');
         $annee = (int) date('Y');
-        for ($i = 1; $i <= 70; $i++) {
-            $this->creerJeu(sprintf('Zzpage %02d', $i), $annee - 5, 2.0, 7.0 + $i / 100, 1000 + $i);
+        for ($i = 1; $i <= 70; ++$i) {
+            $this->creerJeu(\sprintf('Zzpage %02d', $i), $annee - 5, 2.0, 7.0 + $i / 100, 1000 + $i);
         }
 
-        $un    = $this->call($client, 'GET', '/api/games/recommendation?scope=discover', token: $token);
-        $deux  = $this->call($client, 'GET', '/api/games/recommendation?scope=discover&page=2', token: $token);
+        $un = $this->call($client, 'GET', '/api/games/recommendation?scope=discover', token: $token);
+        $deux = $this->call($client, 'GET', '/api/games/recommendation?scope=discover&page=2', token: $token);
         $trois = $this->call($client, 'GET', '/api/games/recommendation?scope=discover&page=3', token: $token);
 
         self::assertGreaterThanOrEqual(70, $un['total']);
         self::assertCount(30, $un['items']);
         self::assertCount(30, $deux['items']);
         self::assertSame(2, $deux['page']);
-        self::assertGreaterThanOrEqual(10, count($trois['items']));
-        $ids = array_merge(...array_map(fn(array $p) => array_column(array_column($p['items'], 'game'), 'id'), [$un, $deux, $trois]));
+        self::assertGreaterThanOrEqual(10, \count($trois['items']));
+        $ids = array_merge(...array_map(static fn (array $p) => array_column(array_column($p['items'], 'game'), 'id'), [$un, $deux, $trois]));
         self::assertSame($ids, array_values(array_unique($ids)), 'une même fiche ne revient pas d\'une page à l\'autre');
     }
 
@@ -260,15 +262,15 @@ final class HomeRecommendationTest extends ApiTestCase
         $client = static::createClient();
         $token = $this->register($client, 'types@example.test');
         $annee = (int) date('Y');
-        for ($i = 1; $i <= 40; $i++) {
-            $this->creerJeu(sprintf('Zztyp Base %02d', $i), $annee - 5, 2.0, 7.0 + $i / 100, 1000 + $i);
+        for ($i = 1; $i <= 40; ++$i) {
+            $this->creerJeu(\sprintf('Zztyp Base %02d', $i), $annee - 5, 2.0, 7.0 + $i / 100, 1000 + $i);
         }
-        for ($i = 1; $i <= 8; $i++) {
-            $this->creerJeu(sprintf('Zztyp Ext %02d', $i), $annee - 5, 2.0, 8.0, 1000 + $i, extension: true);
+        for ($i = 1; $i <= 8; ++$i) {
+            $this->creerJeu(\sprintf('Zztyp Ext %02d', $i), $annee - 5, 2.0, 8.0, 1000 + $i, extension: true);
         }
 
         $base = $this->call($client, 'GET', '/api/games/recommendation?scope=discover', token: $token);
-        $ext  = $this->call($client, 'GET', '/api/games/recommendation?scope=discover&type=expansion', token: $token);
+        $ext = $this->call($client, 'GET', '/api/games/recommendation?scope=discover&type=expansion', token: $token);
 
         self::assertCount(30, $base['items']);
         self::assertSame([false], array_values(array_unique(array_column(array_column($base['items'], 'game'), 'isExpansion'))));
@@ -291,12 +293,12 @@ final class HomeRecommendationTest extends ApiTestCase
         $this->creerJeu('Zzper Modeste', $annee, 1.8, 5.0, 10);
         $conn = static::getContainer()->get(Connection::class);
         foreach (['Zzper Asso', 'Zzper Modeste'] as $jeu) {
-            $conn->executeStatement('INSERT INTO association_game (game_id) SELECT id FROM game WHERE bgg_id = ?', ['zz' . md5($jeu)]);
+            $conn->executeStatement('INSERT INTO association_game (game_id) SELECT id FROM game WHERE bgg_id = ?', ['zz'.md5($jeu)]);
         }
         foreach ([['Zzper Voisin', 'voisin@example.test'], ['Zzper Le Mien', 'perimetre@example.test']] as [$jeu, $email]) {
             $conn->executeStatement(
                 'INSERT INTO user_game (user_id, game_id) VALUES ((SELECT id FROM app_user WHERE email = ?), (SELECT id FROM game WHERE bgg_id = ?))',
-                [$email, 'zz' . md5($jeu)],
+                [$email, 'zz'.md5($jeu)],
             );
         }
 
@@ -367,7 +369,7 @@ final class HomeRecommendationTest extends ApiTestCase
         static::getContainer()->get(Connection::class)->executeStatement(
             'INSERT INTO user_game (user_id, game_id, bgg_user_rating)
              VALUES ((SELECT id FROM app_user WHERE email = ?), (SELECT id FROM game WHERE bgg_id = ?), 8)',
-            ['melange@example.test', 'zz' . md5('Zzmel Possede')],
+            ['melange@example.test', 'zz'.md5('Zzmel Possede')],
         );
 
         $sans = $this->call($client, 'GET', '/api/games/home-reco', token: $token);
@@ -489,9 +491,9 @@ final class HomeRecommendationTest extends ApiTestCase
         static::getContainer()->get(Connection::class)->executeStatement(
             "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics,
                                year_published, rating_bgg, users_rated, is_expansion, mechanic_families, created_at, discovered_at)
-             VALUES (?, ?, 2, ?, 45, ?, '[]', '[\"Dice Rolling\"]', ?, ?, ?, ?, ?, NOW(), " . ($decouvert ? 'NOW()' : 'NULL') . ")",
+             VALUES (?, ?, 2, ?, 45, ?, '[]', '[\"Dice Rolling\"]', ?, ?, ?, ?, ?, NOW(), ".($decouvert ? 'NOW()' : 'NULL').')',
             [
-                'zz' . md5($nom), $nom, $joueursMax, $complexite, $annee, $note, $votes,
+                'zz'.md5($nom), $nom, $joueursMax, $complexite, $annee, $note, $votes,
                 $extension ? 't' : 'f', json_encode($familles),
             ],
         );
@@ -503,7 +505,7 @@ final class HomeRecommendationTest extends ApiTestCase
         $conn->executeStatement(
             'INSERT INTO game_session (game_id, players_count, played_at, user_id)
              VALUES ((SELECT id FROM game WHERE bgg_id = ?), 3, NOW() - INTERVAL \'10 days\', (SELECT id FROM app_user WHERE email = ?))',
-            ['zz' . md5($jeu), $email],
+            ['zz'.md5($jeu), $email],
         );
     }
 }

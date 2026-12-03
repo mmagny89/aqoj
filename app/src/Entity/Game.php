@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
 use ApiPlatform\Doctrine\Orm\Filter\BooleanFilter;
@@ -243,7 +245,7 @@ class Game implements \JsonSerializable
 
     public function releaseAt(\DateTimeImmutable $now): ?string
     {
-        if ($this->yearPublished === null || $this->isExpansion) {
+        if (null === $this->yearPublished || $this->isExpansion) {
             return null;
         }
         $year = (int) $now->format('Y');
@@ -251,8 +253,8 @@ class Game implements \JsonSerializable
         if ($this->yearPublished > $year) {
             return 'upcoming';
         }
-        $recentlyDiscovered = $this->discoveredAt !== null
-            && $this->discoveredAt >= $now->modify('-' . self::RELEASE_NEW_DAYS . ' days');
+        $recentlyDiscovered = null !== $this->discoveredAt
+            && $this->discoveredAt >= $now->modify('-'.self::RELEASE_NEW_DAYS.' days');
 
         return $recentlyDiscovered && $this->yearPublished >= $year - 1 ? 'new' : null;
     }
@@ -286,114 +288,468 @@ class Game implements \JsonSerializable
             'mechanicFamilies' => $this->mechanicFamilies,
             'detectedEngines' => $this->detectedEngines,
             'primaryEngine' => $this->primaryEngine,
-            'displayEngines'    => $this->getDisplayEngines(),
-            'minAge'            => $this->minAge,
-            'bestPlayers'        => $this->bestPlayers,
+            'displayEngines' => $this->getDisplayEngines(),
+            'minAge' => $this->minAge,
+            'bestPlayers' => $this->bestPlayers,
             'recommendedPlayers' => $this->recommendedPlayers,
-            'nameOriginal'      => $this->nameOriginal,
-            'bggType'           => $this->bggType,
-            'expansionBggIds'   => $this->expansionBggIds,
-            'implementsBggIds'  => $this->implementsBggIds,
+            'nameOriginal' => $this->nameOriginal,
+            'bggType' => $this->bggType,
+            'expansionBggIds' => $this->expansionBggIds,
+            'implementsBggIds' => $this->implementsBggIds,
         ];
     }
 
-    public function getId(): ?int { return $this->id; }
-    public function getBggId(): string { return $this->bggId; }
-    public function setBggId(string $bggId): static { $this->bggId = $bggId; return $this; }
-    public function getName(): string { return $this->name; }
-    public function setName(string $name): static { $this->name = $name; return $this; }
-    public function getDescription(): ?string { return $this->description; }
-    public function setDescription(?string $description): static { $this->description = $description; return $this; }
-    public function getMinPlayers(): int { return $this->minPlayers; }
-    public function setMinPlayers(int $minPlayers): static { $this->minPlayers = $minPlayers; return $this; }
-    public function getMaxPlayers(): int { return $this->maxPlayers; }
-    public function setMaxPlayers(int $maxPlayers): static { $this->maxPlayers = $maxPlayers; return $this; }
-    public function getPlayingTime(): int { return $this->playingTime; }
-    public function setPlayingTime(int $playingTime): static { $this->playingTime = $playingTime; return $this; }
-    public function getComplexity(): float { return $this->complexity; }
-    public function setComplexity(float $complexity): static { $this->complexity = $complexity; return $this; }
-    public function getCategories(): array { return $this->categories; }
-    public function setCategories(array $categories): static { $this->categories = $categories; return $this; }
-    public function getMechanics(): array { return $this->mechanics; }
-    public function setMechanics(array $mechanics): static { $this->mechanics = $mechanics; return $this; }
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getBggId(): string
+    {
+        return $this->bggId;
+    }
+
+    public function setBggId(string $bggId): static
+    {
+        $this->bggId = $bggId;
+
+        return $this;
+    }
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    public function setName(string $name): static
+    {
+        $this->name = $name;
+
+        return $this;
+    }
+
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    public function setDescription(?string $description): static
+    {
+        $this->description = $description;
+
+        return $this;
+    }
+
+    public function getMinPlayers(): int
+    {
+        return $this->minPlayers;
+    }
+
+    public function setMinPlayers(int $minPlayers): static
+    {
+        $this->minPlayers = $minPlayers;
+
+        return $this;
+    }
+
+    public function getMaxPlayers(): int
+    {
+        return $this->maxPlayers;
+    }
+
+    public function setMaxPlayers(int $maxPlayers): static
+    {
+        $this->maxPlayers = $maxPlayers;
+
+        return $this;
+    }
+
+    public function getPlayingTime(): int
+    {
+        return $this->playingTime;
+    }
+
+    public function setPlayingTime(int $playingTime): static
+    {
+        $this->playingTime = $playingTime;
+
+        return $this;
+    }
+
+    public function getComplexity(): float
+    {
+        return $this->complexity;
+    }
+
+    public function setComplexity(float $complexity): static
+    {
+        $this->complexity = $complexity;
+
+        return $this;
+    }
+
+    public function getCategories(): array
+    {
+        return $this->categories;
+    }
+
+    public function setCategories(array $categories): static
+    {
+        $this->categories = $categories;
+
+        return $this;
+    }
+
+    public function getMechanics(): array
+    {
+        return $this->mechanics;
+    }
+
+    public function setMechanics(array $mechanics): static
+    {
+        $this->mechanics = $mechanics;
+
+        return $this;
+    }
+
     /** La traduction ne vaut que pour la description qu'elle a traduite : si BGG l'a changée, elle est périmée. */
     public function hasFreshTranslation(): bool
     {
-        return $this->descriptionFr !== null && $this->description !== null && $this->descriptionFrHash === md5($this->description);
+        return null !== $this->descriptionFr && null !== $this->description && $this->descriptionFrHash === md5($this->description);
     }
-    public function getDescriptionFr(): ?string { return $this->descriptionFr; }
+
+    public function getDescriptionFr(): ?string
+    {
+        return $this->descriptionFr;
+    }
+
     public function setTranslation(string $text, string $sourceHash, \DateTimeImmutable $at): static
     {
         $this->descriptionFr = $text;
         $this->descriptionFrHash = $sourceHash;
         $this->descriptionFrAt = $at;
+
         return $this;
     }
-    public function getDescriptionFrAttemptAt(): ?\DateTimeImmutable { return $this->descriptionFrAttemptAt; }
-    public function setDescriptionFrAttemptAt(?\DateTimeImmutable $v): static { $this->descriptionFrAttemptAt = $v; return $this; }
-    public function getPublisherOriginal(): ?string { return $this->publisherOriginal; }
-    public function setPublisherOriginal(?string $v): static { $this->publisherOriginal = $v; return $this; }
-    public function getEditionFrPublisher(): ?string { return $this->editionFrPublisher; }
-    public function setEditionFrPublisher(?string $v): static { $this->editionFrPublisher = $v; return $this; }
-    public function getEditionFrYear(): ?int { return $this->editionFrYear; }
-    public function setEditionFrYear(?int $v): static { $this->editionFrYear = $v; return $this; }
-    public function getEditionFrImageUrl(): ?string { return $this->editionFrImageUrl; }
-    public function setEditionFrImageUrl(?string $v): static { $this->editionFrImageUrl = $v; return $this; }
-    public function getImageUrl(): ?string { return $this->imageUrl; }
-    public function setImageUrl(?string $imageUrl): static { $this->imageUrl = $imageUrl; return $this; }
-    public function getYearPublished(): ?int { return $this->yearPublished; }
-    public function setYearPublished(?int $yearPublished): static { $this->yearPublished = $yearPublished; return $this; }
-    public function getRatingBgg(): ?float { return $this->ratingBgg; }
-    public function setRatingBgg(?float $ratingBgg): static { $this->ratingBgg = $ratingBgg; return $this; }
-    public function getCreatedAt(): \DateTimeImmutable { return $this->createdAt; }
-    public function getDiscoveredAt(): ?\DateTimeImmutable { return $this->discoveredAt; }
-    public function markDiscovered(): static { $this->discoveredAt = new \DateTimeImmutable(); return $this; }
-    public function getSource(): string { return $this->source; }
-    public function setSource(string $source): static { $this->source = $source; return $this; }
-    public function getLastSyncedAt(): ?\DateTimeImmutable { return $this->lastSyncedAt; }
-    public function setLastSyncedAt(\DateTimeImmutable $dt): static { $this->lastSyncedAt = $dt; return $this; }
-    public function getLastFetchAttemptAt(): ?\DateTimeImmutable { return $this->lastFetchAttemptAt; }
-    public function setLastFetchAttemptAt(\DateTimeImmutable $dt): static { $this->lastFetchAttemptAt = $dt; return $this; }
-    public function getBggRank(): ?int { return $this->bggRank; }
-    public function setBggRank(?int $bggRank): static { $this->bggRank = $bggRank; return $this; }
-    public function getUsersRated(): ?int { return $this->usersRated; }
-    public function setUsersRated(?int $usersRated): static { $this->usersRated = $usersRated; return $this; }
+
+    public function getDescriptionFrAttemptAt(): ?\DateTimeImmutable
+    {
+        return $this->descriptionFrAttemptAt;
+    }
+
+    public function setDescriptionFrAttemptAt(?\DateTimeImmutable $v): static
+    {
+        $this->descriptionFrAttemptAt = $v;
+
+        return $this;
+    }
+
+    public function getPublisherOriginal(): ?string
+    {
+        return $this->publisherOriginal;
+    }
+
+    public function setPublisherOriginal(?string $v): static
+    {
+        $this->publisherOriginal = $v;
+
+        return $this;
+    }
+
+    public function getEditionFrPublisher(): ?string
+    {
+        return $this->editionFrPublisher;
+    }
+
+    public function setEditionFrPublisher(?string $v): static
+    {
+        $this->editionFrPublisher = $v;
+
+        return $this;
+    }
+
+    public function getEditionFrYear(): ?int
+    {
+        return $this->editionFrYear;
+    }
+
+    public function setEditionFrYear(?int $v): static
+    {
+        $this->editionFrYear = $v;
+
+        return $this;
+    }
+
+    public function getEditionFrImageUrl(): ?string
+    {
+        return $this->editionFrImageUrl;
+    }
+
+    public function setEditionFrImageUrl(?string $v): static
+    {
+        $this->editionFrImageUrl = $v;
+
+        return $this;
+    }
+
+    public function getImageUrl(): ?string
+    {
+        return $this->imageUrl;
+    }
+
+    public function setImageUrl(?string $imageUrl): static
+    {
+        $this->imageUrl = $imageUrl;
+
+        return $this;
+    }
+
+    public function getYearPublished(): ?int
+    {
+        return $this->yearPublished;
+    }
+
+    public function setYearPublished(?int $yearPublished): static
+    {
+        $this->yearPublished = $yearPublished;
+
+        return $this;
+    }
+
+    public function getRatingBgg(): ?float
+    {
+        return $this->ratingBgg;
+    }
+
+    public function setRatingBgg(?float $ratingBgg): static
+    {
+        $this->ratingBgg = $ratingBgg;
+
+        return $this;
+    }
+
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function getDiscoveredAt(): ?\DateTimeImmutable
+    {
+        return $this->discoveredAt;
+    }
+
+    public function markDiscovered(): static
+    {
+        $this->discoveredAt = new \DateTimeImmutable();
+
+        return $this;
+    }
+
+    public function getSource(): string
+    {
+        return $this->source;
+    }
+
+    public function setSource(string $source): static
+    {
+        $this->source = $source;
+
+        return $this;
+    }
+
+    public function getLastSyncedAt(): ?\DateTimeImmutable
+    {
+        return $this->lastSyncedAt;
+    }
+
+    public function setLastSyncedAt(\DateTimeImmutable $dt): static
+    {
+        $this->lastSyncedAt = $dt;
+
+        return $this;
+    }
+
+    public function getLastFetchAttemptAt(): ?\DateTimeImmutable
+    {
+        return $this->lastFetchAttemptAt;
+    }
+
+    public function setLastFetchAttemptAt(\DateTimeImmutable $dt): static
+    {
+        $this->lastFetchAttemptAt = $dt;
+
+        return $this;
+    }
+
+    public function getBggRank(): ?int
+    {
+        return $this->bggRank;
+    }
+
+    public function setBggRank(?int $bggRank): static
+    {
+        $this->bggRank = $bggRank;
+
+        return $this;
+    }
+
+    public function getUsersRated(): ?int
+    {
+        return $this->usersRated;
+    }
+
+    public function setUsersRated(?int $usersRated): static
+    {
+        $this->usersRated = $usersRated;
+
+        return $this;
+    }
+
     #[Groups(['catalogue:read'])]
     #[SerializedName('isExpansion')]
-    public function isExpansion(): bool { return $this->isExpansion; }
-    public function setIsExpansion(bool $isExpansion): static { $this->isExpansion = $isExpansion; return $this; }
-    public function getMechanicFamilies(): array { return $this->mechanicFamilies; }
-    public function setMechanicFamilies(array $families): static { $this->mechanicFamilies = $families; return $this; }
-    public function getDetectedEngines(): array { return $this->detectedEngines; }
-    public function setDetectedEngines(array $engines): static { $this->detectedEngines = $engines; return $this; }
-    public function getPrimaryEngine(): ?string { return $this->primaryEngine; }
-    public function setPrimaryEngine(?string $engine): static { $this->primaryEngine = $engine; return $this; }
+    public function isExpansion(): bool
+    {
+        return $this->isExpansion;
+    }
 
-    public function getExpansionBggIds(): array { return $this->expansionBggIds; }
-    public function setExpansionBggIds(array $ids): static { $this->expansionBggIds = $ids; return $this; }
-    public function getImplementsBggIds(): array { return $this->implementsBggIds; }
-    public function setImplementsBggIds(array $ids): static { $this->implementsBggIds = $ids; return $this; }
+    public function setIsExpansion(bool $isExpansion): static
+    {
+        $this->isExpansion = $isExpansion;
+
+        return $this;
+    }
+
+    public function getMechanicFamilies(): array
+    {
+        return $this->mechanicFamilies;
+    }
+
+    public function setMechanicFamilies(array $families): static
+    {
+        $this->mechanicFamilies = $families;
+
+        return $this;
+    }
+
+    public function getDetectedEngines(): array
+    {
+        return $this->detectedEngines;
+    }
+
+    public function setDetectedEngines(array $engines): static
+    {
+        $this->detectedEngines = $engines;
+
+        return $this;
+    }
+
+    public function getPrimaryEngine(): ?string
+    {
+        return $this->primaryEngine;
+    }
+
+    public function setPrimaryEngine(?string $engine): static
+    {
+        $this->primaryEngine = $engine;
+
+        return $this;
+    }
+
+    public function getExpansionBggIds(): array
+    {
+        return $this->expansionBggIds;
+    }
+
+    public function setExpansionBggIds(array $ids): static
+    {
+        $this->expansionBggIds = $ids;
+
+        return $this;
+    }
+
+    public function getImplementsBggIds(): array
+    {
+        return $this->implementsBggIds;
+    }
+
+    public function setImplementsBggIds(array $ids): static
+    {
+        $this->implementsBggIds = $ids;
+
+        return $this;
+    }
+
     /** @return int[]|null */
-    public function getBestPlayers(): ?array { return $this->bestPlayers; }
+    public function getBestPlayers(): ?array
+    {
+        return $this->bestPlayers;
+    }
+
     /** @param int[]|null $bestPlayers */
-    public function setBestPlayers(?array $bestPlayers): static { $this->bestPlayers = $bestPlayers; return $this; }
+    public function setBestPlayers(?array $bestPlayers): static
+    {
+        $this->bestPlayers = $bestPlayers;
+
+        return $this;
+    }
+
     /** @return int[]|null */
-    public function getRecommendedPlayers(): ?array { return $this->recommendedPlayers; }
+    public function getRecommendedPlayers(): ?array
+    {
+        return $this->recommendedPlayers;
+    }
+
     /** @param int[]|null $recommendedPlayers */
-    public function setRecommendedPlayers(?array $recommendedPlayers): static { $this->recommendedPlayers = $recommendedPlayers; return $this; }
-    public function getMinAge(): ?int { return $this->minAge; }
-    public function setMinAge(?int $minAge): static { $this->minAge = $minAge; return $this; }
-    public function getNameOriginal(): ?string { return $this->nameOriginal; }
-    public function setNameOriginal(?string $n): static { $this->nameOriginal = $n; return $this; }
-    public function getBggType(): string { return $this->bggType; }
-    public function setBggType(string $t): static { $this->bggType = $t; return $this; }
+    public function setRecommendedPlayers(?array $recommendedPlayers): static
+    {
+        $this->recommendedPlayers = $recommendedPlayers;
+
+        return $this;
+    }
+
+    public function getMinAge(): ?int
+    {
+        return $this->minAge;
+    }
+
+    public function setMinAge(?int $minAge): static
+    {
+        $this->minAge = $minAge;
+
+        return $this;
+    }
+
+    public function getNameOriginal(): ?string
+    {
+        return $this->nameOriginal;
+    }
+
+    public function setNameOriginal(?string $n): static
+    {
+        $this->nameOriginal = $n;
+
+        return $this;
+    }
+
+    public function getBggType(): string
+    {
+        return $this->bggType;
+    }
+
+    public function setBggType(string $t): static
+    {
+        $this->bggType = $t;
+
+        return $this;
+    }
 
     /** Retourne le(s) moteur(s) à afficher : primaryEngine s'il est défini, sinon detectedEngines */
     public function getDisplayEngines(): array
     {
-        if ($this->primaryEngine !== null) {
+        if (null !== $this->primaryEngine) {
             return [$this->primaryEngine];
         }
+
         return $this->detectedEngines;
     }
 }

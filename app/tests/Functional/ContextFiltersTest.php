@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
@@ -12,8 +14,8 @@ final class ContextFiltersTest extends ApiTestCase
     private function monde(): array
     {
         $client = static::createClient();
-        $token  = $this->register($client, self::EMAIL);
-        $conn   = static::getContainer()->get(Connection::class);
+        $token = $this->register($client, self::EMAIL);
+        $conn = static::getContainer()->get(Connection::class);
 
         // nom, joueurs min/max, durée, poids, mécaniques, âge, idéal, conseillé
         $this->jeu($conn, 'Zzctx Leger', 2, 4, 30, 1.5, '["Dice Rolling"]', 8, '[4]', '[3,4]');
@@ -46,8 +48,8 @@ final class ContextFiltersTest extends ApiTestCase
     /** @return string[] */
     private function noms(array $reponse): array
     {
-        $jeux = isset($reponse['games']) ? $reponse['games'] : array_map(static fn($i) => $i['game'] ?? $i, $reponse['items'] ?? $reponse);
-        $noms = array_values(array_filter(array_column($jeux, 'name'), static fn($n) => str_starts_with($n, 'Zzctx')));
+        $jeux = isset($reponse['games']) ? $reponse['games'] : array_map(static fn ($i) => $i['game'] ?? $i, $reponse['items'] ?? $reponse);
+        $noms = array_values(array_filter(array_column($jeux, 'name'), static fn ($n) => str_starts_with($n, 'Zzctx')));
         sort($noms);
 
         return $noms;
@@ -55,7 +57,7 @@ final class ContextFiltersTest extends ApiTestCase
 
     private function reco(\Symfony\Bundle\FrameworkBundle\KernelBrowser $client, string $token, string $query): array
     {
-        return $this->noms($this->call($client, 'GET', '/api/games/recommendation?' . $query, token: $token));
+        return $this->noms($this->call($client, 'GET', '/api/games/recommendation?'.$query, token: $token));
     }
 
     public function testLePoidsFiltreEtGardeLesJeuxSansPoids(): void
@@ -113,7 +115,7 @@ final class ContextFiltersTest extends ApiTestCase
         $conn->executeStatement(
             "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, year_published, rating_bgg, users_rated, is_expansion, mechanic_families, min_age, best_players, recommended_players, created_at)
              VALUES (?, ?, ?, ?, ?, ?, '[]', ?, 2015, 7.5, 1000, 'f', '[]', ?, ?, ?, NOW())",
-            ['zz' . md5($nom), $nom, $min, $max, $duree, $poids, $mecaniques, $age, $ideal, $conseille],
+            ['zz'.md5($nom), $nom, $min, $max, $duree, $poids, $mecaniques, $age, $ideal, $conseille],
         );
     }
 }

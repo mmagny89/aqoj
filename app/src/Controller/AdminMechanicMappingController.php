@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Entity\MechanicMapping;
@@ -21,23 +23,23 @@ class AdminMechanicMappingController extends AbstractController
     // Les 6 moteurs centraux (définis par le modèle Engelstein, pas en base)
     public const ENGINE_FAMILIES = [
         'worker_placement' => 'Placement d\'Ouvriers',
-        'deck_building'    => 'Construction de Deck',
-        'engine_building'  => 'Construction de Moteur',
-        'area_control'     => 'Contrôle de Zone',
-        'hand_management'  => 'Gestion de Main',
-        'auction'          => 'Enchères',
+        'deck_building' => 'Construction de Deck',
+        'engine_building' => 'Construction de Moteur',
+        'area_control' => 'Contrôle de Zone',
+        'hand_management' => 'Gestion de Main',
+        'auction' => 'Enchères',
     ];
 
     // Familles de support
     public const SUPPORT_FAMILIES = [
-        'card_play'           => 'Jeu de Cartes',
-        'spatial_placement'   => 'Placement Spatial',
-        'movement'            => 'Mouvement',
+        'card_play' => 'Jeu de Cartes',
+        'spatial_placement' => 'Placement Spatial',
+        'movement' => 'Mouvement',
         'resource_management' => 'Gestion de Ressources',
-        'resolution'          => 'Résolution',
-        'uncertainty'         => 'Hasard & Incertitude',
-        'cooperation'         => 'Coopération',
-        'scoring'             => 'Marquage de Points',
+        'resolution' => 'Résolution',
+        'uncertainty' => 'Hasard & Incertitude',
+        'cooperation' => 'Coopération',
+        'scoring' => 'Marquage de Points',
     ];
 
     public const ENGELSTEIN_FAMILIES = self::ENGINE_FAMILIES + self::SUPPORT_FAMILIES;
@@ -46,7 +48,8 @@ class AdminMechanicMappingController extends AbstractController
         private readonly MechanicMappingRepository $repository,
         private readonly EntityManagerInterface $em,
         private readonly MechanicFamilyResolver $familyResolver,
-    ) {}
+    ) {
+    }
 
     #[Route('', name: 'admin_mechanic_mappings_list', methods: ['GET'])]
     public function list(): JsonResponse
@@ -113,7 +116,7 @@ class AdminMechanicMappingController extends AbstractController
     }
 
     #[Route('/{id}', name: 'admin_mechanic_mappings_delete', methods: ['DELETE'])]
-    public function delete(int $id, ): JsonResponse
+    public function delete(int $id): JsonResponse
     {
         $mapping = $this->repository->find($id);
         if (!$mapping) {
@@ -134,7 +137,7 @@ class AdminMechanicMappingController extends AbstractController
         if (empty($data['engelsteinFamily'])) {
             return 'Le champ engelsteinFamily est requis.';
         }
-        if (!array_key_exists($data['engelsteinFamily'], self::ENGELSTEIN_FAMILIES)) {
+        if (!\array_key_exists($data['engelsteinFamily'], self::ENGELSTEIN_FAMILIES)) {
             return 'Famille Engelstein invalide.';
         }
 
@@ -169,12 +172,12 @@ class AdminMechanicMappingController extends AbstractController
         set_time_limit(0);
         $this->familyResolver->invalidateCache();
 
-        $conn      = $this->em->getConnection();
+        $conn = $this->em->getConnection();
         $familyMap = $this->familyResolver->getFamilyMap();
-        $engines   = array_flip(MechanicFamilyResolver::ENGINE_FAMILIES);
+        $engines = array_flip(MechanicFamilyResolver::ENGINE_FAMILIES);
         $batchSize = 200;
-        $lastId    = 0;
-        $count     = 0;
+        $lastId = 0;
+        $count = 0;
 
         while (true) {
             $rows = $conn->fetchAllAssociative(
@@ -186,15 +189,15 @@ class AdminMechanicMappingController extends AbstractController
                 break;
             }
 
-            $casesFamilies  = [];
-            $casesEngines   = [];
+            $casesFamilies = [];
+            $casesEngines = [];
             $paramsFamilies = [];
-            $paramsEngines  = [];
-            $ids            = [];
+            $paramsEngines = [];
+            $ids = [];
 
             foreach ($rows as $row) {
-                $mechanics    = json_decode($row['mechanics'], true) ?? [];
-                $families     = [];
+                $mechanics = json_decode($row['mechanics'], true) ?? [];
+                $families = [];
                 $engineCounts = [];
 
                 foreach ($mechanics as $mechanic) {
@@ -210,24 +213,24 @@ class AdminMechanicMappingController extends AbstractController
 
                 arsort($engineCounts);
 
-                $casesFamilies[]  = 'WHEN id = ? THEN ?::jsonb';
+                $casesFamilies[] = 'WHEN id = ? THEN ?::jsonb';
                 $paramsFamilies[] = $row['id'];
                 $paramsFamilies[] = json_encode(array_keys($families));
 
-                $casesEngines[]  = 'WHEN id = ? THEN ?::jsonb';
+                $casesEngines[] = 'WHEN id = ? THEN ?::jsonb';
                 $paramsEngines[] = $row['id'];
                 $paramsEngines[] = json_encode(array_keys($engineCounts));
 
                 $ids[] = $row['id'];
-                $count++;
+                ++$count;
             }
 
-            $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+            $placeholders = implode(', ', array_fill(0, \count($ids), '?'));
             $conn->executeStatement(
                 'UPDATE game SET
-                    mechanic_families = CASE ' . implode(' ', $casesFamilies) . ' END,
-                    detected_engines  = CASE ' . implode(' ', $casesEngines) . ' END
-                WHERE id IN (' . $placeholders . ')',
+                    mechanic_families = CASE '.implode(' ', $casesFamilies).' END,
+                    detected_engines  = CASE '.implode(' ', $casesEngines).' END
+                WHERE id IN ('.$placeholders.')',
                 array_merge($paramsFamilies, $paramsEngines, $ids)
             );
 
@@ -236,5 +239,4 @@ class AdminMechanicMappingController extends AbstractController
 
         return $this->json(['updated' => $count]);
     }
-
 }

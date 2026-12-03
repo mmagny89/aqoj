@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Scheduler;
 
 use Symfony\Component\Console\Messenger\RunCommandMessage;
@@ -38,7 +40,8 @@ final readonly class MainSchedule implements ScheduleProviderInterface
         private string $translateCron,
         private CacheInterface $cache,
         private LockFactory $lockFactory,
-    ) {}
+    ) {
+    }
 
     public function getSchedule(): Schedule
     {

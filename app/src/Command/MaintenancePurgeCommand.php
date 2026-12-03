@@ -35,7 +35,7 @@ final readonly class MaintenancePurgeCommand
         SymfonyStyle $io,
         #[Option(name: 'jobs-days', description: 'Âge au-delà duquel une ligne du journal est supprimée')]
         int $jobsDays = 90,
-        #[Option(name: 'unconfirmed-days', description: "Âge au-delà duquel un compte jamais confirmé est supprimé")]
+        #[Option(name: 'unconfirmed-days', description: 'Âge au-delà duquel un compte jamais confirmé est supprimé')]
         int $unconfirmedDays = 14,
         #[Option(name: 'dry-run', description: 'Compter sans supprimer')]
         bool $dryRun = false,

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
@@ -11,10 +13,10 @@ final class MyLudoPlaysImportTest extends ApiTestCase
     private function csv(): string
     {
         return self::HEADER
-            . "501;\"Zzplay Alpha\";;2024;basegame;;2026-10-25;Maison;25;2;\"Moi (39), Mymy (41)\";Mymy;Non;Non;Non;Non;Non;0;Non;Non;Bien joué;7,1;7,3;9\n"
-            . "501;\"Zzplay Alpha\";;2024;basegame;;2026-10-24;Travail;20;3;\"Moi (5), A (6), B (7)\";B;Non;Non;Non;Non;Non;0;Non;Non;;7,1;7,3;9\n"
-            . "501;\"Zzplay Alpha\";;2024;basegame;;2026-10-23;Maison;20;2;\"Moi (5), A (6)\";A;Non;Non;Non;Non;Non;0;Oui;Non;;7,1;7,3;9\n"
-            . "502;\"Zzplay Introuvable\";;2020;basegame;;2026-10-22;;20;2;\"Moi (1), A (2)\";A;Non;Non;Non;Non;Non;0;Non;Non;;6;6;0\n";
+            ."501;\"Zzplay Alpha\";;2024;basegame;;2026-10-25;Maison;25;2;\"Moi (39), Mymy (41)\";Mymy;Non;Non;Non;Non;Non;0;Non;Non;Bien joué;7,1;7,3;9\n"
+            ."501;\"Zzplay Alpha\";;2024;basegame;;2026-10-24;Travail;20;3;\"Moi (5), A (6), B (7)\";B;Non;Non;Non;Non;Non;0;Non;Non;;7,1;7,3;9\n"
+            ."501;\"Zzplay Alpha\";;2024;basegame;;2026-10-23;Maison;20;2;\"Moi (5), A (6)\";A;Non;Non;Non;Non;Non;0;Oui;Non;;7,1;7,3;9\n"
+            ."502;\"Zzplay Introuvable\";;2020;basegame;;2026-10-22;;20;2;\"Moi (1), A (2)\";A;Non;Non;Non;Non;Non;0;Non;Non;;6;6;0\n";
     }
 
     public function testAnalyseApuisImportSontRejouablesSansDoublon(): void
@@ -37,7 +39,7 @@ final class MyLudoPlaysImportTest extends ApiTestCase
         self::assertSame(2, $analyse['summary']['total']);
         self::assertSame(1, $analyse['summary']['matched']);
         self::assertSame(1, $analyse['summary']['unmatched']);
-        $alpha = array_values(array_filter($analyse['rows'], fn(array $r) => $r['id'] === '501'))[0];
+        $alpha = array_values(array_filter($analyse['rows'], static fn (array $r) => '501' === $r['id']))[0];
         self::assertSame(2, $alpha['plays']);
         self::assertSame($gameId, $alpha['game']['id']);
 

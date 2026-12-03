@@ -1,16 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Entity\Game;
 use App\Repository\AssociationGameRepository;
 use App\Repository\GameRepository;
-use App\Repository\UserPreferenceRepository;
 use App\Repository\UserGameRepository;
+use App\Repository\UserPreferenceRepository;
 use App\Service\BggApiService;
 use App\Service\ContextFilters;
-use App\Service\MechanicFamilyResolver;
 use App\Service\GameEnrichmentService;
+use App\Service\MechanicFamilyResolver;
 use App\Service\RecommendationService;
 use App\Translation\DescriptionTranslator;
 use Doctrine\ORM\EntityManagerInterface;
@@ -48,15 +50,15 @@ class GameController extends AbstractController
             ? ($request->query->getBoolean('isExpansion') ? true : false)
             : null;
 
-        $games       = $repository->findByUserCollection($user, $page, 50, $playedParam, $isExpansionParam);
-        $total       = $repository->countUserCollection($user, $playedParam, $isExpansionParam);
+        $games = $repository->findByUserCollection($user, $page, 50, $playedParam, $isExpansionParam);
+        $total = $repository->countUserCollection($user, $playedParam, $isExpansionParam);
         $userRatings = $userGameRepository->getBggUserRatings($user);
 
         return $this->json([
-            'games'       => $games,
+            'games' => $games,
             'bggUsername' => $user->getBggUsername(),
-            'total'       => $total,
-            'hasMore'     => count($games) === 50,
+            'total' => $total,
+            'hasMore' => 50 === \count($games),
             'userRatings' => $userRatings,
         ]);
     }
@@ -80,47 +82,47 @@ class GameController extends AbstractController
         }
 
         $criteria = [
-            'players'    => $request->query->getInt('players') ?: null,
-            'maxTime'    => $request->query->getInt('maxTime') ?: null,
-            'families'   => $request->query->all('families'),
+            'players' => $request->query->getInt('players') ?: null,
+            'maxTime' => $request->query->getInt('maxTime') ?: null,
+            'families' => $request->query->all('families'),
             'categories' => $request->query->all('categories'),
             'difficulty' => $request->query->getString('difficulty'),
-            'context'    => ContextFilters::fromRequest($request),
+            'context' => ContextFilters::fromRequest($request),
         ];
 
-        $scope   = $request->query->getString('scope', 'collection');
+        $scope = $request->query->getString('scope', 'collection');
         $results = match ($scope) {
             'discover' => $service->recommendDiscover($user, $criteria),
-            'library'  => $service->recommendDiscover($user, $criteria, library: true),
-            default    => $service->recommend($user, $criteria),
+            'library' => $service->recommendDiscover($user, $criteria, library: true),
+            default => $service->recommend($user, $criteria),
         };
 
         // La liste complète est classée une fois ; la page n'en découpe qu'une tranche d'un seul type de fiche (jeux de base
         // par défaut, `type=expansion` pour les extensions) : une page de 30 donne toujours 30 résultats du type affiché.
         $totals = [
-            'base'      => count(array_filter($results, fn($r) => !$r['game']->isExpansion())),
-            'expansion' => count(array_filter($results, fn($r) => $r['game']->isExpansion())),
+            'base' => \count(array_filter($results, static fn ($r) => !$r['game']->isExpansion())),
+            'expansion' => \count(array_filter($results, static fn ($r) => $r['game']->isExpansion())),
         ];
-        $type = $request->query->getString('type') === 'expansion' ? 'expansion' : 'base';
-        $results = array_values(array_filter($results, fn($r) => $r['game']->isExpansion() === ($type === 'expansion')));
+        $type = 'expansion' === $request->query->getString('type') ? 'expansion' : 'base';
+        $results = array_values(array_filter($results, static fn ($r) => $r['game']->isExpansion() === ('expansion' === $type)));
 
-        $page  = max(1, $request->query->getInt('page', 1));
-        $slice = array_slice($results, ($page - 1) * self::RECOMMENDATION_PAGE_SIZE, self::RECOMMENDATION_PAGE_SIZE);
+        $page = max(1, $request->query->getInt('page', 1));
+        $slice = \array_slice($results, ($page - 1) * self::RECOMMENDATION_PAGE_SIZE, self::RECOMMENDATION_PAGE_SIZE);
 
-        $why      = $service->explainer($user);
+        $why = $service->explainer($user);
         $feedback = $service->feedbackMap($user);
 
         return $this->json([
-            'items' => array_map(fn($r) => [
-                'game'     => $r['game'],
-                'score'    => round($r['score'], 2),
-                'reason'   => $r['reason'],
-                'why'      => $why($r['game']),
+            'items' => array_map(static fn ($r) => [
+                'game' => $r['game'],
+                'score' => round($r['score'], 2),
+                'reason' => $r['reason'],
+                'why' => $why($r['game']),
                 'feedback' => $feedback[$r['game']->getId()] ?? null,
             ], $slice),
-            'total'  => count($results),
+            'total' => \count($results),
             'totals' => $totals,
-            'page'   => $page,
+            'page' => $page,
         ]);
     }
 
@@ -135,12 +137,12 @@ class GameController extends AbstractController
             return $this->json(['recommendations' => [], 'families' => [], 'coldStart' => false, 'declared' => [], 'table' => null]);
         }
 
-        $result = $service->recommendHomeDiscover($user, $request->query->getString('scope') === 'library');
+        $result = $service->recommendHomeDiscover($user, 'library' === $request->query->getString('scope'));
 
-        $why       = $service->explainer($user);
-        $feedback  = $service->feedbackMap($user);
-        $serialize = fn(array $list) => array_map(
-            fn($r) => ['game' => $r['game'], 'reason' => $r['reason'], 'why' => $why($r['game']), 'feedback' => $feedback[$r['game']->getId()] ?? null],
+        $why = $service->explainer($user);
+        $feedback = $service->feedbackMap($user);
+        $serialize = static fn (array $list) => array_map(
+            static fn ($r) => ['game' => $r['game'], 'reason' => $r['reason'], 'why' => $why($r['game']), 'feedback' => $feedback[$r['game']->getId()] ?? null],
             $list
         );
 
@@ -151,12 +153,12 @@ class GameController extends AbstractController
 
         return $this->json([
             'families' => $result['families'],
-            'recent'   => $serialize($result['recent']),
+            'recent' => $serialize($result['recent']),
             'byDecade' => $byDecade,
             'coldStart' => $result['coldStart'],
-            'declared'  => $result['declared'],
+            'declared' => $result['declared'],
             'hasHistory' => $result['hasHistory'],
-            'table'     => $prefRepository->find($user->getId())?->getTable(),
+            'table' => $prefRepository->find($user->getId())?->getTable(),
         ]);
     }
 
@@ -172,16 +174,16 @@ class GameController extends AbstractController
 
         $players = $request->query->getInt('players') ?: null;
         $maxTime = $request->query->getInt('maxTime') ?: null;
-        $level   = $request->query->getString('difficulty');
-        $result  = $service->recommendTonight(
+        $level = $request->query->getString('difficulty');
+        $result = $service->recommendTonight(
             $user, $players, $maxTime,
-            $request->query->getString('scope') === 'library',
+            'library' === $request->query->getString('scope'),
             isset(RecommendationService::DIFFICULTY_BANDS[$level]) ? $level : null,
         );
 
-        $why       = $service->explainer($user);
-        $feedback  = $service->feedbackMap($user);
-        $serialize = fn(array $list) => array_map(fn($r) => ['game' => $r['game'], 'reason' => $r['reason'], 'why' => $why($r['game']), 'feedback' => $feedback[$r['game']->getId()] ?? null], $list);
+        $why = $service->explainer($user);
+        $feedback = $service->feedbackMap($user);
+        $serialize = static fn (array $list) => array_map(static fn ($r) => ['game' => $r['game'], 'reason' => $r['reason'], 'why' => $why($r['game']), 'feedback' => $feedback[$r['game']->getId()] ?? null], $list);
 
         return $this->json(['easy' => $serialize($result['easy']), 'popular' => $serialize($result['popular'])]);
     }
@@ -196,10 +198,10 @@ class GameController extends AbstractController
             return $this->json(['error' => 'Authentification requise.'], 401);
         }
 
-        $results = $service->findForgottenGems($user, $request->query->getString('scope') === 'library');
+        $results = $service->findForgottenGems($user, 'library' === $request->query->getString('scope'));
 
-        return $this->json(array_map(fn($r) => [
-            'game'   => $r['game'],
+        return $this->json(array_map(static fn ($r) => [
+            'game' => $r['game'],
             'reason' => $r['reason'],
         ], $results));
     }
@@ -228,41 +230,43 @@ class GameController extends AbstractController
         $ownedIds = $user ? $userGameRepository->getOwnedGameIds($user) : [];
 
         /** @param Game[] $games */
-        $withOwned = function (array $games) use ($ownedIds): array {
-            return array_map(function (Game $g) use ($ownedIds): array {
+        $withOwned = static function (array $games) use ($ownedIds): array {
+            return array_map(static function (Game $g) use ($ownedIds): array {
                 $data = $g->jsonSerialize();
                 $data['owned'] = isset($ownedIds[$g->getId()]);
+
                 return $data;
             }, $games);
         };
 
         // Recherche textuelle
-        if ($query !== '') {
+        if ('' !== $query) {
             $localResults = $repository->searchByName($query);
 
             // Fallback BGG si résultats insuffisants. Une même recherche n'interroge BGG qu'une
             // fois par jour (résultat vide compris) ; en cas d'échec, on retente dans 10 minutes.
-            if (!$localOnly && count($localResults) < 3 && mb_strlen($query) >= 3) {
+            if (!$localOnly && \count($localResults) < 3 && mb_strlen($query) >= 3) {
                 $imported = $cache->get(
-                    'bgg_search_' . md5(mb_strtolower($query)),
-                    function (ItemInterface $item) use ($query, $repository, $bggService, $enrichment, $em): int {
+                    'bgg_search_'.md5(mb_strtolower($query)),
+                    static function (ItemInterface $item) use ($query, $repository, $bggService, $enrichment, $em): int {
                         $item->expiresAfter(86400);
                         try {
                             $bggIds = $bggService->searchByQuery($query);
                             $newIds = array_values(array_diff($bggIds, $repository->findExistingBggIds($bggIds)));
-                            if ($newIds === []) {
+                            if ([] === $newIds) {
                                 return 0;
                             }
 
-                            foreach ($bggService->fetchGamesDetails(array_slice($newIds, 0, 5)) as $gameData) {
+                            foreach ($bggService->fetchGamesDetails(\array_slice($newIds, 0, 5)) as $gameData) {
                                 $em->persist($enrichment->hydrate(new Game(), $gameData)->markDiscovered());
                             }
                             $em->flush();
 
-                            return count($newIds);
+                            return \count($newIds);
                         } catch (\Throwable) {
                             // BGG indisponible — on retourne les résultats locaux
                             $item->expiresAfter(600);
+
                             return 0;
                         }
                     },
@@ -316,7 +320,7 @@ class GameController extends AbstractController
         // Un membre qui ouvre la fiche d'un jeu non encore traduit déclenche sa traduction (service local, quelques
         // secondes au plus) ; un visiteur anonyme ne le peut pas, pour qu'aucune exploration du catalogue ne sollicite
         // le service. Un échec laisse la description en anglais : le worker reprend le jeu plus tard.
-        if ($user !== null && $translator->needsTranslation($game) && $translator->mayAttempt($game)) {
+        if (null !== $user && $translator->needsTranslation($game) && $translator->mayAttempt($game)) {
             $translator->translate($game, 8.0);
         }
         $bggUserRating = null;
@@ -330,7 +334,7 @@ class GameController extends AbstractController
         $mechanicsByFamily = [];
         foreach ($game->getMechanics() as $mechanic) {
             $family = $familyMap[$mechanic] ?? null;
-            if ($family !== null) {
+            if (null !== $family) {
                 $mechanicsByFamily[$family][] = $mechanic;
             }
         }
@@ -339,102 +343,104 @@ class GameController extends AbstractController
         // sinon les 2 familles de support avec le plus de mécaniques matchées
         $displayEngines = $game->getDisplayEngines();
         if (!empty($displayEngines)) {
-            $primaryFamilies = array_map(fn($e) => ['family' => $e, 'isEngine' => true], $displayEngines);
+            $primaryFamilies = array_map(static fn ($e) => ['family' => $e, 'isEngine' => true], $displayEngines);
         } else {
             $countsByFamily = array_map('count', $mechanicsByFamily);
             arsort($countsByFamily);
-            $top = array_slice(array_keys($countsByFamily), 0, 2);
-            $primaryFamilies = array_map(fn($f) => ['family' => $f, 'isEngine' => false], $top);
+            $top = \array_slice(array_keys($countsByFamily), 0, 2);
+            $primaryFamilies = array_map(static fn ($f) => ['family' => $f, 'isEngine' => false], $top);
         }
 
         // Extensions présentes en base
-        $expansions      = [];
+        $expansions = [];
         $expansionBggIds = $game->getExpansionBggIds();
         if (!empty($expansionBggIds)) {
-            $ownedGameIds   = $user ? $userGameRepository->getOwnedGameIds($user) : [];
+            $ownedGameIds = $user ? $userGameRepository->getOwnedGameIds($user) : [];
             $expansionGames = $repository->findByBggIds($expansionBggIds);
 
             // Les extensions absentes de la base sont importées par le cron (app:bgg:sync-new),
             // jamais pendant la requête d'un joueur.
             foreach ($expansionGames as $exp) {
-                $expData          = $exp->jsonSerialize();
+                $expData = $exp->jsonSerialize();
                 $expData['owned'] = isset($ownedGameIds[$exp->getId()]);
-                $expansions[]     = $expData;
+                $expansions[] = $expData;
             }
 
             // Trier : possédées en premier, puis par rang BGG
-            usort($expansions, function ($a, $b) {
+            usort($expansions, static function ($a, $b) {
                 if ($a['owned'] !== $b['owned']) {
                     return $b['owned'] <=> $a['owned'];
                 }
-                return ($a['bggRank'] ?? PHP_INT_MAX) <=> ($b['bggRank'] ?? PHP_INT_MAX);
+
+                return ($a['bggRank'] ?? \PHP_INT_MAX) <=> ($b['bggRank'] ?? \PHP_INT_MAX);
             });
         }
 
         // Jeu de base + extensions sœurs (quand le jeu consulté est lui-même une extension)
-        $baseGames   = [];
+        $baseGames = [];
         $siblingExps = [];
         if ($game->isExpansion() && !empty($game->getImplementsBggIds())) {
             $ownedGameIds ??= $user ? $userGameRepository->getOwnedGameIds($user) : [];
             $baseGameEntities = $repository->findByBggIds($game->getImplementsBggIds());
 
             foreach ($baseGameEntities as $baseGame) {
-                $baseData          = $baseGame->jsonSerialize();
+                $baseData = $baseGame->jsonSerialize();
                 $baseData['owned'] = isset($ownedGameIds[$baseGame->getId()]);
-                $baseGames[]       = $baseData;
+                $baseGames[] = $baseData;
 
                 // Extensions sœurs = toutes les extensions du jeu de base, sauf le jeu courant
                 $siblingBggIds = array_filter(
                     $baseGame->getExpansionBggIds(),
-                    fn($bid) => $bid !== $game->getBggId()
+                    static fn ($bid) => $bid !== $game->getBggId()
                 );
                 if (!empty($siblingBggIds)) {
                     $siblings = $repository->findByBggIds(array_values($siblingBggIds));
                     foreach ($siblings as $sib) {
-                        $sibData          = $sib->jsonSerialize();
+                        $sibData = $sib->jsonSerialize();
                         $sibData['owned'] = isset($ownedGameIds[$sib->getId()]);
-                        $siblingExps[]    = $sibData;
+                        $siblingExps[] = $sibData;
                     }
                 }
             }
 
             // Trier les extensions sœurs : possédées en premier, puis alphabétique
-            usort($siblingExps, function ($a, $b) {
+            usort($siblingExps, static function ($a, $b) {
                 if ($a['owned'] !== $b['owned']) {
                     return $b['owned'] <=> $a['owned'];
                 }
+
                 return strcmp($a['name'] ?? '', $b['name'] ?? '');
             });
         }
 
         // Où trouver chaque extension : chez le joueur (`owned`), à l'association ou chez un autre membre.
         $availability = $associationGames->availability(
-            array_map(fn(array $g) => (int) $g['id'], [...$expansions, ...$baseGames, ...$siblingExps]),
+            array_map(static fn (array $g) => (int) $g['id'], [...$expansions, ...$baseGames, ...$siblingExps]),
             $user,
         );
-        $withAvailability = fn(array $list): array => array_map(
-            fn(array $g) => $g + [
+        $withAvailability = static fn (array $list): array => array_map(
+            static fn (array $g) => $g + [
                 'inAssociation' => $availability[$g['id']]['association'] ?? false,
-                'withMember'    => $availability[$g['id']]['member'] ?? false,
+                'withMember' => $availability[$g['id']]['member'] ?? false,
             ],
             $list,
         );
-        $expansions  = $withAvailability($expansions);
-        $baseGames   = $withAvailability($baseGames);
+        $expansions = $withAvailability($expansions);
+        $baseGames = $withAvailability($baseGames);
         $siblingExps = $withAvailability($siblingExps);
 
         // Recommandation des extensions : celles qu'on a déjà, puis celles qu'on peut emprunter, puis les mieux notées.
-        $access = fn(array $g): int => $g['owned'] ? 2 : (($g['inAssociation'] || $g['withMember']) ? 1 : 0);
-        usort($expansions, fn($a, $b) => [$access($b), $b['ratingBgg'] ?? 0] <=> [$access($a), $a['ratingBgg'] ?? 0]);
+        $access = static fn (array $g): int => $g['owned'] ? 2 : (($g['inAssociation'] || $g['withMember']) ? 1 : 0);
+        usort($expansions, static fn ($a, $b) => [$access($b), $b['ratingBgg'] ?? 0] <=> [$access($a), $a['ratingBgg'] ?? 0]);
 
         $data = $game->jsonSerialize();
-        $data['descriptionFr']      = $game->hasFreshTranslation() ? $game->getDescriptionFr() : null;
+        $data['descriptionFr'] = $game->hasFreshTranslation() ? $game->getDescriptionFr() : null;
         $data['descriptionFrPending'] = $translator->needsTranslation($game);
-        $data['bggUserRating']    = $bggUserRating;
+        $data['bggUserRating'] = $bggUserRating;
         $data['mechanicsByFamily'] = $mechanicsByFamily;
-        $data['primaryFamilies']  = $primaryFamilies;
-        $data['expansions']       = $expansions;
-        $data['baseGames']        = $baseGames;
+        $data['primaryFamilies'] = $primaryFamilies;
+        $data['expansions'] = $expansions;
+        $data['baseGames'] = $baseGames;
         $data['siblingExpansions'] = $siblingExps;
 
         return $this->json($data);
@@ -452,14 +458,13 @@ class GameController extends AbstractController
             return $this->json(['error' => 'Jeu introuvable'], 404);
         }
 
-        $limit   = max(5, min(50, (int) ($request->query->get('limit', 5))));
+        $limit = max(5, min(50, (int) $request->query->get('limit', 5)));
         $results = $recommendationService->findSimilar($game, $limit);
 
-        return $this->json(array_map(fn($r) => [
+        return $this->json(array_map(static fn ($r) => [
             ...$r['game']->jsonSerialize(),
             'similarity' => $r['similarity'],
-            'reason'     => $r['reason'],
+            'reason' => $r['reason'],
         ], $results));
     }
-
 }

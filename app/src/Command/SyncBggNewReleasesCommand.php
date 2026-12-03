@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Command;
 
 use App\Entity\Game;
@@ -7,8 +9,8 @@ use App\Repository\GameRepository;
 use App\Service\BggApiException;
 use App\Service\BggApiService;
 use App\Service\BggJobLock;
-use App\Service\JobRunRecorder;
 use App\Service\GameEnrichmentService;
+use App\Service\JobRunRecorder;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -57,6 +59,7 @@ class SyncBggNewReleasesCommand extends Command
         if (!$this->lock->acquire()) {
             $io->warning('Une autre tâche BGG est déjà en cours : ce passage est sauté.');
             $this->recorder->note(['skipped' => 'verrou BGG pris']);
+
             return Command::SUCCESS;
         }
 
@@ -77,27 +80,29 @@ class SyncBggNewReleasesCommand extends Command
         $io->section('Hot List BGG');
         try {
             $hotIds = $this->bggApi->fetchHotList();
-            $io->text(sprintf('%d jeux dans la Hot List.', count($hotIds)));
+            $io->text(\sprintf('%d jeux dans la Hot List.', \count($hotIds)));
             $discovered = array_merge($discovered, $hotIds);
         } catch (\Throwable $e) {
-            $io->warning('Impossible de récupérer la Hot List : ' . $e->getMessage());
+            $io->warning('Impossible de récupérer la Hot List : '.$e->getMessage());
         }
 
         // ── 2. Nouveautés de l'année courante ────────────────────────────────
-        $io->section('Nouveautés ' . date('Y'));
+        $io->section('Nouveautés '.date('Y'));
         try {
             $currentYear = (int) date('Y');
             $newIds = [];
             foreach (['game', 'jeu', 'spiel'] as $term) {
                 $found = $this->bggApi->searchByYear($term, $currentYear);
                 $newIds = array_merge($newIds, $found);
-                if (count($newIds) >= 100) break;
+                if (\count($newIds) >= 100) {
+                    break;
+                }
             }
             $newIds = array_values(array_unique($newIds));
-            $io->text(sprintf('%d jeux publiés en %d trouvés sur BGG.', count($newIds), $currentYear));
+            $io->text(\sprintf('%d jeux publiés en %d trouvés sur BGG.', \count($newIds), $currentYear));
             $discovered = array_merge($discovered, $newIds);
         } catch (\Throwable $e) {
-            $io->warning('Impossible de récupérer les nouveautés : ' . $e->getMessage());
+            $io->warning('Impossible de récupérer les nouveautés : '.$e->getMessage());
         }
 
         // ── Dédoublonnage et filtrage des inconnus ───────────────────────────
@@ -105,30 +110,31 @@ class SyncBggNewReleasesCommand extends Command
 
         // On ne garde que les IDs absents de notre base
         $existingIds = $this->repository->findExistingBggIds($uniqueIds);
-        $newIds      = array_values(array_diff($uniqueIds, $existingIds));
+        $newIds = array_values(array_diff($uniqueIds, $existingIds));
 
         // ── 3. Extensions citées mais absentes ───────────────────────────────
         $missingExpansions = $this->repository->findMissingExpansionBggIds(self::MISSING_EXPANSIONS_PER_RUN);
-        $io->text(sprintf('%d extension(s) citée(s) mais absente(s) de la base.', count($missingExpansions)));
+        $io->text(\sprintf('%d extension(s) citée(s) mais absente(s) de la base.', \count($missingExpansions)));
         $newIds = array_values(array_unique([...$newIds, ...$missingExpansions]));
 
-        $io->text(sprintf(
+        $io->text(\sprintf(
             '%d IDs récupérés, %d déjà en base → %d nouveaux à importer.',
-            count($uniqueIds),
-            count($existingIds),
-            count($newIds)
+            \count($uniqueIds),
+            \count($existingIds),
+            \count($newIds)
         ));
 
-        $this->recorder->note(['decouverts' => count($uniqueIds), 'deja_en_base' => count($existingIds), 'nouveaux' => count($newIds)]);
+        $this->recorder->note(['decouverts' => \count($uniqueIds), 'deja_en_base' => \count($existingIds), 'nouveaux' => \count($newIds)]);
 
         if (empty($newIds)) {
             $io->success('Aucune nouveauté à importer.');
+
             return Command::SUCCESS;
         }
 
         // ── Import des nouveaux jeux ─────────────────────────────────────────
         $imported = 0;
-        $errors   = 0;
+        $errors = 0;
 
         foreach (array_chunk($newIds, 20) as $chunk) {
             if ($this->recorder->stopRequested()) {
@@ -146,24 +152,24 @@ class SyncBggNewReleasesCommand extends Command
                     }
                     $game = $this->enrichment->hydrate(new Game(), $data)->markDiscovered();
                     $this->em->persist($game);
-                    $imported++;
+                    ++$imported;
                 }
                 $this->em->flush();
                 $this->em->clear();
             } catch (BggApiException $e) {
-                $io->error('Arrêt : ' . $e->getMessage());
+                $io->error('Arrêt : '.$e->getMessage());
                 $this->recorder->note(['importes' => $imported, 'erreurs' => $errors, 'arret_bgg' => $e->getMessage()]);
+
                 return Command::FAILURE;
             } catch (\Throwable $e) {
-                $errors += count($chunk);
-                $io->warning('Erreur lot : ' . $e->getMessage());
+                $errors += \count($chunk);
+                $io->warning('Erreur lot : '.$e->getMessage());
             }
         }
 
         $this->recorder->note(['importes' => $imported, 'erreurs' => $errors]);
-        $io->success(sprintf('%d nouveaux jeux importés, %d erreurs.', $imported, $errors));
+        $io->success(\sprintf('%d nouveaux jeux importés, %d erreurs.', $imported, $errors));
 
         return Command::SUCCESS;
     }
-
 }

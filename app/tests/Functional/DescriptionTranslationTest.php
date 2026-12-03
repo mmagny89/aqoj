@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
@@ -88,7 +90,7 @@ final class DescriptionTranslationTest extends ApiTestCase
     {
         $client = static::createClient();
         $token = $this->register($client, 'francais@example.test');
-        $fr = "Dans ce jeu pour toute la famille, les joueurs sont invités à construire une ville avec des cartes. Le jeu est simple et les parties sont rapides pour les enfants.";
+        $fr = 'Dans ce jeu pour toute la famille, les joueurs sont invités à construire une ville avec des cartes. Le jeu est simple et les parties sont rapides pour les enfants.';
         $id = $this->jeu('Zztr Français', $fr);
         $http = $this->mockTranslator($client, []);
 
@@ -123,7 +125,7 @@ final class DescriptionTranslationTest extends ApiTestCase
         $this->call($client, 'GET', "/api/games/$id", token: $token);
         $client->setServerParameter('HTTP_ACCEPT', 'application/json');
 
-        $fiche = $this->call($client, 'GET', '/api/catalogue/games/' . 'zztr' . md5('Zztr Catalogue'));
+        $fiche = $this->call($client, 'GET', '/api/catalogue/games/zztr'.md5('Zztr Catalogue'));
 
         self::assertResponseIsSuccessful();
         foreach (['descriptionFr', 'descriptionFrHash', 'descriptionFrAt', 'descriptionFrAttemptAt'] as $champ) {
@@ -138,7 +140,7 @@ final class DescriptionTranslationTest extends ApiTestCase
             "INSERT INTO game (bgg_id, name, description, min_players, max_players, playing_time, complexity, categories, mechanics,
                                year_published, bgg_rank, mechanic_families, source, created_at)
              VALUES (?, ?, ?, 2, 4, 30, 2, '[]', '[\"Dice Rolling\"]', 2020, ?, '[]', 'bgg_api', NOW())",
-            ['zztr' . md5($nom), $nom, $description, $rang],
+            ['zztr'.md5($nom), $nom, $description, $rang],
         );
 
         return (int) $conn->lastInsertId();

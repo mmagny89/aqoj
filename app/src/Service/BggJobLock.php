@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service;
 
 use Doctrine\DBAL\Connection;
@@ -16,7 +18,9 @@ class BggJobLock
 
     private bool $held = false;
 
-    public function __construct(private readonly Connection $connection) {}
+    public function __construct(private readonly Connection $connection)
+    {
+    }
 
     public function acquire(): bool
     {

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
@@ -35,7 +37,7 @@ final class SessionFiltersStatsTest extends ApiTestCase
 
         $all = $this->call($client, 'GET', '/api/sessions', token: $moi);
         self::assertCount(4, $all);
-        self::assertSame(['myludo'], array_values(array_unique(array_column(array_filter($all, fn($s) => $s['playersCount'] === 5), 'source'))));
+        self::assertSame(['myludo'], array_values(array_unique(array_column(array_filter($all, static fn ($s) => 5 === $s['playersCount']), 'source'))));
         self::assertContains('manual', array_column($all, 'source'));
 
         self::assertCount(1, $this->call($client, 'GET', '/api/sessions?source=myludo', token: $moi));

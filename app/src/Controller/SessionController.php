@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Entity\GameSession;
@@ -26,7 +28,7 @@ class SessionController extends AbstractController
             return $this->json(['error' => 'Authentification requise.'], 401);
         }
 
-        $limit  = max(1, min(200, $request->query->getInt('limit', 50)));
+        $limit = max(1, min(200, $request->query->getInt('limit', 50)));
         $offset = max(0, $request->query->getInt('offset'));
 
         return $this->json($repository->findByUser($user, $limit, $offset, $this->filters($request)));
@@ -60,11 +62,11 @@ class SessionController extends AbstractController
     private function filters(Request $request): array
     {
         return [
-            'q'       => mb_substr(trim((string) $request->query->get('q', '')), 0, 100),
-            'source'  => (string) $request->query->get('source', ''),
-            'rating'  => (string) $request->query->get('rating', ''),
+            'q' => mb_substr(trim((string) $request->query->get('q', '')), 0, 100),
+            'source' => (string) $request->query->get('source', ''),
+            'rating' => (string) $request->query->get('rating', ''),
             'players' => $request->query->getInt('players'),
-            'year'    => $request->query->getInt('year'),
+            'year' => $request->query->getInt('year'),
         ];
     }
 
@@ -113,8 +115,11 @@ class SessionController extends AbstractController
         $em->flush();
 
         // Recalculer les préférences si la partie est aimée (signal pertinent)
-        if ($session->getRating() === 5) {
-            try { $prefService->recompute($user); } catch (\Throwable) { /* non bloquant */ }
+        if (5 === $session->getRating()) {
+            try {
+                $prefService->recompute($user);
+            } catch (\Throwable) { /* non bloquant */
+            }
         }
 
         return $this->json($session, 201);
@@ -134,7 +139,7 @@ class SessionController extends AbstractController
         }
 
         $session = $repository->find($id);
-        if ($session === null || $session->getUser()?->getId() !== $user->getId()) {
+        if (null === $session || $session->getUser()?->getId() !== $user->getId()) {
             return $this->json(['error' => 'Partie introuvable.'], 404);
         }
 
@@ -142,13 +147,16 @@ class SessionController extends AbstractController
             return $this->json(['error' => 'Une partie importée de MyLudo ne se supprime pas ici.'], 403);
         }
 
-        $liked = $session->getRating() === 5;
+        $liked = 5 === $session->getRating();
         $em->remove($session);
         $em->flush();
 
         // Une partie aimée comptait dans les styles de jeu : on les recalcule.
         if ($liked) {
-            try { $prefService->recompute($user); } catch (\Throwable) { /* non bloquant */ }
+            try {
+                $prefService->recompute($user);
+            } catch (\Throwable) { /* non bloquant */
+            }
         }
 
         return new JsonResponse(null, 204);

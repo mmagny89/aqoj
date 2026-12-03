@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Security;
 
 use App\Repository\UserRepository;
@@ -25,12 +27,13 @@ final class JwtAuthenticator extends AbstractAuthenticator implements Authentica
     public function __construct(
         private readonly JwtService $jwt,
         private readonly UserRepository $users,
-    ) {}
+    ) {
+    }
 
     public function supports(Request $request): bool
     {
         $id = $this->userId($request);
-        if ($id === null) {
+        if (null === $id) {
             return false;
         }
 
@@ -38,14 +41,14 @@ final class JwtAuthenticator extends AbstractAuthenticator implements Authentica
         $user = $this->users->find($id);
         $payload = $this->payload($request);
 
-        return !($user !== null && $payload !== null && !$this->jwt->accepts($user, $payload));
+        return !(null !== $user && null !== $payload && !$this->jwt->accepts($user, $payload));
     }
 
     public function authenticate(Request $request): Passport
     {
         $id = $this->userId($request) ?? throw new AuthenticationException('Jeton invalide.');
 
-        return new SelfValidatingPassport(new UserBadge((string) $id, fn() => $this->users->find($id)));
+        return new SelfValidatingPassport(new UserBadge((string) $id, fn () => $this->users->find($id)));
     }
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
@@ -72,6 +75,6 @@ final class JwtAuthenticator extends AbstractAuthenticator implements Authentica
     {
         $sub = $this->payload($request)->sub ?? null;
 
-        return is_int($sub) || ctype_digit((string) $sub) ? (int) $sub : null;
+        return \is_int($sub) || ctype_digit((string) $sub) ? (int) $sub : null;
     }
 }

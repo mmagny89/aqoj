@@ -34,16 +34,16 @@ final class AdminUsersController extends AbstractController
 
         $where = ['TRUE'];
         $params = [];
-        if ($role !== '') {
-            if (UserRole::tryFrom($role) === null && $role !== 'admin') {
+        if ('' !== $role) {
+            if (null === UserRole::tryFrom($role) && 'admin' !== $role) {
                 return $this->json(['error' => 'Rôle inconnu.'], 400);
             }
-            $where[] = $role === 'admin' ? 'u.is_admin = TRUE' : 'u.role = ?';
-            if ($role !== 'admin') {
+            $where[] = 'admin' === $role ? 'u.is_admin = TRUE' : 'u.role = ?';
+            if ('admin' !== $role) {
                 $params[] = $role;
             }
         }
-        if ($term !== '') {
+        if ('' !== $term) {
             $where[] = '(u.email ILIKE ? OR u.member_number ILIKE ?)';
             $like = '%'.addcslashes($term, '%_\\').'%';
             array_push($params, $like, $like);
@@ -69,7 +69,7 @@ final class AdminUsersController extends AbstractController
                 'isAdmin' => (bool) $r['is_admin'],
                 'bggUsername' => $r['bgg_username'],
                 'memberNumber' => $r['member_number'],
-                'emailVerified' => $r['email_verified_at'] !== null,
+                'emailVerified' => null !== $r['email_verified_at'],
                 'createdAt' => (new \DateTimeImmutable($r['created_at']))->format('c'),
                 'invitationLabel' => $r['invitation_label'],
             ], $rows),
@@ -80,7 +80,7 @@ final class AdminUsersController extends AbstractController
     public function update(int $id, Request $request, UserRepository $users, EntityManagerInterface $em, Security $security): JsonResponse
     {
         $user = $users->find($id);
-        if ($user === null) {
+        if (null === $user) {
             return $this->json(['error' => 'Compte introuvable.'], 404);
         }
         if ($security->getUser() === $user) {
@@ -89,7 +89,7 @@ final class AdminUsersController extends AbstractController
 
         $data = json_decode($request->getContent(), true);
         $role = UserRole::tryFrom((string) (\is_array($data) ? ($data['role'] ?? '') : ''));
-        if ($role === null) {
+        if (null === $role) {
             return $this->json(['error' => 'Rôle inconnu : member ou vip.'], 422);
         }
 

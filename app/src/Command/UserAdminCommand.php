@@ -31,7 +31,7 @@ final readonly class UserAdminCommand
         bool $revoke = false,
     ): int {
         $user = $this->users->findByEmail(strtolower(trim($email)));
-        if ($user === null) {
+        if (null === $user) {
             $io->error('Compte introuvable.');
 
             return Command::FAILURE;

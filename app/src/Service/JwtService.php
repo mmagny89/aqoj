@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service;
 
 use App\Entity\User;
@@ -15,7 +17,9 @@ class JwtService
     public const MAX_SESSION = 2592000;
     private const ALGO = 'HS256';
 
-    public function __construct(private readonly string $jwtSecret) {}
+    public function __construct(private readonly string $jwtSecret)
+    {
+    }
 
     /**
      * @param int|null $authTime instant de la connexion d'origine, conservé à chaque renouvellement (défaut : maintenant)
@@ -73,7 +77,7 @@ class JwtService
     {
         $changedAt = $user->getPasswordChangedAt();
 
-        return $changedAt !== null && (int) ($payload->iat ?? 0) < $changedAt->getTimestamp() - 1;
+        return null !== $changedAt && (int) ($payload->iat ?? 0) < $changedAt->getTimestamp() - 1;
     }
 
     /**

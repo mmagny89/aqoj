@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 final class AuthTest extends ApiTestCase
@@ -59,8 +61,8 @@ final class AuthTest extends ApiTestCase
     {
         $client = static::createClient();
 
-        for ($i = 0; $i < 5; $i++) {
-            $this->call($client, 'POST', '/api/auth/login', ['email' => 'cible@example.test', 'password' => 'faux-' . $i]);
+        for ($i = 0; $i < 5; ++$i) {
+            $this->call($client, 'POST', '/api/auth/login', ['email' => 'cible@example.test', 'password' => 'faux-'.$i]);
             self::assertResponseStatusCodeSame(401);
         }
 
@@ -74,7 +76,7 @@ final class AuthTest extends ApiTestCase
     {
         $client = static::createClient();
 
-        for ($i = 0; $i < 5; $i++) {
+        for ($i = 0; $i < 5; ++$i) {
             $this->register($client, "inscrit{$i}@example.test");
         }
 

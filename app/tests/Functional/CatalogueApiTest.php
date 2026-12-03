@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use App\Entity\Game;
@@ -62,7 +64,7 @@ final class CatalogueApiTest extends ApiTestCase
 
     private function ecrire(KernelBrowser $client, string $methode, string $suffixe = ''): void
     {
-        $this->call($client, $methode, '/api/catalogue/games' . $suffixe, $methode === 'POST' ? ['name' => 'x'] : null);
+        $this->call($client, $methode, '/api/catalogue/games'.$suffixe, 'POST' === $methode ? ['name' => 'x'] : null);
     }
 
     private function creerJeu(string $bggId, string $nom, int $annee, float $poids): void

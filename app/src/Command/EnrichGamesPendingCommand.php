@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Command;
 
 use App\Repository\GameRepository;
@@ -79,18 +81,20 @@ class EnrichGamesPendingCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $io      = new SymfonyStyle($input, $output);
-        $mode    = $input->getOption('mode');
-        $limit   = max(0, (int) $input->getOption('limit'));
+        $io = new SymfonyStyle($input, $output);
+        $mode = $input->getOption('mode');
+        $limit = max(0, (int) $input->getOption('limit'));
 
-        if (!in_array($mode, ['pending', 'resync'], true)) {
+        if (!\in_array($mode, ['pending', 'resync'], true)) {
             $io->error("Mode invalide : {$mode}. Valeurs : pending, resync.");
+
             return Command::FAILURE;
         }
 
         if (!$this->lock->acquire()) {
             $io->warning('Une autre tâche BGG est déjà en cours : ce passage est sauté.');
             $this->recorder->note(['skipped' => 'verrou BGG pris']);
+
             return Command::SUCCESS;
         }
 
@@ -105,27 +109,28 @@ class EnrichGamesPendingCommand extends Command
     {
         $io->title("Enrichissement BGG — mode : {$mode}");
 
-        $bggIds = $mode === 'pending'
+        $bggIds = 'pending' === $mode
             ? $this->repository->findPendingEnrichmentIds($limit)
             : $this->repository->findStaleForResync($limit);
 
-        $total = count($bggIds);
+        $total = \count($bggIds);
         $this->recorder->note(['mode' => $mode, 'limite' => $limit, 'selectionnes' => $total]);
 
-        if ($total === 0) {
+        if (0 === $total) {
             $io->success('Aucun jeu à traiter.');
+
             return Command::SUCCESS;
         }
 
-        $io->text(sprintf('%d jeux à traiter (lots de %d)…', $total, BggApiService::MAX_IDS));
+        $io->text(\sprintf('%d jeux à traiter (lots de %d)…', $total, BggApiService::MAX_IDS));
 
         $progressBar = new ProgressBar($output, $total);
         $progressBar->setFormat(' %current%/%max% [%bar%] %percent:3s%% — écoulé: %elapsed:6s%  restant: ~%remaining:6s%');
         $progressBar->start();
 
         $enriched = 0;
-        $errors   = 0;
-        $batches  = array_chunk($bggIds, BggApiService::MAX_IDS);
+        $errors = 0;
+        $batches = array_chunk($bggIds, BggApiService::MAX_IDS);
 
         foreach ($batches as $i => $chunk) {
             // Un administrateur a demandé l'arrêt : les lots déjà traités sont acquis, la suite attend le prochain passage.
@@ -150,27 +155,27 @@ class EnrichGamesPendingCommand extends Command
 
                 foreach ($apiResults as $data) {
                     $game = $byBggId[$data['bggId']] ?? null;
-                    if ($game === null) {
+                    if (null === $game) {
                         continue;
                     }
                     $this->enrichment->hydrate($game, $data);
-                    $enriched++;
+                    ++$enriched;
                 }
 
                 $this->em->flush();
                 // Libère la mémoire Doctrine après chaque lot
                 $this->em->clear();
-
             } catch (BggApiException $e) {
                 // BGG indisponible ou limitant : les lots déjà traités sont acquis, la suite attend le prochain passage.
                 $progressBar->clear();
-                $io->error('Arrêt : ' . $e->getMessage());
+                $io->error('Arrêt : '.$e->getMessage());
                 $this->recorder->note(['enrichis' => $enriched, 'erreurs' => $errors, 'arret_bgg' => $e->getMessage()]);
+
                 return Command::FAILURE;
             } catch (\Throwable $e) {
-                $errors += count($chunk);
+                $errors += \count($chunk);
                 $io->newLine();
-                $io->warning(sprintf('Lot %d/%d échoué : %s', $i + 1, count($batches), $e->getMessage()));
+                $io->warning(\sprintf('Lot %d/%d échoué : %s', $i + 1, \count($batches), $e->getMessage()));
 
                 // Si Doctrine a fermé l'EntityManager suite à une exception DB
                 // (ex : séquence UTF-8 invalide), on le réinitialise pour que les
@@ -180,14 +185,13 @@ class EnrichGamesPendingCommand extends Command
                 }
             }
 
-            $progressBar->advance(count($chunk));
-
+            $progressBar->advance(\count($chunk));
         }
 
         $progressBar->finish();
         $io->newLine(2);
         $this->recorder->note(['enrichis' => $enriched, 'erreurs' => $errors]);
-        $io->success(sprintf('%d jeux traités, %d erreurs sur %d.', $enriched, $errors, $total));
+        $io->success(\sprintf('%d jeux traités, %d erreurs sur %d.', $enriched, $errors, $total));
 
         return Command::SUCCESS;
     }

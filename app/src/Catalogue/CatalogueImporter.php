@@ -137,7 +137,7 @@ final class CatalogueImporter
 
         $created = 0;
         foreach ($this->connection->fetchFirstColumn($sql, $params) as $inserted) {
-            $created += filter_var($inserted, FILTER_VALIDATE_BOOLEAN) ? 1 : 0;
+            $created += filter_var($inserted, \FILTER_VALIDATE_BOOLEAN) ? 1 : 0;
         }
 
         return [$created, \count($batch) - $created];

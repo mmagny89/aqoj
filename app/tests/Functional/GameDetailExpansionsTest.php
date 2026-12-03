@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
@@ -23,7 +25,7 @@ final class GameDetailExpansionsTest extends ApiTestCase
         $conn->executeStatement('INSERT INTO user_game (user_id, game_id) VALUES ((SELECT id FROM app_user WHERE email = ?), ?)', ['ext-voisin@example.test', $voisin]);
         $conn->executeStatement('INSERT INTO association_game (game_id) VALUES (?)', [$asso]);
 
-        $fiche = $this->call($client, 'GET', '/api/games/' . $base, token: $moi);
+        $fiche = $this->call($client, 'GET', '/api/games/'.$base, token: $moi);
 
         self::assertResponseIsSuccessful();
         // Les miennes d'abord, puis celles qu'on peut emprunter (mieux notées d'abord), puis le reste.
@@ -46,7 +48,7 @@ final class GameDetailExpansionsTest extends ApiTestCase
             "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics,
                                year_published, rating_bgg, users_rated, is_expansion, mechanic_families, expansion_bgg_ids, created_at)
              VALUES (?, ?, 2, 4, 45, 2.0, '[]', '[\"Dice Rolling\"]', 2020, ?, 500, ?, '[]', ?, NOW())",
-            [$bggId ?? 'zz' . md5($nom), $nom, $note, $extension ? 't' : 'f', json_encode($extensions)],
+            [$bggId ?? 'zz'.md5($nom), $nom, $note, $extension ? 't' : 'f', json_encode($extensions)],
         );
 
         return (int) $conn->fetchOne('SELECT id FROM game WHERE name = ?', [$nom]);

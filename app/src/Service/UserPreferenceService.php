@@ -1,11 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service;
 
 use App\Entity\User;
 use App\Entity\UserPreference;
 use App\Repository\UserPreferenceRepository;
-use App\Utils\EngelsteinFamilies;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -15,7 +16,8 @@ class UserPreferenceService
         private readonly Connection $conn,
         private readonly UserPreferenceRepository $prefRepository,
         private readonly EntityManagerInterface $em,
-    ) {}
+    ) {
+    }
 
     /**
      * Recalcule et sauvegarde les préférences mécaniques de l'utilisateur.
@@ -25,14 +27,14 @@ class UserPreferenceService
     {
         $pref = $this->prefRepository->findOrCreate($user);
 
-        $families   = $this->computeFamilyScores($user);
+        $families = $this->computeFamilyScores($user);
         $categories = $this->computeTopCategories($user);
 
         // Séparer moteurs, support et extra d'après les constantes Engelstein
         $engines = [];
         $support = [];
         foreach ($families as $key => $score) {
-            if (in_array($key, self::ENGINE_FAMILIES, true)) {
+            if (\in_array($key, self::ENGINE_FAMILIES, true)) {
                 $engines[$key] = $score;
             } else {
                 $support[$key] = $score;
@@ -40,9 +42,9 @@ class UserPreferenceService
         }
 
         $pref->setRankedFamilies(array_keys($families))
-             ->setTopEngines(array_keys(array_slice($engines, 0, 3, true)))
-             ->setTopSupport(array_keys(array_slice($support, 0, 4, true)))
-             ->setTopCategories(array_slice($categories, 0, 8))
+             ->setTopEngines(array_keys(\array_slice($engines, 0, 3, true)))
+             ->setTopSupport(array_keys(\array_slice($support, 0, 4, true)))
+             ->setTopCategories(\array_slice($categories, 0, 8))
              ->setUpdatedAt(new \DateTimeImmutable());
 
         $this->em->persist($pref);
@@ -60,7 +62,7 @@ class UserPreferenceService
      *   - partie aimée       : 2 points
      *   - jeu possédé, non détesté (sans note, ou noté 5 ou plus) : 1 point, que la note vienne de BGG ou de MyLudo
      *
-     * @return array<string, float>  famille => score, trié desc
+     * @return array<string, float> famille => score, trié desc
      */
     private function computeFamilyScores(User $user): array
     {
@@ -89,11 +91,13 @@ class UserPreferenceService
         }
 
         arsort($scores);
+
         return $scores;
     }
 
     /**
      * Top catégories BGG, avec les mêmes signaux et les mêmes échelles que les familles.
+     *
      * @return string[]
      */
     private function computeTopCategories(User $user): array

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
 use App\Repository\GameSessionRepository;
@@ -56,25 +58,102 @@ class GameSession implements \JsonSerializable
             'note' => $this->note,
             'playedAt' => $this->playedAt->format('c'),
             'context' => $this->context,
-            'source' => $this->importKey === null ? 'manual' : 'myludo',
+            'source' => null === $this->importKey ? 'manual' : 'myludo',
         ];
     }
 
     /** Une partie importée de MyLudo n'est pas supprimable ici : rejouer le fichier la ferait revenir. */
-    public function isImported(): bool { return $this->importKey !== null; }
-    public function getId(): ?int { return $this->id; }
-    public function getUser(): ?User { return $this->user; }
-    public function setUser(?User $user): static { $this->user = $user; return $this; }
-    public function getGame(): Game { return $this->game; }
-    public function setGame(Game $game): static { $this->game = $game; return $this; }
-    public function getPlayersCount(): int { return $this->playersCount; }
-    public function setPlayersCount(int $playersCount): static { $this->playersCount = $playersCount; return $this; }
-    public function getRating(): ?int { return $this->rating; }
-    public function setRating(?int $rating): static { $this->rating = $rating; return $this; }
-    public function getNote(): ?string { return $this->note; }
-    public function setNote(?string $note): static { $this->note = $note; return $this; }
-    public function getPlayedAt(): \DateTimeImmutable { return $this->playedAt; }
-    public function setPlayedAt(\DateTimeImmutable $playedAt): static { $this->playedAt = $playedAt; return $this; }
-    public function getContext(): ?string { return $this->context; }
-    public function setContext(?string $context): static { $this->context = $context; return $this; }
+    public function isImported(): bool
+    {
+        return null !== $this->importKey;
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getUser(): ?User
+    {
+        return $this->user;
+    }
+
+    public function setUser(?User $user): static
+    {
+        $this->user = $user;
+
+        return $this;
+    }
+
+    public function getGame(): Game
+    {
+        return $this->game;
+    }
+
+    public function setGame(Game $game): static
+    {
+        $this->game = $game;
+
+        return $this;
+    }
+
+    public function getPlayersCount(): int
+    {
+        return $this->playersCount;
+    }
+
+    public function setPlayersCount(int $playersCount): static
+    {
+        $this->playersCount = $playersCount;
+
+        return $this;
+    }
+
+    public function getRating(): ?int
+    {
+        return $this->rating;
+    }
+
+    public function setRating(?int $rating): static
+    {
+        $this->rating = $rating;
+
+        return $this;
+    }
+
+    public function getNote(): ?string
+    {
+        return $this->note;
+    }
+
+    public function setNote(?string $note): static
+    {
+        $this->note = $note;
+
+        return $this;
+    }
+
+    public function getPlayedAt(): \DateTimeImmutable
+    {
+        return $this->playedAt;
+    }
+
+    public function setPlayedAt(\DateTimeImmutable $playedAt): static
+    {
+        $this->playedAt = $playedAt;
+
+        return $this;
+    }
+
+    public function getContext(): ?string
+    {
+        return $this->context;
+    }
+
+    public function setContext(?string $context): static
+    {
+        $this->context = $context;
+
+        return $this;
+    }
 }

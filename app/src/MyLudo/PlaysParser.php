@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\MyLudo;
 
 /**
@@ -26,36 +28,36 @@ final class PlaysParser
         rewind($stream);
 
         $header = fgetcsv($stream, separator: ';', escape: '');
-        if ($header === false || $header === [null]) {
+        if (false === $header || $header === [null]) {
             throw new \InvalidArgumentException('Fichier vide.');
         }
-        $columns = array_flip(array_map(fn(?string $name) => trim((string) $name), $header));
+        $columns = array_flip(array_map(static fn (?string $name) => trim((string) $name), $header));
         foreach (['Titre', 'Date', 'Joueurs'] as $required) {
             if (!isset($columns[$required])) {
                 throw new \InvalidArgumentException("Ce fichier ne ressemble pas à un export de parties MyLudo : la colonne « $required » manque.");
             }
         }
 
-        $cell = fn(array $record, string $name): string => isset($columns[$name]) ? trim((string) ($record[$columns[$name]] ?? '')) : '';
+        $cell = static fn (array $record, string $name): string => isset($columns[$name]) ? trim((string) ($record[$columns[$name]] ?? '')) : '';
 
         $plays = [];
         $seen = [];
         while (($record = fgetcsv($stream, separator: ';', escape: '')) !== false) {
             $title = $cell($record, 'Titre');
-            if ($title === '') {
+            if ('' === $title) {
                 continue;
             }
 
             $type = mb_strtolower($cell($record, 'Type'));
             $year = (int) $cell($record, 'Édition');
             $date = $cell($record, 'Date');
-            $validDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 && checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4));
+            $validDate = 1 === preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) && checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4));
 
             $names = $cell($record, 'Joueurs');
             $count = (int) $cell($record, 'NB Joueurs');
             if ($count < 1) {
                 // « Moi (39), Mymy (41) » : à défaut de total, on compte les participants.
-                $count = $names === '' ? 0 : preg_match_all('/\([^)]*\)\s*(?:,|$)/', $names);
+                $count = '' === $names ? 0 : preg_match_all('/\([^)]*\)\s*(?:,|$)/', $names);
             }
 
             $personal = (float) str_replace(',', '.', $cell($record, 'Note personnelle'));
@@ -66,19 +68,19 @@ final class PlaysParser
             $seen[$base] = ($seen[$base] ?? 0) + 1;
 
             $plays[] = [
-                'id'           => $cell($record, 'ID'),
-                'title'        => $title,
-                'subtitle'     => $cell($record, 'Sous-titre'),
-                'year'         => $year >= 1000 && $year <= 2100 ? $year : null,
-                'type'         => $type,
-                'isExpansion'  => str_contains($type, 'expan') || str_contains($type, 'extens'),
-                'playedAt'     => $validDate ? $date : null,
-                'place'        => mb_substr($cell($record, 'Lieu'), 0, 100),
+                'id' => $cell($record, 'ID'),
+                'title' => $title,
+                'subtitle' => $cell($record, 'Sous-titre'),
+                'year' => $year >= 1000 && $year <= 2100 ? $year : null,
+                'type' => $type,
+                'isExpansion' => str_contains($type, 'expan') || str_contains($type, 'extens'),
+                'playedAt' => $validDate ? $date : null,
+                'place' => mb_substr($cell($record, 'Lieu'), 0, 100),
                 'playersCount' => max(1, $count),
-                'comment'      => $cell($record, 'Commentaire'),
-                'rating'       => self::rating($personal),
-                'excluded'     => mb_strtolower($cell($record, 'Exclue')) === 'oui',
-                'key'          => md5($seen[$base] === 1 ? $base : $base . '#' . $seen[$base]),
+                'comment' => $cell($record, 'Commentaire'),
+                'rating' => self::rating($personal),
+                'excluded' => 'oui' === mb_strtolower($cell($record, 'Exclue')),
+                'key' => md5(1 === $seen[$base] ? $base : $base.'#'.$seen[$base]),
             ];
         }
         fclose($stream);
@@ -94,8 +96,8 @@ final class PlaysParser
     {
         return match (true) {
             $personal >= 7 && $personal <= 10 => 5,
-            $personal > 0 && $personal <= 4   => 1,
-            default                           => null,
+            $personal > 0 && $personal <= 4 => 1,
+            default => null,
         };
     }
 }

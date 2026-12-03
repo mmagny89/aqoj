@@ -33,16 +33,16 @@ final readonly class InvitationCreateCommand
         ?string $until = null,
     ): int {
         $parsed = UserRole::tryFrom($role);
-        if ($parsed === null || $uses < 1 || trim($label) === '') {
+        if (null === $parsed || $uses < 1 || '' === trim($label)) {
             $io->error('Libellé obligatoire, rôle member ou vip, au moins un usage.');
 
             return Command::FAILURE;
         }
 
         $expiresAt = null;
-        if ($until !== null) {
+        if (null !== $until) {
             $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $until);
-            if ($day === false) {
+            if (false === $day) {
                 $io->error('Date limite : AAAA-MM-JJ.');
 
                 return Command::FAILURE;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Command;
 
 use App\Entity\Game;
@@ -33,8 +35,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 class RelinkExpansionsCommand extends Command
 {
     public function __construct(
-        private readonly GameRepository        $gameRepository,
-        private readonly BggApiService         $bggApi,
+        private readonly GameRepository $gameRepository,
+        private readonly BggApiService $bggApi,
         private readonly GameEnrichmentService $enrichment,
         private readonly EntityManagerInterface $em,
         private readonly JobRunRecorder $recorder,
@@ -45,46 +47,47 @@ class RelinkExpansionsCommand extends Command
     protected function configure(): void
     {
         $this
-            ->addOption('all',   null, InputOption::VALUE_NONE, 'Re-fetche toutes les extensions, même celles déjà liées')
+            ->addOption('all', null, InputOption::VALUE_NONE, 'Re-fetche toutes les extensions, même celles déjà liées')
             ->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Nombre max d\'extensions à traiter', 500)
         ;
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $io    = new SymfonyStyle($input, $output);
-        $all   = $input->getOption('all');
+        $io = new SymfonyStyle($input, $output);
+        $all = $input->getOption('all');
         $limit = (int) $input->getOption('limit');
 
         $io->title('Re-liaison des extensions vers leurs jeux de base');
 
         // Récupérer les extensions à traiter
         $conn = $this->em->getConnection();
-        $sql  = 'SELECT id FROM game WHERE is_expansion = TRUE'
-              . ($all ? '' : " AND implements_bgg_ids::text = '[]'")
-              . ' ORDER BY rating_bgg DESC NULLS LAST LIMIT ?';
+        $sql = 'SELECT id FROM game WHERE is_expansion = TRUE'
+              .($all ? '' : " AND implements_bgg_ids::text = '[]'")
+              .' ORDER BY rating_bgg DESC NULLS LAST LIMIT ?';
 
         $ids = $conn->fetchFirstColumn($sql, [$limit]);
 
         if (empty($ids)) {
             $io->success('Aucune extension à traiter.');
+
             return Command::SUCCESS;
         }
 
-        $io->note(sprintf('%d extension(s) à re-fetcher depuis BGG…', count($ids)));
+        $io->note(\sprintf('%d extension(s) à re-fetcher depuis BGG…', \count($ids)));
 
         // Charger les entités
         $games = $this->gameRepository->findBy(['id' => $ids]);
-        $bggIds = array_map(fn(Game $g) => $g->getBggId(), $games);
+        $bggIds = array_map(static fn (Game $g) => $g->getBggId(), $games);
         $gameByBggId = [];
         foreach ($games as $g) {
             $gameByBggId[$g->getBggId()] = $g;
         }
 
         $updated = 0;
-        $errors  = 0;
-        $chunks  = array_chunk($bggIds, 20);
-        $io->progressStart(count($chunks));
+        $errors = 0;
+        $chunks = array_chunk($bggIds, 20);
+        $io->progressStart(\count($chunks));
 
         foreach ($chunks as $chunk) {
             if ($this->recorder->stopRequested()) {
@@ -97,16 +100,16 @@ class RelinkExpansionsCommand extends Command
                 $dataList = $this->bggApi->fetchGamesDetails($chunk);
                 foreach ($dataList as $data) {
                     $game = $gameByBggId[$data['bggId']] ?? null;
-                    if ($game === null) {
+                    if (null === $game) {
                         continue;
                     }
                     $this->enrichment->hydrate($game, $data);
-                    $updated++;
+                    ++$updated;
                 }
                 $this->em->flush();
             } catch (\Throwable $e) {
-                $io->warning(sprintf('Erreur sur un lot : %s', $e->getMessage()));
-                $errors++;
+                $io->warning(\sprintf('Erreur sur un lot : %s', $e->getMessage()));
+                ++$errors;
             }
             $io->progressAdvance();
         }
@@ -118,8 +121,8 @@ class RelinkExpansionsCommand extends Command
             "SELECT COUNT(*) FROM game WHERE is_expansion = TRUE AND implements_bgg_ids::text = '[]'"
         );
 
-        $this->recorder->note(['selectionnees' => count($ids), 'mises_a_jour' => $updated, 'erreurs' => $errors, 'encore_sans_lien' => $stillUnlinked]);
-        $io->success(sprintf(
+        $this->recorder->note(['selectionnees' => \count($ids), 'mises_a_jour' => $updated, 'erreurs' => $errors, 'encore_sans_lien' => $stillUnlinked]);
+        $io->success(\sprintf(
             '%d extension(s) mises à jour, %d erreur(s). Extensions encore sans lien : %d.',
             $updated, $errors, $stillUnlinked
         ));

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
@@ -48,8 +50,8 @@ final class StylesDeJeuMyLudoTest extends ApiTestCase
         $this->jeu($conn, 'Zzmixte Note', ['auction'], []);
         $conn->executeStatement('INSERT INTO user_game (user_id, game_id, bgg_user_rating) VALUES ((SELECT id FROM app_user WHERE email = ?), (SELECT id FROM game WHERE name = ?), 7)', ['mixte-styles@example.test', 'Zzmixte Note']);
         foreach (['A', 'B', 'C', 'D', 'E', 'F'] as $lettre) {
-            $this->jeu($conn, 'Zzmixte ' . $lettre, ['worker_placement'], []);
-            $conn->executeStatement('INSERT INTO user_game (user_id, game_id) VALUES ((SELECT id FROM app_user WHERE email = ?), (SELECT id FROM game WHERE name = ?))', ['mixte-styles@example.test', 'Zzmixte ' . $lettre]);
+            $this->jeu($conn, 'Zzmixte '.$lettre, ['worker_placement'], []);
+            $conn->executeStatement('INSERT INTO user_game (user_id, game_id) VALUES ((SELECT id FROM app_user WHERE email = ?), (SELECT id FROM game WHERE name = ?))', ['mixte-styles@example.test', 'Zzmixte '.$lettre]);
         }
 
         $prefs = $this->call($client, 'POST', '/api/user/preferences/recompute', token: $token);
@@ -62,7 +64,7 @@ final class StylesDeJeuMyLudoTest extends ApiTestCase
         $conn->executeStatement(
             "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, mechanic_families, created_at)
              VALUES (?, ?, 2, 4, 45, 2.0, ?, '[\"Dice Rolling\"]', ?, NOW())",
-            ['zz' . md5($nom), $nom, json_encode($categories), json_encode($familles)],
+            ['zz'.md5($nom), $nom, json_encode($categories), json_encode($familles)],
         );
     }
 }

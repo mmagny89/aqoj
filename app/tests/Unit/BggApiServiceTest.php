@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Unit;
 
 use App\Service\BggApiException;
@@ -95,9 +97,9 @@ final class BggApiServiceTest extends TestCase
     public function testLEditeurDOrigineEstLePremierEditeurCiteSurLaFicheDuJeu(): void
     {
         $xml = '<items><item type="boardgame" id="1"><name type="primary" value="Catan"/><yearpublished value="1995"/>'
-            . '<link type="boardgamepublisher" id="1" value="KOSMOS"/><link type="boardgamepublisher" id="2" value="999 Games"/>'
-            . '<versions><item><yearpublished value="1995"/><canonicalname value="Catan"/>'
-            . '<link type="boardgamepublisher" id="3" value="Competo / Marektoy"/></item></versions></item></items>';
+            .'<link type="boardgamepublisher" id="1" value="KOSMOS"/><link type="boardgamepublisher" id="2" value="999 Games"/>'
+            .'<versions><item><yearpublished value="1995"/><canonicalname value="Catan"/>'
+            .'<link type="boardgamepublisher" id="3" value="Competo / Marektoy"/></item></versions></item></items>';
 
         // L'édition de 1995 citée en premier est une édition scandinave : la fiche du jeu fait foi.
         self::assertSame('KOSMOS', $this->service(new MockResponse($xml))->fetchGamesDetails(['1'])[0]['publisherOriginal']);
@@ -141,7 +143,7 @@ final class BggApiServiceTest extends TestCase
     public function testSansEditionFrancaiseLeTitreFrancaisEstNul(): void
     {
         $xml = '<items><item type="boardgame" id="1"><name type="primary" value="Azul"/>'
-            . '<name type="alternate" value="Azul (édition française)"/></item></items>';
+            .'<name type="alternate" value="Azul (édition française)"/></item></items>';
 
         $games = $this->service(new MockResponse($xml))->fetchGamesDetails(['1']);
 
@@ -192,9 +194,9 @@ final class BggApiServiceTest extends TestCase
     public function testLaCollectionIndiqueLesExtensionsEtLesNotes(): void
     {
         $xml = '<items>'
-            . '<item objectid="13" subtype="boardgame"><stats><rating value="8"/></stats></item>'
-            . '<item objectid="926" subtype="boardgameexpansion"><stats><rating value="N/A"/></stats></item>'
-            . '</items>';
+            .'<item objectid="13" subtype="boardgame"><stats><rating value="8"/></stats></item>'
+            .'<item objectid="926" subtype="boardgameexpansion"><stats><rating value="N/A"/></stats></item>'
+            .'</items>';
 
         $items = $this->service(new MockResponse($xml))->fetchCollection('joueur', true);
 
@@ -210,28 +212,28 @@ final class BggApiServiceTest extends TestCase
     private function sondage(string $resultats): array
     {
         $xml = '<items><item type="boardgame" id="7"><name type="primary" value="Sondé"/>'
-            . '<minplayers value="1"/><maxplayers value="5"/><playingtime value="30"/><minage value="8"/>'
-            . '<poll name="suggested_numplayers" title="User Suggested Number of Players" totalvotes="0">' . $resultats . '</poll>'
-            . '</item></items>';
+            .'<minplayers value="1"/><maxplayers value="5"/><playingtime value="30"/><minage value="8"/>'
+            .'<poll name="suggested_numplayers" title="User Suggested Number of Players" totalvotes="0">'.$resultats.'</poll>'
+            .'</item></items>';
 
         return $this->service(new MockResponse($xml))->fetchGamesDetails(['7'])[0];
     }
 
     private function vote(string $joueurs, int $best, int $recommended, int $not): string
     {
-        return '<results numplayers="' . $joueurs . '">'
-            . '<result value="Best" numvotes="' . $best . '"/><result value="Recommended" numvotes="' . $recommended . '"/>'
-            . '<result value="Not Recommended" numvotes="' . $not . '"/></results>';
+        return '<results numplayers="'.$joueurs.'">'
+            .'<result value="Best" numvotes="'.$best.'"/><result value="Recommended" numvotes="'.$recommended.'"/>'
+            .'<result value="Not Recommended" numvotes="'.$not.'"/></results>';
     }
 
     public function testLeSondageDonneLesNombresIdealsEtConseilles(): void
     {
         $game = $this->sondage(
             $this->vote('1', 0, 2, 20)
-            . $this->vote('2', 30, 20, 1)
-            . $this->vote('3', 5, 30, 2)
-            . $this->vote('4', 2, 3, 40)
-            . $this->vote('5+', 0, 0, 30),
+            .$this->vote('2', 30, 20, 1)
+            .$this->vote('3', 5, 30, 2)
+            .$this->vote('4', 2, 3, 40)
+            .$this->vote('5+', 0, 0, 30),
         );
 
         // Idéal : le nombre qui récolte le plus de « Best ». Conseillé : Best + Recommended l'emportent sur Not Recommended.

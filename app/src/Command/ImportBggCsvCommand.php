@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Command;
 
 use App\Catalogue\CatalogueImporter;
@@ -43,8 +45,8 @@ class ImportBggCsvCommand extends Command
         $io = new SymfonyStyle($input, $output);
         $io->title('Import BGG CSV');
 
-        $importDir = $this->projectDir . self::IMPORT_DIR;
-        $archiveDir = $this->projectDir . self::ARCHIVE_DIR;
+        $importDir = $this->projectDir.self::IMPORT_DIR;
+        $archiveDir = $this->projectDir.self::ARCHIVE_DIR;
         $includeExpansions = (bool) $input->getOption('include-expansions');
         $dryRun = (bool) $input->getOption('dry-run');
 
@@ -53,18 +55,20 @@ class ImportBggCsvCommand extends Command
         }
 
         $zipPath = $this->findLatestZip($importDir);
-        if ($zipPath === null) {
+        if (null === $zipPath) {
             $io->warning("Aucun fichier ZIP trouvé dans {$importDir}");
             $this->recorder->note(['skipped' => 'aucun ZIP déposé']);
+
             return Command::SUCCESS;
         }
 
-        $io->text("Fichier trouvé : " . basename($zipPath));
+        $io->text('Fichier trouvé : '.basename($zipPath));
         $this->recorder->note(['zip' => basename($zipPath)]);
 
         $csvPath = $this->extractCsv($zipPath);
-        if ($csvPath === null) {
-            $io->error("Impossible d'extraire " . self::CSV_FILENAME . " du ZIP.");
+        if (null === $csvPath) {
+            $io->error("Impossible d'extraire ".self::CSV_FILENAME.' du ZIP.');
+
             return Command::FAILURE;
         }
 
@@ -85,7 +89,7 @@ class ImportBggCsvCommand extends Command
                 $io->warning('Arrêt demandé par un administrateur : le ZIP n\'est pas archivé.');
             } else {
                 $this->archiveZip($zipPath, $archiveDir);
-                $io->text('ZIP archivé dans ' . self::ARCHIVE_DIR);
+                $io->text('ZIP archivé dans '.self::ARCHIVE_DIR);
             }
         } catch (InvalidSourceException $exception) {
             $io->error($exception->getMessage());
@@ -93,9 +97,9 @@ class ImportBggCsvCommand extends Command
             return Command::FAILURE;
         } finally {
             @unlink($csvPath);
-            $tmpDir = dirname($csvPath);
+            $tmpDir = \dirname($csvPath);
             if (str_contains($tmpDir, 'bgg_extract_')) {
-                array_map('unlink', glob($tmpDir . '/*') ?: []);
+                array_map('unlink', glob($tmpDir.'/*') ?: []);
                 @rmdir($tmpDir);
             }
         }
@@ -109,33 +113,33 @@ class ImportBggCsvCommand extends Command
             return null;
         }
 
-        $zips = glob($dir . '/*.zip') ?: [];
+        $zips = glob($dir.'/*.zip') ?: [];
         if (empty($zips)) {
             return null;
         }
 
-        usort($zips, static fn(string $a, string $b) => filemtime($b) <=> filemtime($a));
+        usort($zips, static fn (string $a, string $b) => filemtime($b) <=> filemtime($a));
 
         return $zips[0];
     }
 
     private function extractCsv(string $zipPath): ?string
     {
-        $tmpDir = sys_get_temp_dir() . '/' . uniqid('bgg_extract_', true);
+        $tmpDir = sys_get_temp_dir().'/'.uniqid('bgg_extract_', true);
         mkdir($tmpDir, 0700, true);
 
         $zipPath = escapeshellarg($zipPath);
         $tmpDirArg = escapeshellarg($tmpDir);
-        exec("unzip -q {$zipPath} " . escapeshellarg(self::CSV_FILENAME) . " -d {$tmpDirArg} 2>&1", $output, $exitCode);
+        exec("unzip -q {$zipPath} ".escapeshellarg(self::CSV_FILENAME)." -d {$tmpDirArg} 2>&1", $output, $exitCode);
 
-        $csvPath = $tmpDir . '/' . self::CSV_FILENAME;
-        if ($exitCode === 0 && file_exists($csvPath)) {
+        $csvPath = $tmpDir.'/'.self::CSV_FILENAME;
+        if (0 === $exitCode && file_exists($csvPath)) {
             return $csvPath;
         }
 
         // Le CSV peut être dans un sous-dossier du ZIP
         exec("unzip -q {$zipPath} -d {$tmpDirArg} 2>&1", $output, $exitCode);
-        $found = glob($tmpDir . '/**/' . self::CSV_FILENAME) ?: glob($tmpDir . '/' . self::CSV_FILENAME);
+        $found = glob($tmpDir.'/**/'.self::CSV_FILENAME) ?: glob($tmpDir.'/'.self::CSV_FILENAME);
         if (!empty($found)) {
             return $found[0];
         }
@@ -149,7 +153,7 @@ class ImportBggCsvCommand extends Command
             mkdir($archiveDir, 0750, true);
         }
 
-        $dest = $archiveDir . '/' . date('Y-m-d_His_') . basename($zipPath);
+        $dest = $archiveDir.'/'.date('Y-m-d_His_').basename($zipPath);
         rename($zipPath, $dest);
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Entity;
 
 use App\Repository\UserPreferenceRepository;
@@ -56,41 +58,108 @@ class UserPreference implements \JsonSerializable
 
     public function __construct(User $user)
     {
-        $this->user      = $user;
+        $this->user = $user;
         $this->updatedAt = new \DateTimeImmutable();
     }
 
     public function jsonSerialize(): array
     {
         return [
-            'topEngines'     => $this->topEngines,
-            'topSupport'     => $this->topSupport,
+            'topEngines' => $this->topEngines,
+            'topSupport' => $this->topSupport,
             'rankedFamilies' => $this->rankedFamilies,
-            'topCategories'  => $this->topCategories,
+            'topCategories' => $this->topCategories,
             'declaredFamilies' => $this->declaredFamilies,
-            'table'          => $this->getTable(),
-            'updatedAt'      => $this->updatedAt->format('c'),
+            'table' => $this->getTable(),
+            'updatedAt' => $this->updatedAt->format('c'),
         ];
     }
 
-    public function getUser(): User { return $this->user; }
-    public function getTopEngines(): array { return $this->topEngines; }
-    public function setTopEngines(array $v): static { $this->topEngines = $v; return $this; }
-    public function getTopSupport(): array { return $this->topSupport; }
-    public function setTopSupport(array $v): static { $this->topSupport = $v; return $this; }
-    public function getRankedFamilies(): array { return $this->rankedFamilies; }
-    public function setRankedFamilies(array $v): static { $this->rankedFamilies = $v; return $this; }
-    public function getTopCategories(): array { return $this->topCategories; }
-    public function setTopCategories(array $v): static { $this->topCategories = $v; return $this; }
+    public function getUser(): User
+    {
+        return $this->user;
+    }
+
+    public function getTopEngines(): array
+    {
+        return $this->topEngines;
+    }
+
+    public function setTopEngines(array $v): static
+    {
+        $this->topEngines = $v;
+
+        return $this;
+    }
+
+    public function getTopSupport(): array
+    {
+        return $this->topSupport;
+    }
+
+    public function setTopSupport(array $v): static
+    {
+        $this->topSupport = $v;
+
+        return $this;
+    }
+
+    public function getRankedFamilies(): array
+    {
+        return $this->rankedFamilies;
+    }
+
+    public function setRankedFamilies(array $v): static
+    {
+        $this->rankedFamilies = $v;
+
+        return $this;
+    }
+
+    public function getTopCategories(): array
+    {
+        return $this->topCategories;
+    }
+
+    public function setTopCategories(array $v): static
+    {
+        $this->topCategories = $v;
+
+        return $this;
+    }
+
     /** @return array{players: int, maxTime: int}|null */
     public function getTable(): ?array
     {
-        return $this->tablePlayers !== null && $this->tableMaxTime !== null
+        return null !== $this->tablePlayers && null !== $this->tableMaxTime
             ? ['players' => $this->tablePlayers, 'maxTime' => $this->tableMaxTime]
             : null;
     }
-    public function setTable(int $players, int $maxTime): static { $this->tablePlayers = $players; $this->tableMaxTime = $maxTime; return $this; }
-    public function getDeclaredFamilies(): array { return $this->declaredFamilies; }
-    public function setDeclaredFamilies(array $v): static { $this->declaredFamilies = array_values($v); return $this; }
-    public function setUpdatedAt(\DateTimeImmutable $dt): static { $this->updatedAt = $dt; return $this; }
+
+    public function setTable(int $players, int $maxTime): static
+    {
+        $this->tablePlayers = $players;
+        $this->tableMaxTime = $maxTime;
+
+        return $this;
+    }
+
+    public function getDeclaredFamilies(): array
+    {
+        return $this->declaredFamilies;
+    }
+
+    public function setDeclaredFamilies(array $v): static
+    {
+        $this->declaredFamilies = array_values($v);
+
+        return $this;
+    }
+
+    public function setUpdatedAt(\DateTimeImmutable $dt): static
+    {
+        $this->updatedAt = $dt;
+
+        return $this;
+    }
 }

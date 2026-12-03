@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Entity\Game;
@@ -39,18 +41,18 @@ class BggController extends AbstractController
 
         $data = json_decode($request->getContent(), true);
         $target = $data['target'] ?? 'me';
-        if (!in_array($target, ['me', 'association'], true)) {
+        if (!\in_array($target, ['me', 'association'], true)) {
             return $this->json(['error' => 'Destination inconnue.'], 400);
         }
         // La ludothèque de l'association ne se renseigne que par un administrateur, avec le pseudo BGG
         // de l'association : jamais celui de l'administrateur, qui reste attaché à son propre profil.
-        $forAssociation = $target === 'association';
+        $forAssociation = 'association' === $target;
         if ($forAssociation && !$this->isGranted('ROLE_ADMIN')) {
             return $this->json(['error' => 'Réservé aux administrateurs.'], 403);
         }
         $username = trim($data['username'] ?? ($forAssociation ? '' : $user->getBggUsername()) ?? '');
 
-        if ($username === '') {
+        if ('' === $username) {
             return $this->json(['error' => 'Le username BGG est requis'], 400);
         }
 
@@ -64,13 +66,14 @@ class BggController extends AbstractController
             $collectionItems = $bggService->fetchCollection($username, true);
         } catch (\RuntimeException $e) {
             // Seul le refus d'accès (collection privée) est expliqué ; le reste ne détaille pas BGG au client.
-            $message = $e->getCode() === 401 ? $e->getMessage() : 'BoardGameGeek est momentanément indisponible. Réessayez plus tard.';
+            $message = 401 === $e->getCode() ? $e->getMessage() : 'BoardGameGeek est momentanément indisponible. Réessayez plus tard.';
 
             return $this->json(['error' => $message], 502);
         }
 
         if (empty($collectionItems)) {
             $em->flush();
+
             return $this->json([
                 'imported' => 0,
                 'total' => 0,
@@ -106,7 +109,7 @@ class BggController extends AbstractController
                 $game = $enrichment->hydrate(new Game(), $gameData)->markDiscovered();
                 $em->persist($game);
                 $existingByBggId[$gameData['bggId']] = $game;
-                $imported++;
+                ++$imported;
             }
 
             $em->flush();
@@ -123,7 +126,7 @@ class BggController extends AbstractController
                 } else {
                     $user->addGame($game);
                 }
-                $linked++;
+                ++$linked;
             }
         }
 
@@ -139,16 +142,16 @@ class BggController extends AbstractController
         // Enrichir les jeux de la collection qui ont encore mechanics = [] : les 100 premiers seulement
         // (5 appels), pour que les préférences calculées ci-dessous reposent sur des données ;
         // le reste passe en tête de file du cron (app:bgg:enrich-pending), qui sert d'abord les jeux possédés.
-        $toEnrich = array_slice(array_values(array_filter(
-            array_map(fn($id) => $existingByBggId[$id] ?? null, $bggIds),
-            fn($g) => $g !== null && $g->getMechanics() === []
+        $toEnrich = \array_slice(array_values(array_filter(
+            array_map(static fn ($id) => $existingByBggId[$id] ?? null, $bggIds),
+            static fn ($g) => null !== $g && [] === $g->getMechanics()
         )), 0, self::MAX_SYNC_ENRICH);
 
         $enriched = 0;
         foreach (array_chunk($toEnrich, 20) as $chunk) {
             try {
-                $chunkBggIds = array_map(fn($g) => $g->getBggId(), $chunk);
-                $gamesData   = $bggService->fetchGamesDetails($chunkBggIds);
+                $chunkBggIds = array_map(static fn ($g) => $g->getBggId(), $chunk);
+                $gamesData = $bggService->fetchGamesDetails($chunkBggIds);
                 $dataByBggId = [];
                 foreach ($gamesData as $d) {
                     $dataByBggId[$d['bggId']] = $d;
@@ -156,7 +159,7 @@ class BggController extends AbstractController
                 foreach ($chunk as $game) {
                     if (isset($dataByBggId[$game->getBggId()])) {
                         $enrichment->hydrate($game, $dataByBggId[$game->getBggId()]);
-                        $enriched++;
+                        ++$enriched;
                     }
                 }
                 $em->flush();
@@ -169,19 +172,20 @@ class BggController extends AbstractController
         if (!$forAssociation) {
             try {
                 $prefService->recompute($user);
-            } catch (\Throwable) { /* non bloquant */ }
+            } catch (\Throwable) { /* non bloquant */
+            }
         }
 
-        $skipped = count($bggIds) - $imported;
+        $skipped = \count($bggIds) - $imported;
 
         return $this->json([
-            'imported'  => $imported,
-            'enriched'  => $enriched,
-            'total'     => count($bggIds),
-            'skipped'   => $skipped,
+            'imported' => $imported,
+            'enriched' => $enriched,
+            'total' => \count($bggIds),
+            'skipped' => $skipped,
             'bggUsername' => $username,
-            'target'    => $target,
-            'message'   => "{$imported} nouveaux jeux ajoutés, {$enriched} jeux enrichis depuis BGG, {$linked} jeux liés à " . ($forAssociation ? 'la ludothèque de l\'association.' : 'votre collection.'),
+            'target' => $target,
+            'message' => "{$imported} nouveaux jeux ajoutés, {$enriched} jeux enrichis depuis BGG, {$linked} jeux liés à ".($forAssociation ? 'la ludothèque de l\'association.' : 'votre collection.'),
         ]);
     }
 
@@ -202,7 +206,7 @@ class BggController extends AbstractController
         }
 
         $data = json_decode($request->getContent(), true);
-        $clearLibrary = is_array($data) && ($data['clearLibrary'] ?? false) === true;
+        $clearLibrary = \is_array($data) && ($data['clearLibrary'] ?? false) === true;
 
         $user->setBggUsername(null);
         $em->flush();

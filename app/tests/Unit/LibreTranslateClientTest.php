@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Unit;
 
 use App\Translation\LibreTranslateClient;
@@ -18,7 +20,7 @@ final class LibreTranslateClientTest extends TestCase
     public function testEnvoieLesParagraphesEnAnglaisVersLeFrancaisEtRendLaTraductionDansLOrdre(): void
     {
         $sent = null;
-        $http = new MockHttpClient(function (string $method, string $url, array $options) use (&$sent): MockResponse {
+        $http = new MockHttpClient(static function (string $method, string $url, array $options) use (&$sent): MockResponse {
             $sent = ['method' => $method, 'url' => $url, 'body' => json_decode($options['body'], true)];
 
             return new MockResponse(json_encode(['translatedText' => ['Bonjour', 'Monde']]));

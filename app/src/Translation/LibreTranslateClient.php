@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Translation;
 
 use Psr\Log\LoggerInterface;
@@ -18,7 +20,8 @@ class LibreTranslateClient
         #[Autowire(env: 'LIBRETRANSLATE_URL')]
         private readonly string $baseUrl,
         private readonly LoggerInterface $logger,
-    ) {}
+    ) {
+    }
 
     /**
      * Traduit de l'anglais vers le français, un paragraphe par élément.
@@ -29,16 +32,16 @@ class LibreTranslateClient
      */
     public function translate(array $paragraphs, float $timeout = 30.0): ?array
     {
-        if ($paragraphs === []) {
+        if ([] === $paragraphs) {
             return [];
         }
-        if ($this->baseUrl === '') {
+        if ('' === $this->baseUrl) {
             return null;
         }
 
         try {
-            $response = $this->httpClient->request('POST', rtrim($this->baseUrl, '/') . '/translate', [
-                'json'    => ['q' => $paragraphs, 'source' => 'en', 'target' => 'fr', 'format' => 'text'],
+            $response = $this->httpClient->request('POST', rtrim($this->baseUrl, '/').'/translate', [
+                'json' => ['q' => $paragraphs, 'source' => 'en', 'target' => 'fr', 'format' => 'text'],
                 'timeout' => $timeout,
             ]);
             $translated = $response->toArray()['translatedText'] ?? null;
@@ -48,13 +51,13 @@ class LibreTranslateClient
             return null;
         }
 
-        if (!is_array($translated) || !array_is_list($translated) || count($translated) !== count($paragraphs)) {
+        if (!\is_array($translated) || !array_is_list($translated) || \count($translated) !== \count($paragraphs)) {
             $this->logger->warning('Réponse de traduction inattendue.');
 
             return null;
         }
         foreach ($translated as $text) {
-            if (!is_string($text)) {
+            if (!\is_string($text)) {
                 return null;
             }
         }

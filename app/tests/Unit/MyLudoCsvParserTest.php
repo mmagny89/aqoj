@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Unit;
 
 use App\MyLudo\CsvParser;
@@ -12,10 +14,10 @@ final class MyLudoCsvParserTest extends TestCase
     public function testLitUnExportMyLudoAvecSesParticularites(): void
     {
         $csv = self::HEADER
-            . '95888;"Les Défis De L\'as D\'or";;2026;basegame;;0;;;"2 — 6";15;8+;français;;;"Jeu de Cartes";"Jeu De Société";"Coopération";"Fabryka Kart";"M. Damien";"M. Damien";2026-04-18;;;;;0;;non;non;non;non;non;;;;;6;7,2;0' . "\n"
-            . '32889;Sakura;"Les Jardins de l\'Empereur";2019;basegame;;23,5;;;"2 — 6";"20 — 40";10+;français;;;"Jeu de plateau";Abstrait;Programmation;Origames;"Reiner Knizia";"Kevin Hong";2026-04-14;;;;;0;;non;non;non;non;non;;;;;6,7;7;7,5' . "\n"
-            . '1;"Azul : Vitraux";;2018;expansion;;;;;"2 — 4";30;8+;français;;;;;;;;;;;;;;;;;;;;;;;;;;;' . "\n"
-            . ';;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;' . "\n";
+            .'95888;"Les Défis De L\'as D\'or";;2026;basegame;;0;;;"2 — 6";15;8+;français;;;"Jeu de Cartes";"Jeu De Société";"Coopération";"Fabryka Kart";"M. Damien";"M. Damien";2026-04-18;;;;;0;;non;non;non;non;non;;;;;6;7,2;0'."\n"
+            .'32889;Sakura;"Les Jardins de l\'Empereur";2019;basegame;;23,5;;;"2 — 6";"20 — 40";10+;français;;;"Jeu de plateau";Abstrait;Programmation;Origames;"Reiner Knizia";"Kevin Hong";2026-04-14;;;;;0;;non;non;non;non;non;;;;;6,7;7;7,5'."\n"
+            .'1;"Azul : Vitraux";;2018;expansion;;;;;"2 — 4";30;8+;français;;;;;;;;;;;;;;;;;;;;;;;;;;;'."\n"
+            .';;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;'."\n";
 
         $rows = (new CsvParser())->parse($csv);
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
@@ -15,9 +17,9 @@ final class GameFeedbackTest extends ApiTestCase
         $this->creerJeu('Zzfb Nouveau B', $annee, 7.4, 1900);
         $c = $this->creerJeu('Zzfb Classique', $annee - 8, 8.2, 20000);
 
-        $noms = fn() => array_column(array_column($this->call($client, 'GET', '/api/games/home-reco', token: $token)['recent'], 'game'), 'name');
+        $noms = fn () => array_column(array_column($this->call($client, 'GET', '/api/games/home-reco', token: $token)['recent'], 'game'), 'name');
         self::assertEqualsCanonicalizing(['Zzfb Nouveau A', 'Zzfb Nouveau B'], $noms());
-        $decouverte = fn() => array_column(array_column($this->call($client, 'GET', '/api/games/recommendation?scope=discover', token: $token)['items'], 'game'), 'name');
+        $decouverte = fn () => array_column(array_column($this->call($client, 'GET', '/api/games/recommendation?scope=discover', token: $token)['items'], 'game'), 'name');
         self::assertContains('Zzfb Classique', $decouverte());
 
         $this->call($client, 'PUT', "/api/games/$a/feedback", ['verdict' => 'not_interested'], $token);
@@ -48,7 +50,7 @@ final class GameFeedbackTest extends ApiTestCase
         self::assertResponseStatusCodeSame(401);
 
         $this->call($client, 'PUT', "/api/games/$id/feedback", ['verdict' => 'not_interested'], $moi);
-        $noms = fn(string $t) => array_column(array_column($this->call($client, 'GET', '/api/games/home-reco', token: $t)['recent'], 'game'), 'name');
+        $noms = fn (string $t) => array_column(array_column($this->call($client, 'GET', '/api/games/home-reco', token: $t)['recent'], 'game'), 'name');
         self::assertSame([], $noms($moi));
         self::assertSame(['Zzfb Partage'], $noms($autre));
     }
@@ -106,8 +108,8 @@ final class GameFeedbackTest extends ApiTestCase
         $envie = $this->creerJeu('Zzfb Envie', $annee, 7.5, 2000, ['cooperation']);
         $joue = $this->creerJeu('Zzfb Joue Aime', $annee, 7.4, 1900, ['deck_building']);
 
-        $reco = fn() => $this->call($client, 'GET', '/api/games/home-reco', token: $token);
-        $parNom = function (array $items): array {
+        $reco = fn () => $this->call($client, 'GET', '/api/games/home-reco', token: $token);
+        $parNom = static function (array $items): array {
             $r = [];
             foreach ($items as $i) {
                 $r[$i['game']['name']] = $i;
@@ -195,9 +197,9 @@ final class GameFeedbackTest extends ApiTestCase
         $moyen = $this->creerJeu('Zzfb Auto Moyen', 2020, 7.0, 500);
         $sansPartie = $this->creerJeu('Zzfb Auto Sans Partie', 2020, 7.0, 500);
         $partieAimee = $this->creerJeu('Zzfb Auto Partie Aimee', 2020, 7.0, 500);
-        $note = fn(int $id, ?float $n) => $conn->executeStatement('INSERT INTO user_game (user_id, game_id, bgg_user_rating) VALUES (?, ?, ?)', [$uid, $id, $n]);
-        $partie = fn(int $id, ?int $rating) => $this->call($client, 'POST', '/api/sessions', ['gameId' => $id, 'playersCount' => 3, 'playedAt' => date('Y-m-d'), 'rating' => $rating], $token);
-        $retour = fn(int $id) => $conn->fetchAssociative('SELECT verdict, source FROM game_feedback WHERE user_id = ? AND game_id = ?', [$uid, $id]) ?: null;
+        $note = static fn (int $id, ?float $n) => $conn->executeStatement('INSERT INTO user_game (user_id, game_id, bgg_user_rating) VALUES (?, ?, ?)', [$uid, $id, $n]);
+        $partie = fn (int $id, ?int $rating) => $this->call($client, 'POST', '/api/sessions', ['gameId' => $id, 'playersCount' => 3, 'playedAt' => date('Y-m-d'), 'rating' => $rating], $token);
+        $retour = static fn (int $id) => $conn->fetchAssociative('SELECT verdict, source FROM game_feedback WHERE user_id = ? AND game_id = ?', [$uid, $id]) ?: null;
 
         $note($aime, 8.0);
         $note($bof, 4.0);
@@ -249,7 +251,7 @@ final class GameFeedbackTest extends ApiTestCase
         $conn->executeStatement('INSERT INTO user_game (user_id, game_id, bgg_user_rating) VALUES (?, ?, 9)', [$uid, $autre]);
         $partie = $this->call($client, 'POST', '/api/sessions', ['gameId' => $autre, 'playersCount' => 2, 'playedAt' => date('Y-m-d')], $token);
         self::assertSame('auto', $conn->fetchOne('SELECT source FROM game_feedback WHERE user_id = ? AND game_id = ?', [$uid, $autre]));
-        $this->call($client, 'DELETE', '/api/sessions/' . $partie['id'], token: $token);
+        $this->call($client, 'DELETE', '/api/sessions/'.$partie['id'], token: $token);
         self::assertFalse($conn->fetchOne('SELECT source FROM game_feedback WHERE user_id = ? AND game_id = ?', [$uid, $autre]));
     }
 
@@ -261,7 +263,7 @@ final class GameFeedbackTest extends ApiTestCase
             "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics,
                                year_published, rating_bgg, users_rated, is_expansion, mechanic_families, created_at)
              VALUES (?, ?, 2, 4, 45, 2.3, '[]', '[\"Dice Rolling\"]', ?, ?, ?, false, ?, NOW())",
-            ['zz' . md5($nom), $nom, $annee, $note, $votes, json_encode($familles)],
+            ['zz'.md5($nom), $nom, $annee, $note, $votes, json_encode($familles)],
         );
 
         return (int) $conn->lastInsertId();

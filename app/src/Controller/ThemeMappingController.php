@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Entity\ThemeMapping;
@@ -63,14 +65,24 @@ class ThemeMappingController extends AbstractController
         EntityManagerInterface $em,
     ): JsonResponse {
         $mapping = $repo->find($id);
-        if (!$mapping) return $this->json(['error' => 'Mapping introuvable.'], 404);
+        if (!$mapping) {
+            return $this->json(['error' => 'Mapping introuvable.'], 404);
+        }
 
         $data = json_decode($request->getContent(), true) ?? [];
 
-        if (!empty($data['bggCategory'])) $mapping->setBggCategory(trim($data['bggCategory']));
-        if (!empty($data['themeGroup']))  $mapping->setThemeGroup(trim($data['themeGroup']));
-        if (!empty($data['themeLabel']))  $mapping->setThemeLabel(trim($data['themeLabel']));
-        if (isset($data['themeEmoji']))   $mapping->setThemeEmoji(trim($data['themeEmoji']) ?: '🏷️');
+        if (!empty($data['bggCategory'])) {
+            $mapping->setBggCategory(trim($data['bggCategory']));
+        }
+        if (!empty($data['themeGroup'])) {
+            $mapping->setThemeGroup(trim($data['themeGroup']));
+        }
+        if (!empty($data['themeLabel'])) {
+            $mapping->setThemeLabel(trim($data['themeLabel']));
+        }
+        if (isset($data['themeEmoji'])) {
+            $mapping->setThemeEmoji(trim($data['themeEmoji']) ?: '🏷️');
+        }
 
         $em->flush();
 
@@ -85,7 +97,9 @@ class ThemeMappingController extends AbstractController
         EntityManagerInterface $em,
     ): JsonResponse {
         $mapping = $repo->find($id);
-        if (!$mapping) return $this->json(['error' => 'Mapping introuvable.'], 404);
+        if (!$mapping) {
+            return $this->json(['error' => 'Mapping introuvable.'], 404);
+        }
 
         $em->remove($mapping);
         $em->flush();

@@ -58,7 +58,7 @@ final class AdminCatalogueTest extends ApiTestCase
         $connection = static::getContainer()->get(Connection::class);
         foreach ([['990201', 'bgg_csv', null], ['990202', 'bgg_csv', 'NOW()'], ['990203', 'bgg_api', null]] as [$bggId, $source, $attempt]) {
             $connection->executeStatement(
-                "INSERT INTO game (bgg_id, name, source, created_at, last_fetch_attempt_at, categories, mechanics) VALUES (?, ?, ?, NOW(), ".($attempt ?? 'NULL').", '[]', '[]')",
+                'INSERT INTO game (bgg_id, name, source, created_at, last_fetch_attempt_at, categories, mechanics) VALUES (?, ?, ?, NOW(), '.($attempt ?? 'NULL').", '[]', '[]')",
                 [$bggId, 'Zzadmin '.$bggId, $source],
             );
         }

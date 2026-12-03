@@ -54,23 +54,64 @@ class InvitationCode
         $this->createdAt = new \DateTimeImmutable();
     }
 
-    public function getId(): ?int { return $this->id; }
-    public function getCode(): string { return $this->code; }
-    public function getLabel(): string { return $this->label; }
-    public function getRole(): UserRole { return $this->role; }
-    public function getMaxUses(): int { return $this->maxUses; }
-    public function getUsedCount(): int { return $this->usedCount; }
-    public function getExpiresAt(): ?\DateTimeImmutable { return $this->expiresAt; }
-    public function getRevokedAt(): ?\DateTimeImmutable { return $this->revokedAt; }
-    public function getCreatedAt(): \DateTimeImmutable { return $this->createdAt; }
-    public function revoke(): static { $this->revokedAt ??= new \DateTimeImmutable(); return $this; }
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getCode(): string
+    {
+        return $this->code;
+    }
+
+    public function getLabel(): string
+    {
+        return $this->label;
+    }
+
+    public function getRole(): UserRole
+    {
+        return $this->role;
+    }
+
+    public function getMaxUses(): int
+    {
+        return $this->maxUses;
+    }
+
+    public function getUsedCount(): int
+    {
+        return $this->usedCount;
+    }
+
+    public function getExpiresAt(): ?\DateTimeImmutable
+    {
+        return $this->expiresAt;
+    }
+
+    public function getRevokedAt(): ?\DateTimeImmutable
+    {
+        return $this->revokedAt;
+    }
+
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function revoke(): static
+    {
+        $this->revokedAt ??= new \DateTimeImmutable();
+
+        return $this;
+    }
 
     /** active | exhausted | expired | revoked : ce que l'administrateur lit dans la liste. */
     public function status(\DateTimeImmutable $now = new \DateTimeImmutable()): string
     {
         return match (true) {
-            $this->revokedAt !== null => 'revoked',
-            $this->expiresAt !== null && $this->expiresAt <= $now => 'expired',
+            null !== $this->revokedAt => 'revoked',
+            null !== $this->expiresAt && $this->expiresAt <= $now => 'expired',
             $this->usedCount >= $this->maxUses => 'exhausted',
             default => 'active',
         };

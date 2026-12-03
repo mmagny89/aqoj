@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service;
 
 use SimpleXMLElement;
@@ -33,7 +35,8 @@ class BggApiService
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly string $bggToken,
-    ) {}
+    ) {
+    }
 
     private function headers(): array
     {
@@ -42,8 +45,8 @@ class BggApiService
             'Accept' => 'application/xml',
         ];
 
-        if ($this->bggToken !== '') {
-            $headers['Authorization'] = 'Bearer ' . $this->bggToken;
+        if ('' !== $this->bggToken) {
+            $headers['Authorization'] = 'Bearer '.$this->bggToken;
         }
 
         return $headers;
@@ -51,7 +54,7 @@ class BggApiService
 
     private function isCli(): bool
     {
-        return PHP_SAPI === 'cli';
+        return \PHP_SAPI === 'cli';
     }
 
     /**
@@ -64,27 +67,27 @@ class BggApiService
      */
     private function request(string $path, array $query, int $timeout, int $maxAttempts, int $retryBase): string
     {
-        for ($attempt = 1; ; $attempt++) {
+        for ($attempt = 1;; ++$attempt) {
             $this->throttle();
 
             try {
-                $response = $this->httpClient->request('GET', self::BASE_URL . $path, [
+                $response = $this->httpClient->request('GET', self::BASE_URL.$path, [
                     'headers' => $this->headers(),
-                    'query'   => $query,
+                    'query' => $query,
                     'timeout' => $timeout,
                 ]);
                 $status = $response->getStatusCode();
-                if ($status === 200) {
+                if (200 === $status) {
                     return $response->getContent();
                 }
             } catch (TransportExceptionInterface $e) {
                 $status = 0;
                 if ($attempt >= $maxAttempts) {
-                    throw new BggApiException('BGG injoignable : ' . $e->getMessage(), 0, $e);
+                    throw new BggApiException('BGG injoignable : '.$e->getMessage(), 0, $e);
                 }
             }
 
-            $retryable = $status === 0 || $status === 202 || $status === 429 || $status >= 500;
+            $retryable = 0 === $status || 202 === $status || 429 === $status || $status >= 500;
             if (!$retryable) {
                 throw new BggApiException("BGG a refusé la demande (HTTP {$status}).", $status);
             }
@@ -112,12 +115,12 @@ class BggApiService
         $previous = libxml_use_internal_errors(true);
         try {
             // LIBXML_NONET : aucune ressource externe chargée depuis une réponse distante.
-            $xml = simplexml_load_string($body, options: LIBXML_NONET);
+            $xml = simplexml_load_string($body, options: \LIBXML_NONET);
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($previous);
         }
-        if ($xml === false) {
+        if (false === $xml) {
             throw new BggApiException('Réponse XML invalide de BGG.');
         }
 
@@ -128,7 +131,8 @@ class BggApiService
      * Récupère la collection BGG d'un utilisateur avec les notes personnelles.
      * Un seul appel suffit : chaque item porte son sous-type (isExpansion).
      *
-     * @param bool $includeExpansions  true = inclure les extensions possédées
+     * @param bool $includeExpansions true = inclure les extensions possédées
+     *
      * @return array<array{bggId: string, userRating: float|null, isExpansion: bool}>
      */
     public function fetchCollection(string $username, bool $includeExpansions = false): array
@@ -142,8 +146,8 @@ class BggApiService
         try {
             $body = $this->request('/collection', $query, 30, 5, 3);
         } catch (BggApiException $e) {
-            if ($e->getCode() === 401) {
-                throw new BggApiException("Collection BGG privée ou utilisateur introuvable. Vérifiez que votre collection est publique sur boardgamegeek.com.", 401, $e);
+            if (401 === $e->getCode()) {
+                throw new BggApiException('Collection BGG privée ou utilisateur introuvable. Vérifiez que votre collection est publique sur boardgamegeek.com.', 401, $e);
             }
             throw $e;
         }
@@ -153,9 +157,9 @@ class BggApiService
             $ratingRaw = (string) ($item->stats->rating['value'] ?? 'N/A');
 
             $items[] = [
-                'bggId'       => (string) $item['objectid'],
-                'userRating'  => is_numeric($ratingRaw) ? (float) $ratingRaw : null,
-                'isExpansion' => (string) ($item['subtype'] ?? 'boardgame') === 'boardgameexpansion',
+                'bggId' => (string) $item['objectid'],
+                'userRating' => is_numeric($ratingRaw) ? (float) $ratingRaw : null,
+                'isExpansion' => 'boardgameexpansion' === (string) ($item['subtype'] ?? 'boardgame'),
             ];
         }
 
@@ -203,6 +207,7 @@ class BggApiService
      * Les 8 premiers IDs BGG correspondant à un terme.
      *
      * @return string[]
+     *
      * @throws BggApiException
      */
     public function searchByQuery(string $query): array
@@ -212,7 +217,7 @@ class BggApiService
             $ids[] = (string) $item['id'];
         }
 
-        return array_slice($ids, 0, 8);
+        return \array_slice($ids, 0, 8);
     }
 
     /** @throws BggApiException */
@@ -229,7 +234,9 @@ class BggApiService
      * le dater (GameRepository::markFetchAttempted) pour ne pas le redemander.
      *
      * @param string[] $bggIds
+     *
      * @return array<int, array<string, mixed>>
+     *
      * @throws BggApiException
      */
     public function fetchGamesDetails(array $bggIds): array
@@ -237,8 +244,8 @@ class BggApiService
         if (empty($bggIds)) {
             return [];
         }
-        if (count($bggIds) > self::MAX_IDS) {
-            throw new \InvalidArgumentException(sprintf('Un appel thing porte de 1 à %d identifiants.', self::MAX_IDS));
+        if (\count($bggIds) > self::MAX_IDS) {
+            throw new \InvalidArgumentException(\sprintf('Un appel thing porte de 1 à %d identifiants.', self::MAX_IDS));
         }
 
         $body = $this->request(
@@ -284,9 +291,9 @@ class BggApiService
             $publishers = [];
             foreach ($version->link as $link) {
                 $type = (string) $link['type'];
-                if ($type === 'language') {
+                if ('language' === $type) {
                     $languages[] = (string) $link['value'];
-                } elseif ($type === 'boardgamepublisher') {
+                } elseif ('boardgamepublisher' === $type) {
                     $publishers[] = $this->cleanVersionText((string) $link['value']);
                 }
             }
@@ -295,36 +302,36 @@ class BggApiService
             }
 
             $title = $this->cleanVersionText((string) ($version->canonicalname['value'] ?? ''));
-            if ($title === '') {
+            if ('' === $title) {
                 continue;
             }
             $image = trim((string) $version->image);
             $year = (int) ($version->yearpublished['value'] ?? 0);
 
             $groups[mb_strtolower($title)][] = [
-                'title'     => $title,
-                'year'      => $year > 0 ? $year : null,
-                'publisher' => implode(', ', array_slice(array_filter($publishers), 0, 3)) ?: null,
-                'imageUrl'  => $image === '' ? null : $this->sanitizeUtf8(str_starts_with($image, 'http') ? $image : 'https:' . $image),
+                'title' => $title,
+                'year' => $year > 0 ? $year : null,
+                'publisher' => implode(', ', \array_slice(array_filter($publishers), 0, 3)) ?: null,
+                'imageUrl' => '' === $image ? null : $this->sanitizeUtf8(str_starts_with($image, 'http') ? $image : 'https:'.$image),
             ];
         }
 
-        if ($groups === []) {
+        if ([] === $groups) {
             return null;
         }
 
-        $newest = fn(array $editions): int => max(array_map(fn(array $e) => $e['year'] ?? 0, $editions));
-        uasort($groups, fn(array $a, array $b) => [count($b), $newest($b)] <=> [count($a), $newest($a)]);
+        $newest = static fn (array $editions): int => max(array_map(static fn (array $e) => $e['year'] ?? 0, $editions));
+        uasort($groups, static fn (array $a, array $b) => [\count($b), $newest($b)] <=> [\count($a), $newest($a)]);
 
         $editions = array_values(reset($groups));
-        usort($editions, fn(array $a, array $b) => ($b['year'] ?? 0) <=> ($a['year'] ?? 0));
-        $withImage = array_values(array_filter($editions, fn(array $e) => $e['imageUrl'] !== null));
+        usort($editions, static fn (array $a, array $b) => ($b['year'] ?? 0) <=> ($a['year'] ?? 0));
+        $withImage = array_values(array_filter($editions, static fn (array $e) => null !== $e['imageUrl']));
 
         return [
-            'title'     => $editions[0]['title'],
-            'year'      => $editions[0]['year'],
+            'title' => $editions[0]['title'],
+            'year' => $editions[0]['year'],
             'publisher' => $editions[0]['publisher'],
-            'imageUrl'  => $withImage[0]['imageUrl'] ?? null,
+            'imageUrl' => $withImage[0]['imageUrl'] ?? null,
         ];
     }
 
@@ -337,9 +344,9 @@ class BggApiService
     private function originalPublisher(SimpleXMLElement $item, ?int $gameYear): ?string
     {
         foreach ($item->link as $link) {
-            if ((string) $link['type'] === 'boardgamepublisher') {
+            if ('boardgamepublisher' === (string) $link['type']) {
                 $name = $this->cleanVersionText((string) $link['value']);
-                if ($name !== '') {
+                if ('' !== $name) {
                     return $name;
                 }
             }
@@ -353,21 +360,21 @@ class BggApiService
             }
             $publishers = [];
             foreach ($version->link as $link) {
-                if ((string) $link['type'] === 'boardgamepublisher') {
+                if ('boardgamepublisher' === (string) $link['type']) {
                     $publishers[] = $this->cleanVersionText((string) $link['value']);
                 }
             }
-            $publishers = array_slice(array_filter($publishers), 0, 3);
-            if ($publishers !== []) {
+            $publishers = \array_slice(array_filter($publishers), 0, 3);
+            if ([] !== $publishers) {
                 $candidates[$year] = implode(', ', $publishers);
             }
         }
 
-        if ($candidates === []) {
+        if ([] === $candidates) {
             return null;
         }
 
-        return ($gameYear !== null ? ($candidates[$gameYear] ?? null) : null) ?? $candidates[min(array_keys($candidates))];
+        return (null !== $gameYear ? ($candidates[$gameYear] ?? null) : null) ?? $candidates[min(array_keys($candidates))];
     }
 
     /** Sondage « nombre de joueurs » : en dessous de ce total de votes, il n'est pas fiable et le jeu reste « inconnu ». */
@@ -383,11 +390,11 @@ class BggApiService
     private function playerPoll(SimpleXMLElement $item): array
     {
         foreach ($item->poll as $poll) {
-            if ((string) $poll['name'] !== 'suggested_numplayers') {
+            if ('suggested_numplayers' !== (string) $poll['name']) {
                 continue;
             }
 
-            $rows  = [];
+            $rows = [];
             $total = 0;
             foreach ($poll->results as $results) {
                 $label = (string) $results['numplayers'];
@@ -411,11 +418,11 @@ class BggApiService
 
             $maxBest = max(array_column($rows, 'Best'));
             $best = $maxBest > 0
-                ? array_keys(array_filter($rows, fn(array $v) => $v['Best'] === $maxBest))
+                ? array_keys(array_filter($rows, static fn (array $v) => $v['Best'] === $maxBest))
                 : [];
             $recommended = array_keys(array_filter(
                 $rows,
-                fn(array $v) => $v['Best'] + $v['Recommended'] > $v['Not Recommended'],
+                static fn (array $v) => $v['Best'] + $v['Recommended'] > $v['Not Recommended'],
             ));
             $recommended = array_values(array_unique([...$recommended, ...$best]));
             sort($recommended);
@@ -435,12 +442,12 @@ class BggApiService
 
     private function parseGameXml(SimpleXMLElement $item): array
     {
-        $bggType  = (string) $item['type'];   // 'boardgame' | 'boardgameexpansion'
-        $name     = '';
-        $nameFr   = null;
+        $bggType = (string) $item['type'];   // 'boardgame' | 'boardgameexpansion'
+        $name = '';
+        $nameFr = null;
 
         foreach ($item->name as $nameEl) {
-            if ((string) $nameEl['type'] === 'primary') {
+            if ('primary' === (string) $nameEl['type']) {
                 $name = $this->sanitizeUtf8((string) $nameEl['value']);
             }
         }
@@ -448,60 +455,60 @@ class BggApiService
         $editionFr = $this->frenchEdition($item);
         $nameFr = $editionFr['title'] ?? null;
 
-        $categories      = [];
-        $mechanics       = [];
-        $expansionIds    = [];
-        $implementsIds   = [];  // BGG IDs des jeux dont celui-ci est une réédition
-        $baseGameIds     = [];  // BGG IDs des jeux de base (si cette fiche est une extension)
+        $categories = [];
+        $mechanics = [];
+        $expansionIds = [];
+        $implementsIds = [];  // BGG IDs des jeux dont celui-ci est une réédition
+        $baseGameIds = [];  // BGG IDs des jeux de base (si cette fiche est une extension)
 
         foreach ($item->link as $link) {
-            $type    = (string) $link['type'];
-            $value   = $this->sanitizeUtf8((string) $link['value']);
-            $linkId  = (string) $link['id'];
+            $type = (string) $link['type'];
+            $value = $this->sanitizeUtf8((string) $link['value']);
+            $linkId = (string) $link['id'];
             $inbound = ((string) ($link['inbound'] ?? '')) === 'true';
 
-            if ($type === 'boardgamecategory') {
+            if ('boardgamecategory' === $type) {
                 $categories[] = $value;
-            } elseif ($type === 'boardgamemechanic') {
+            } elseif ('boardgamemechanic' === $type) {
                 $mechanics[] = $value;
-            } elseif ($type === 'boardgameexpansion' && !$inbound) {
+            } elseif ('boardgameexpansion' === $type && !$inbound) {
                 // Extension d'un jeu de base → liste des extensions du jeu courant
                 $expansionIds[] = $linkId;
-            } elseif ($type === 'boardgameexpansion' && $inbound) {
+            } elseif ('boardgameexpansion' === $type && $inbound) {
                 // Ce jeu EST une extension → ID(s) du(des) jeu(x) de base
                 $baseGameIds[] = $linkId;
-            } elseif ($type === 'boardgameimplementation' && $inbound) {
+            } elseif ('boardgameimplementation' === $type && $inbound) {
                 $implementsIds[] = $linkId;
             }
         }
 
         $description = (string) $item->description;
-        $description = html_entity_decode($description, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $description = html_entity_decode($description, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
         $description = strip_tags($description);
         $description = $this->sanitizeUtf8($description);
         $description = trim($description);
         // mb_substr évite de couper un caractère multi-octet en plein milieu
         if (mb_strlen($description) > 2000) {
-            $description = mb_substr($description, 0, 2000) . '...';
+            $description = mb_substr($description, 0, 2000).'...';
         }
 
         $imageUrl = trim((string) $item->image);
         if ($imageUrl && !str_starts_with($imageUrl, 'http')) {
-            $imageUrl = 'https:' . $imageUrl;
+            $imageUrl = 'https:'.$imageUrl;
         }
 
-        $ratings     = $item->statistics?->ratings;
-        $ratingRaw   = (float) ($ratings?->average['value'] ?? 0);
-        $weightRaw   = (float) ($ratings?->averageweight['value'] ?? 0);
-        $usersRated  = (int)   ($ratings?->usersrated['value'] ?? 0);
-        $minAge      = (int)   $item->minage['value'];
+        $ratings = $item->statistics?->ratings;
+        $ratingRaw = (float) ($ratings?->average['value'] ?? 0);
+        $weightRaw = (float) ($ratings?->averageweight['value'] ?? 0);
+        $usersRated = (int) ($ratings?->usersrated['value'] ?? 0);
+        $minAge = (int) $item->minage['value'];
 
         [$bestPlayers, $recommendedPlayers] = $this->playerPoll($item);
 
         // Rang BGG global (type "boardgame")
         $bggRank = null;
         foreach ($ratings?->ranks->rank ?? [] as $rank) {
-            if ((string) $rank['name'] === 'boardgame') {
+            if ('boardgame' === (string) $rank['name']) {
                 $rankVal = (string) $rank['value'];
                 if (is_numeric($rankVal)) {
                     $bggRank = (int) $rankVal;
@@ -511,30 +518,30 @@ class BggApiService
         }
 
         return [
-            'bggId'        => (string) $item['id'],
-            'bggType'      => in_array($bggType, ['boardgame', 'boardgameexpansion'], true) ? $bggType : 'boardgame',
-            'name'         => $this->sanitizeUtf8($name ?: 'Unknown'),
-            'nameFr'       => $nameFr,
-            'editionFr'    => $editionFr,
+            'bggId' => (string) $item['id'],
+            'bggType' => \in_array($bggType, ['boardgame', 'boardgameexpansion'], true) ? $bggType : 'boardgame',
+            'name' => $this->sanitizeUtf8($name ?: 'Unknown'),
+            'nameFr' => $nameFr,
+            'editionFr' => $editionFr,
             'publisherOriginal' => $this->originalPublisher($item, (int) $item->yearpublished['value'] ?: null),
-            'minAge'       => $minAge > 0 ? $minAge : null,
-            'bestPlayers'        => $bestPlayers,
+            'minAge' => $minAge > 0 ? $minAge : null,
+            'bestPlayers' => $bestPlayers,
             'recommendedPlayers' => $recommendedPlayers,
-            'description'  => $description ?: null,
-            'minPlayers'   => max(1, (int) $item->minplayers['value']),
-            'maxPlayers'   => max(1, (int) $item->maxplayers['value']),
-            'playingTime'  => max(0, (int) $item->playingtime['value']),
-            'complexity'   => $weightRaw > 0 ? $weightRaw : 0.0,
-            'categories'   => $categories,
-            'mechanics'    => $mechanics,
-            'imageUrl'     => $imageUrl ?: null,
-            'yearPublished'=> (int) $item->yearpublished['value'] ?: null,
-            'ratingBgg'       => $ratingRaw > 0 ? $ratingRaw : null,
-            'bggRank'         => $bggRank,
-            'usersRated'      => $usersRated > 0 ? $usersRated : null,
-            'expansionIds'    => $expansionIds,
-            'implementsIds'   => $implementsIds,
-            'baseGameIds'     => $baseGameIds,
+            'description' => $description ?: null,
+            'minPlayers' => max(1, (int) $item->minplayers['value']),
+            'maxPlayers' => max(1, (int) $item->maxplayers['value']),
+            'playingTime' => max(0, (int) $item->playingtime['value']),
+            'complexity' => $weightRaw > 0 ? $weightRaw : 0.0,
+            'categories' => $categories,
+            'mechanics' => $mechanics,
+            'imageUrl' => $imageUrl ?: null,
+            'yearPublished' => (int) $item->yearpublished['value'] ?: null,
+            'ratingBgg' => $ratingRaw > 0 ? $ratingRaw : null,
+            'bggRank' => $bggRank,
+            'usersRated' => $usersRated > 0 ? $usersRated : null,
+            'expansionIds' => $expansionIds,
+            'implementsIds' => $implementsIds,
+            'baseGameIds' => $baseGameIds,
         ];
     }
 
@@ -549,7 +556,7 @@ class BggApiService
     {
         // Passe 1 : iconv//IGNORE — drop hard des octets illégaux
         $clean = iconv('UTF-8', 'UTF-8//IGNORE', $str);
-        if ($clean === false) {
+        if (false === $clean) {
             $clean = '';
         }
 

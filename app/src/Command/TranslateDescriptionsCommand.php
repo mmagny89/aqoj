@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Command;
 
 use App\Repository\GameRepository;
@@ -43,7 +45,7 @@ final class TranslateDescriptionsCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $limit  = max(1, (int) $input->getOption('limit'));
+        $limit = max(1, (int) $input->getOption('limit'));
         $budget = max(10, (int) $input->getOption('time-budget'));
 
         $ids = $this->conn->fetchFirstColumn(
@@ -59,7 +61,7 @@ final class TranslateDescriptionsCommand extends Command
         );
 
         if ($input->getOption('dry-run')) {
-            $io->success(count($ids) . ' jeu(x) à traduire dans ce passage.');
+            $io->success(\count($ids).' jeu(x) à traduire dans ce passage.');
 
             return Command::SUCCESS;
         }
@@ -77,7 +79,7 @@ final class TranslateDescriptionsCommand extends Command
                 break;
             }
             $game = $this->games->find((int) $id);
-            if ($game === null) {
+            if (null === $game) {
                 continue;
             }
             if ($this->translator->translate($game)) {
@@ -85,7 +87,7 @@ final class TranslateDescriptionsCommand extends Command
             } else {
                 ++$failed;
                 // Service en panne : inutile d'enchaîner cinquante essais qui échoueront de la même façon.
-                if ($failed >= 3 && $done === 0) {
+                if ($failed >= 3 && 0 === $done) {
                     $io->warning('Le service de traduction ne répond pas : passage interrompu.');
                     break;
                 }
@@ -94,8 +96,8 @@ final class TranslateDescriptionsCommand extends Command
         }
 
         $this->recorder->note(['translated' => $done, 'failed' => $failed]);
-        $io->success(sprintf('%d traduit(s), %d échec(s), %d en attente après ce passage.', $done, $failed, max(0, count($ids) - $done - $failed)));
+        $io->success(\sprintf('%d traduit(s), %d échec(s), %d en attente après ce passage.', $done, $failed, max(0, \count($ids) - $done - $failed)));
 
-        return $failed > 0 && $done === 0 ? Command::FAILURE : Command::SUCCESS;
+        return $failed > 0 && 0 === $done ? Command::FAILURE : Command::SUCCESS;
     }
 }

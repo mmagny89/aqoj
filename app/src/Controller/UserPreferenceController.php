@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Repository\UserPreferenceRepository;
 use App\Service\MechanicFamilyResolver;
 use App\Service\UserPreferenceService;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -38,7 +40,7 @@ class UserPreferenceController extends AbstractController
 
         $pref = $prefRepository->find($user->getId());
 
-        return $this->json($pref === null ? null : [...$pref->jsonSerialize(), 'coverage' => $prefService->coverage($user)]);
+        return $this->json(null === $pref ? null : [...$pref->jsonSerialize(), 'coverage' => $prefService->coverage($user)]);
     }
 
     /** Force le recalcul des préférences. */
@@ -68,14 +70,14 @@ class UserPreferenceController extends AbstractController
             return $this->json(['error' => 'Authentification requise.'], 401);
         }
 
-        $body    = json_decode($request->getContent(), true);
-        $players = is_array($body) ? ($body['players'] ?? null) : null;
-        $maxTime = is_array($body) ? ($body['maxTime'] ?? null) : null;
+        $body = json_decode($request->getContent(), true);
+        $players = \is_array($body) ? ($body['players'] ?? null) : null;
+        $maxTime = \is_array($body) ? ($body['maxTime'] ?? null) : null;
 
-        if (!is_int($players) || $players < 1 || $players > 8) {
+        if (!\is_int($players) || $players < 1 || $players > 8) {
             return $this->json(['error' => 'Nombre de joueurs : de 1 à 8.'], 400);
         }
-        if (!is_int($maxTime) || $maxTime < 15 || $maxTime > 240 || $maxTime % 15 !== 0) {
+        if (!\is_int($maxTime) || $maxTime < 15 || $maxTime > 240 || 0 !== $maxTime % 15) {
             return $this->json(['error' => 'Durée : de 15 à 240 minutes, par pas de 15.'], 400);
         }
 
@@ -99,15 +101,15 @@ class UserPreferenceController extends AbstractController
         }
 
         $families = json_decode($request->getContent(), true)['families'] ?? null;
-        if (!is_array($families) || !array_is_list($families)) {
+        if (!\is_array($families) || !array_is_list($families)) {
             return $this->json(['error' => 'Liste de familles attendue.'], 400);
         }
 
         $families = array_values(array_unique(array_filter($families, 'is_string')));
-        if (array_diff($families, self::TASTE_FAMILIES) !== []) {
+        if ([] !== array_diff($families, self::TASTE_FAMILIES)) {
             return $this->json(['error' => 'Famille inconnue.'], 400);
         }
-        if (count($families) > self::TASTE_MAX) {
+        if (\count($families) > self::TASTE_MAX) {
             return $this->json(['error' => 'Six goûts au plus.'], 400);
         }
 

@@ -117,7 +117,7 @@ final class JobRunRecorder implements ResetInterface
 
         $this->connection->executeStatement(
             'UPDATE job_run SET finished_at = ?, status = ?, exit_code = ?, metrics = ?::jsonb, error = ? WHERE id = ? AND status = \'running\'',
-            [new \DateTimeImmutable(), $status, $exitCode, json_encode([] === $this->metrics ? new \stdClass() : $this->metrics, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), null === $error ? null : mb_substr($error, 0, 2000), $this->currentId],
+            [new \DateTimeImmutable(), $status, $exitCode, json_encode([] === $this->metrics ? new \stdClass() : $this->metrics, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE), null === $error ? null : mb_substr($error, 0, 2000), $this->currentId],
             [Types::DATETIME_IMMUTABLE, Types::STRING, Types::INTEGER, Types::STRING, Types::STRING, Types::INTEGER],
         );
         $this->reset();
