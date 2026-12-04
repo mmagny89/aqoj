@@ -184,7 +184,7 @@ class User implements \JsonSerializable, UserInterface
             $this->games->add($game);
         }
 
-return $this;
+        return $this;
     }
 
     public function getCreatedAt(): \DateTimeImmutable
