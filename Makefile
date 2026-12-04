@@ -1,3 +1,6 @@
+# Headless : l'accueil est servi par Vite (service node, port 5173), pas par Caddy qui ne route que /api.
+export BASE_URL ?= http://localhost:5173
+
 .PHONY: up down build logs restart shell-php shell-node console test test-only stan lint qualite ci check test-ui test-ui-cible controle-leger avant-merge merger avant-pr hooks sauvegarde
 
 # Les commandes passent par la clé de service (php, node, worker, database), jamais par le nom de conteneur.
