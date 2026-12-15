@@ -22,7 +22,7 @@ class NeighbourSnapshot
      * @param list<string> $bggIds jeux de référence
      *
      * @return array<string, array{name: string, neighbours: list<array{bggId: string, name: string, similarity: int}>}|null>
-     *                                                                                                                       null = jeu de référence introuvable
+     *                                                                                                                        null = jeu de référence introuvable
      */
     public function take(array $bggIds, int $count = 5): array
     {

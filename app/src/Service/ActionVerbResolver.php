@@ -23,7 +23,7 @@ class ActionVerbResolver
     /**
      * - verbs      : verbes du jeu, du plus au moins représenté ; à égalité, les structurants d'abord
      * - solo, campagne : attributs du jeu
-     * - unknown    : mécaniques absentes de la table (« à classer »), qui n'écartent rien
+     * - unknown    : mécaniques absentes de la table (« à classer »), qui n'écartent rien.
      *
      * @param string[] $bggMechanics
      *
