@@ -25,7 +25,7 @@ class MechanicFamilyResolver
      * - solo, campagne : attributs du jeu
      * - unknown    : mécaniques absentes de la table (« à classer »), qui n'écartent rien
      * - families, detectedEngines : alias transitoires (verbes ; verbes structurants) lus par les colonnes de `game`
-     *   jusqu'à F05
+     *   jusqu'à F05.
      *
      * @param string[] $bggMechanics
      *

@@ -51,7 +51,7 @@ class AdminMechanicMappingController extends AbstractController
             ];
         }
 
-        $classified = array_map(fn (MechanicMapping $m): array => [
+        $classified = array_map(static fn (MechanicMapping $m): array => [
             ...$m->jsonSerialize(),
             'toClassify' => false,
             'gameCount' => $counts[$m->getBggMechanic()] ?? 0,
