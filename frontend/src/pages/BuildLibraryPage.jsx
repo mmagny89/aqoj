@@ -98,7 +98,7 @@ export default function BuildLibraryPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-4xl leading-tight sm:text-5xl">Construire ma ludothèque</h1>
-          <p className="mt-1 text-lg text-stone-600">Coche les jeux que tu as chez toi, ou cherche-les par leur nom.</p>
+          <p className="mt-1 text-lg text-stone-600">Cochez les jeux que vous avez chez vous, ou cherchez-les par leur nom.</p>
         </div>
         <p role="status" className="badge bg-cream !text-base tabular-nums">
           {count} jeu{count > 1 ? 'x' : ''} dans ma ludothèque
@@ -109,10 +109,10 @@ export default function BuildLibraryPage() {
 
       {count === 0 && !searchActive && !loading && (
         <section className="panel p-5" aria-labelledby="titre-accueil-construire">
-          <h2 id="titre-accueil-construire" className="text-2xl">Bienvenue dans ta ludothèque</h2>
+          <h2 id="titre-accueil-construire" className="text-2xl">Bienvenue dans votre ludothèque</h2>
           <p className="mt-2">
-            Tu n’as encore aucun jeu : coche ci-dessous ceux que tu possèdes, en commençant par ceux de l’association.
-            Tu peux aussi les chercher par leur nom, ou <Link to="/importer" className="font-bold text-brand-blue underline underline-offset-4">importer ta collection</Link>.
+            Vous n’avez encore aucun jeu : cochez ci-dessous ceux que vous possédez, en commençant par ceux de l’association.
+            Vous pouvez aussi les chercher par leur nom, ou <Link to="/importer" className="font-bold text-brand-blue underline underline-offset-4">importer votre collection</Link>.
           </p>
         </section>
       )}
@@ -151,7 +151,7 @@ export default function BuildLibraryPage() {
           {loading && <p role="status" className="py-4 text-center text-stone-600">Chargement des jeux…</p>}
           {!loading && !error && items.length === 0 && (
             <p role="status" className="panel p-5">
-              Tous les jeux que nous connaissons sont déjà dans ta ludothèque. Cherche un jeu par son nom pour en ajouter d’autres.
+              Tous les jeux que nous connaissons sont déjà dans votre ludothèque. Cherchez un jeu par son nom pour en ajouter d’autres.
             </p>
           )}
           {hasMore && !loading && (

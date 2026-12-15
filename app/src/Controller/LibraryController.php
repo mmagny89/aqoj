@@ -116,7 +116,7 @@ class LibraryController extends AbstractController
     private function tooManyWrites(int $retryAt): JsonResponse
     {
         return $this->json(
-            ['error' => 'Trop de modifications de ta ludothèque en peu de temps. Réessaie dans quelques minutes.'],
+            ['error' => 'Trop de modifications de votre ludothèque en peu de temps. Réessayez dans quelques minutes.'],
             429,
             ['Retry-After' => (string) max(1, $retryAt - time())],
         );

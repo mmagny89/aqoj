@@ -65,7 +65,13 @@ function useLibraryTab(played, active, isExpansion = null) {
     if (hasMore && !loading) setPage(p => p + 1)
   }, [hasMore, loading])
 
-  return { games, userRatings, bggUsername, hasMore, total, loading, initialLoading, error, loadMore }
+  // « Je ne l'ai plus » depuis une carte : le jeu quitte la liste, le total suit.
+  const removeGame = useCallback((id) => {
+    setGames(prev => prev.filter(g => g.id !== id))
+    setTotal(t => (t === null ? t : Math.max(0, t - 1)))
+  }, [])
+
+  return { games, userRatings, bggUsername, hasMore, total, loading, initialLoading, error, loadMore, removeGame }
 }
 
 /* ── Sentinelle d'infinite scroll ─────────────────────────────────────── */
@@ -86,6 +92,7 @@ function InfiniteScrollSentinel({ onVisible }) {
 
 /* ── Composant principal ──────────────────────────────────────────────── */
 const TABS = [
+  { key: 'all',      label: 'Tous',              played: null,  emptyMsg: 'Votre ludothèque est vide pour l’instant.', emptyHint: 'Ajoutez les jeux que vous possédez, ou importez votre collection.' },
   { key: 'played',   label: 'Déjà joués',        played: true,  emptyMsg: 'Aucun jeu joué pour l’instant.', emptyHint: 'Vos notes BGG et vos parties alimentent cette liste, et ajustent vos suggestions.' },
   { key: 'unplayed', label: 'Pas encore joués',   played: false, emptyMsg: 'Tous vos jeux ont été joués !',        emptyHint: null },
 ]
@@ -153,7 +160,7 @@ function MechanicPrefsBlock({ prefs }) {
 
 export default function LibraryPage() {
   const { user }     = useAuth()
-  const [activeTab, setActiveTab] = useState('played')
+  const [activeTab, setActiveTab] = useState('all')
   const [subTab,    setSubTab]    = useState('base')  // 'base' | 'ext'
   const [userPrefs, setUserPrefs] = useState(null)
   const [prefsLoading, setPrefsLoading] = useState(false)
@@ -183,10 +190,11 @@ export default function LibraryPage() {
 
   const isExpansionFilter = subTab === 'ext' ? true : false
 
+  const allTab      = useLibraryTab(null,  activeTab === 'all',      isExpansionFilter)
   const playedTab   = useLibraryTab(true,  activeTab === 'played',   isExpansionFilter)
   const unplayedTab = useLibraryTab(false, activeTab === 'unplayed', isExpansionFilter)
 
-  const tab    = activeTab === 'played' ? playedTab : unplayedTab
+  const tab    = { all: allTab, played: playedTab, unplayed: unplayedTab }[activeTab]
   const tabDef = TABS.find(t => t.key === activeTab)
   // Pluriel irrégulier : « jeux », pas « jeus ».
   const countLabel = (n) => `${n} ${subTab === 'ext' ? 'extension' : 'jeu'}${n > 1 ? (subTab === 'ext' ? 's' : 'x') : ''}`
@@ -245,7 +253,7 @@ export default function LibraryPage() {
       {/* Onglets principaux */}
       <div role="tablist" aria-label="Jeux joués ou non" className="tab-list">
         {TABS.map(t => {
-          const total = (t.key === 'played' ? playedTab : unplayedTab).total
+          const total = { all: allTab, played: playedTab, unplayed: unplayedTab }[t.key].total
           return (
             <button
               key={t.key}
@@ -293,7 +301,7 @@ export default function LibraryPage() {
               {subTab === 'ext' ? 'Aucune extension dans cette catégorie.' : tabDef.emptyMsg}
             </h2>
             {subTab === 'base' && tabDef.emptyHint && <p className="text-stone-600">{tabDef.emptyHint}</p>}
-            {activeTab === 'played' && subTab === 'base' && (
+            {activeTab !== 'unplayed' && subTab === 'base' && (
               <ul className="m-0 mt-2 flex w-full list-none flex-col gap-2 p-0 sm:flex-row sm:justify-center">
                 <li><Link to="/ludotheque/construire" className="btn btn-primary w-full">Construire ma ludothèque</Link></li>
                 <li><Link to="/importer?onglet=bgg" className="btn btn-secondary w-full">Renseigner mon compte BGG</Link></li>
@@ -308,7 +316,12 @@ export default function LibraryPage() {
           <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 2xl:grid-cols-5">
             {tab.games.map(game => (
               <li key={game.id}>
-                <GameCard game={game} userRating={tab.userRatings[game.id] ?? null} />
+                <GameCard
+                  game={game}
+                  userRating={tab.userRatings[game.id] ?? null}
+                  owned
+                  onOwnedChange={(next) => { if (!next) tab.removeGame(game.id) }}
+                />
               </li>
             ))}
           </ul>

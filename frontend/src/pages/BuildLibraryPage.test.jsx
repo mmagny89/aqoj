@@ -59,7 +59,7 @@ describe('BuildLibraryPage', () => {
 
   // F09-S12 : échec de l'API, la carte revient à l'état précédent avec un message, le compteur ne bouge pas
   it('remet la carte dans son état et explique l’échec quand l’API refuse', async () => {
-    addToLibrary.mockRejectedValue(new Error('Trop de modifications de ta ludothèque en peu de temps.'))
+    addToLibrary.mockRejectedValue(new Error('Trop de modifications de votre ludothèque en peu de temps.'))
     ouvrir()
     await screen.findByText('Jeu 1')
 
@@ -113,14 +113,14 @@ describe('BuildLibraryPage', () => {
     getLibrarySuggestions.mockResolvedValue({ items: [], page: 1, hasMore: false, ownedCount: 40 })
     ouvrir()
 
-    expect(await screen.findByText(/Tous les jeux que nous connaissons sont déjà dans ta ludothèque/)).toBeInTheDocument()
+    expect(await screen.findByText(/Tous les jeux que nous connaissons sont déjà dans votre ludothèque/)).toBeInTheDocument()
     expect(compteur()).toHaveTextContent('40 jeux dans ma ludothèque')
   })
 
   it('accueille un membre sans aucun jeu par un texte, pas une page vide', async () => {
     ouvrir()
 
-    expect(await screen.findByRole('heading', { name: 'Bienvenue dans ta ludothèque' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Bienvenue dans votre ludothèque' })).toBeInTheDocument()
   })
 
   it('n’affiche aucun bouton de scan : l’emplacement est réservé', async () => {
