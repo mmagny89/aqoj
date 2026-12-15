@@ -1,5 +1,5 @@
 import { useState, useEffect, useId, useRef } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { getRecommendations, getUserPreferences, getThemeMappings } from '../api'
 import GameCard from '../components/GameCard'
 import { FeedbackNotice } from '../components/GameFeedback'
@@ -162,6 +162,9 @@ export default function RecommendationPage() {
   // Les filtres de contexte vivent dans l'adresse (partageable). L'accueil envoie `?joueurs=3&duree=60` : la recherche part
   // d'elle-même avec ces valeurs ; sans filtre dans l'adresse, on part de la table enregistrée et de la difficulté retenue.
   const [context, setContextRaw] = useContextFilters()
+  // `genres=a,b` (F21, « Plus de réglages ») : genres de départ, à la place des goûts déclarés.
+  const [searchParams] = useSearchParams()
+  const [genresFromUrl] = useState(() => (searchParams.get('genres') ?? '').split(',').filter(isFamily))
   const contextKey = JSON.stringify(context)
   const [fromUrl] = useState(() => activeCount(context) > 0)
   // Le poids choisi reste mémorisé : l'accueil le reprend (`home-tonight`).
@@ -174,7 +177,7 @@ export default function RecommendationPage() {
     if (fromUrl) return
     setContextRaw(prev => ({ ...prev, players: 4, maxTime: 60, weight: storedDifficulty() }))
   }, [fromUrl, setContextRaw])
-  const [selectedFamilies,   setSelectedFamilies]   = useState([])
+  const [selectedFamilies,   setSelectedFamilies]   = useState(genresFromUrl)
   const [selectedVerbs,      setSelectedVerbs]      = useState([])
   const [selectedCategories, setSelectedCategories] = useState([])
   const [results,            setResults]            = useState(EMPTY_RESULTS)
@@ -197,7 +200,7 @@ export default function RecommendationPage() {
           setContextRaw(prev => ({ ...prev, players: prefs.table.players, maxTime: prefs.table.maxTime }))
         }
         // Les goûts déclarés (familles grand public) sont présélectionnés ; les verbes ne le sont jamais, ils sont repliés.
-        setSelectedFamilies((prefs?.declaredFamilies ?? []).filter(isFamily))
+        if (genresFromUrl.length === 0) setSelectedFamilies((prefs?.declaredFamilies ?? []).filter(isFamily))
       }).catch(() => {}).finally(() => setReady(true))
     }
     getThemeMappings().then(list => {
@@ -206,7 +209,7 @@ export default function RecommendationPage() {
       // Mémorise le libellé → bggCategories pour la soumission
       setThemeLabelToCats(Object.fromEntries(open.map(u => [u.label, u.bggCategories])))
     }).catch(() => {})
-  }, [user, fromUrl, setContextRaw])
+  }, [user, fromUrl, setContextRaw, genresFromUrl])
 
   const toggle    = (key)   => setSelectedFamilies(prev   => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key])
   const toggleVerb = (key)  => setSelectedVerbs(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key])
