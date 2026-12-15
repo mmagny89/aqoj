@@ -1,6 +1,6 @@
 # F07 — Origine des jeux possédés et protection des saisies
 
-Statut : validée · Taille : S · Dépend de : F00 (socle de la taxonomie, inchangé : aucun écart nouveau)
+Statut : livrée (mergée dans develop le 2026-12-15 ; contrôle final à faire) · Taille : S · Dépend de : F00 (socle de la taxonomie, inchangé : aucun écart nouveau)
 
 ## Récit
 En tant que membre, je veux que les jeux que j'ai ajoutés moi-même ne disparaissent jamais à cause d'un import ou du détachement de mon compte BGG, afin de ne pas ressaisir ma ludothèque.

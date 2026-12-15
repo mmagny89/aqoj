@@ -1,6 +1,6 @@
 # F08 — « Je l'ai » / « Je ne l'ai plus »
 
-Statut : validée · Taille : M · Dépend de : F07
+Statut : livrée (mergée dans develop le 2026-12-15 ; contrôle final à faire) · Taille : M · Dépend de : F07
 
 ## Récit
 En tant que membre sans compte BGG ni MyLudo, je veux dire en un geste que je possède un jeu, ou que je ne l'ai plus, depuis sa fiche ou une carte, afin que ma ludothèque et mes recommandations soient justes.

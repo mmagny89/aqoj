@@ -1,6 +1,6 @@
 # F09 — Page « Construire ma ludothèque »
 
-Statut : validée · Taille : M · Dépend de : F08
+Statut : livrée (mergée dans develop le 2026-12-15 ; contrôle final à faire) · Taille : M · Dépend de : F08
 
 ## Récit
 En tant que nouveau membre, je veux cocher rapidement les jeux que je possède parmi ceux que connaissent déjà l'association et les autres membres, ou les chercher, afin de remplir ma ludothèque en quelques minutes sur mon téléphone.

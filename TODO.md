@@ -94,12 +94,12 @@ La playlist compte 3 886 vidéos de 2 à 10 minutes, avec environ une nouveauté
 
 Pour les membres qui n'ont ni l'un ni l'autre, comme Ludokase le permet. Existe déjà : la saisie manuelle d'une partie (fiche du jeu, Mes parties) et la liste d'envies (vote « envie d'y jouer »). Manque : la ludothèque ne se remplit aujourd'hui que par import (`/api/library` est en lecture seule).
 
-- [ ] **Bouton « Je l'ai » / « Je ne l'ai plus »** sur la fiche et les cartes de jeu : ajout ou retrait dans `user_game`, avec l'origine « saisie à la main ».
-- [ ] **Vérifier l'import** : savoir si un réimport BGG ou MyLudo remplace toute la ludothèque ou ajoute, et protéger les jeux saisis à la main dans tous les cas.
-- [ ] **Page « Construire ma ludothèque »** :
+- [x] **Bouton « Je l'ai » / « Je ne l'ai plus »** sur la fiche et les cartes de jeu : ajout ou retrait dans `user_game`, avec l'origine « saisie à la main ».
+- [x] **Vérifier l'import** : savoir si un réimport BGG ou MyLudo remplace toute la ludothèque ou ajoute, et protéger les jeux saisis à la main dans tous les cas.
+- [x] **Page « Construire ma ludothèque »** :
   - grille des jeux les plus présents chez les membres, « Lesquels as-tu ? » ;
   - recherche avec ajout en série, sans quitter la page ;
-  - scan du code-barres (§7), à mener en même temps.
+  - scan du code-barres : reporté à la fiche §7 (emplacement prévu).
 - [ ] **Un seul écran avec le questionnaire par jeux repères (§4)** : « Je l'ai » remplit la ludothèque, « Je l'ai aimé » remplit le profil.
 - [ ] **Option : parties plus complètes**, avec participants (membres ou invités), gagnant et scores, seulement si les membres veulent des statistiques. Les recommandations n'ont besoin que de la note.
 
