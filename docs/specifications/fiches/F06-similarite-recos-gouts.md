@@ -14,6 +14,7 @@ En tant que membre, je veux des recommandations, des « jeux qui ressemblent » 
 - **Recalage** : 10 jeux de référence choisis par Mylène ; on compare les cinq premiers voisins avant/après. Les poids ne sont retouchés qu'avec ce constat.
 
 ## Critères d'acceptation
+- [ ] Les colonnes `mechanic_families`, `detected_engines`, `primary_engine` n'apparaissent plus dans le code ni la base (retrait reporté de F05) ; ni `HomeRecommendationTest` ni les tests qui les insèrent en SQL ne les utilisent plus
 - [ ] Aucun test ni code ne cite une clé Engelstein
 - [ ] Sur les 10 jeux de référence, le rapport avant/après est écrit dans la fiche et relu par Mylène
 - [ ] Un membre avec goûts remis à zéro voit le démarrage à froid, puis le rappel « déclarer vos goûts »

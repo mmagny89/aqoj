@@ -1,6 +1,6 @@
 # F05 — Bascule des données du jeu vers les verbes
 
-Statut : validée · Taille : M · Dépend de : F04
+Statut : validée · Taille : M · Dépend de : F04 · Réalisée **avec F01** (une seule branche : mêmes colonnes, même migration, même résolveur)
 
 ## Récit
 En tant que système, je veux porter sur chaque jeu ses verbes, ses attributs et ses familles grand public afin de ne plus dépendre des colonnes Engelstein.
@@ -9,12 +9,12 @@ En tant que système, je veux porter sur chaque jeu ses verbes, ses attributs et
 - `game` : colonnes `mechanic_families`, `detected_engines`, `primary_engine` remplacées par `action_verbs` (JSON, défaut `'[]'`), `is_solo`, `is_campaign` (booléens) ; `audience_families` vient de F01. Défauts conservés (`'[]'`) : un `NOT NULL` sans défaut casserait un test sans rapport.
 - `MechanicFamilyResolver` devient un résolveur de verbes (même rôle, même cache invalidé par l'admin) ; `RecomputeMechanicFamiliesCommand` est renommée et recalcule verbes, attributs et familles grand public pour tous les jeux, par lots.
 - L'enrichissement (`GameEnrichmentService`) appelle le nouveau résolveur.
-- Migration SQL à la main (`IF NOT EXISTS`), rejouable ; recalcul des jeux existants ; anciennes colonnes retirées **dans la même version** (pas de période double : pas de production).
+- Migration SQL à la main (`IF NOT EXISTS`), rejouable ; recalcul des jeux existants ; les anciennes colonnes `mechanic_families`, `detected_engines`, `primary_engine` **restent** jusqu'à F06, qui bascule leurs lecteurs (recommandations, profil, similarité, `GameRepository`) puis les supprime : les retirer ici casserait ces requêtes.
 - Les colonnes ne sont pas dans `catalogue:read` (BG-TCG).
-- Accès aux données : `GameRepository`, `AdminGamesController`, `AccountController` cessent de lire les anciennes colonnes.
+- Accès aux données : `AdminGamesController` et `AccountController` lisent les nouvelles colonnes ; `GameRepository`, `UserPreferenceService` et `RecommendationService` suivent avec F06.
 
 ## Critères d'acceptation
-- [ ] Après migration et recalcul, plus aucune référence à `mechanic_families`, `detected_engines` ni `primary_engine` dans le code ni la base
+- [ ] Les nouvelles colonnes (`action_verbs`, `is_solo`, `is_campaign`, `audience_families`) sont posées et recalculées ; le retrait des anciennes colonnes est un critère de F06
 - [ ] Un jeu enrichi reçoit verbes, attributs et familles sans appel supplémentaire
 - [ ] La commande de recalcul est rejouable et ne réécrit pas une ligne inchangée
 - [ ] Un jeu non enrichi garde `'[]'` et reste dans toutes les listes
