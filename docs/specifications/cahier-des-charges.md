@@ -10,7 +10,7 @@ En base (`theme_mapping`, 82 catégories BGG) : 14 « univers », 19 « historiq
 ## Objectifs et critère de réussite
 - Le joueur ne voit plus que **8 familles grand public** et **10 univers** ; **13 verbes d'action** (« poser des tuiles », « gérer ses ressources ») ne sont visibles que dans les filtres avancés, repliés.
 - **Le modèle Engelstein (18 familles) disparaît**, pour le joueur comme pour l'admin : une table de mécaniques BGG brutes → verbes, une table de catégories BGG → univers. On reclasse depuis la donnée BGG brute.
-- Les recommandations et la similarité sont **recalées** sur les verbes : sur 10 jeux de référence, les cinq premiers voisins restent plausibles (revue de Mylène).
+- Les recommandations et la similarité sont **calées** sur les verbes. Le recalage des poids sur 10 jeux de référence (cinq premiers voisins plausibles, revue de Mylène) est reporté : les poids actuels restent.
 - Critère : chaque étiquette actuelle a une destination dans `taxonomie-correspondance.md`, validée par Mylène ; la recette (5 à 10 membres, TODO §0) ne relève plus de confusion sur le vocabulaire.
 
 ## Utilisateurs
