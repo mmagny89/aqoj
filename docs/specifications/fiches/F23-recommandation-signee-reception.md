@@ -1,6 +1,6 @@
 # F23 — Recommandation signée : réception
 
-Statut : validée · Taille : S · Dépend de : F22
+Statut : livrée (mergée dans develop le 2026-12-15 ; contrôles complets verts) · Taille : S · Dépend de : F22
 
 ## Récit
 En tant que membre, je veux voir sur mon accueil les jeux que l'asso me conseille, avec le mot de l'animateur, et pouvoir les écarter.

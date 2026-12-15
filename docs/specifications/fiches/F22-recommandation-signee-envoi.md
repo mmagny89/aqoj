@@ -1,6 +1,6 @@
 # F22 — Recommandation signée : envoi
 
-Statut : validée · Taille : M · Dépend de : F13, F15 (fiche du jeu), F11/F12 (adhésion)
+Statut : livrée (mergée dans develop le 2026-12-15 ; contrôles complets verts) · Taille : M · Dépend de : F13, F15 (fiche du jeu), F11/F12 (adhésion)
 
 ## Récit
 En tant qu'animateur, je veux conseiller un jeu à un membre ou à tous, avec mon mot, afin que l'asso fasse des recommandations personnelles.
@@ -33,20 +33,20 @@ En tant qu'animateur, je veux conseiller un jeu à un membre ou à tous, avec mo
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F22-S01 | Nominal | animateur · envoi à un membre actif · ligne créée | F | |
-| F22-S02 | Droits | e-mail inconnu · envoi · 204, 0 ligne | F | |
-| F22-S03 | États | compte expiré en mode `adhesion` · envoi · 204, 0 ligne | F | |
-| F22-S04 | Nominal | « tous » · envoi · `recipient_id` nul | F | |
-| F22-S05 | Droits | membre simple · POST · 403 ; anonyme · 401 | F | |
-| F22-S06 | Rejeu | même envoi deux fois · une ligne, expiration prolongée | F | |
-| F22-S07 | Abus | 61 envois · 429 | F | |
-| F22-S08 | Limites | nom de 1, 2, 30, 31 caractères ; mot de 280 et 281 ; NUL ; e-mail dans le nom | F | |
-| F22-S09 | Données | `sent` · aucune identité de destinataire | F | |
-| F22-S10 | Droits | autre animateur · DELETE d'un envoi · 404 ; auteur et admin · 204 | F | |
-| F22-S11 | Intégrité | doublon (jeu, destinataire) en SQL refusé ; suppression du compte, du jeu : cascade | B | |
-| F22-S12 | États | lignes expirées et valides · purge · seules les expirées partent | F | |
-| F22-S13 | Données | journaux d'un envoi · ni e-mail ni mot | F | |
-| F22-S14 | Interface | 390 px, clavier, message « envoyée si… » | UI | |
+| F22-S01 | Nominal | animateur · envoi à un membre actif · ligne créée | F | AssociationRecommendationTest::testLAnimateurEnvoieAUnMembreActif |
+| F22-S02 | Droits | e-mail inconnu · envoi · 204, 0 ligne | F | testUnEmailInconnuDonneLaMemeReponseSansLigne, testSEnvoyerASoiMemeNeFaitRien |
+| F22-S03 | États | compte expiré en mode `adhesion` · envoi · 204, 0 ligne | F | testUnCompteExpireEnModeAdhesionNeRecoitRien |
+| F22-S04 | Nominal | « tous » · envoi · `recipient_id` nul | F | testTousLesMembresLaisseLeDestinataireNul, RecommendGame.test.jsx |
+| F22-S05 | Droits | membre simple · POST · 403 ; anonyme · 401 | F | testMembreSimple403EtAnonyme401 |
+| F22-S06 | Rejeu | même envoi deux fois · une ligne, expiration prolongée | F | testLeRejeuMetAJourLaLigneEtProlongeLExpiration |
+| F22-S07 | Abus | 61 envois · 429 | F | testLe61eEnvoiDeLHeureRecoitUn429 |
+| F22-S08 | Limites | nom de 1, 2, 30, 31 caractères ; mot de 280 et 281 ; NUL ; e-mail dans le nom | F | testLesLimitesDeLaSignatureEtDuMot |
+| F22-S09 | Données | `sent` · aucune identité de destinataire | F | testSentNeContientAucuneIdentiteDeDestinataire, SentRecommendationsPage.test.jsx |
+| F22-S10 | Droits | autre animateur · DELETE d'un envoi · 404 ; auteur et admin · 204 | F | testSeulLAuteurOuUnAdminSupprime |
+| F22-S11 | Intégrité | doublon (jeu, destinataire) en SQL refusé ; suppression du compte, du jeu : cascade | B | testLIntegriteEnBase |
+| F22-S12 | États | lignes expirées et valides · purge · seules les expirées partent | F | testLaPurgeNeSupprimeQueLesExpires |
+| F22-S13 | Données | journaux d'un envoi · ni e-mail ni mot | F | testLesJournauxNeContiennentNiEmailNiMotNiNom |
+| F22-S14 | Interface | 390 px, clavier, message « envoyée si… » | UI | RecommendGame.test.jsx (clavier, message) ; 390 px et bureau vus dans le navigateur le 2026-12-15 |
 
 ## Hors périmètre
 - E-mail ou notification au destinataire, confirmation de l'existence du compte à l'animateur, envoi à une sélection déduite des goûts, modification groupée.

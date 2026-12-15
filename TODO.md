@@ -72,8 +72,9 @@ Fiches F16 et F17 livrées (`docs/pilotage/backlog-comprendre.md`). Essai réel 
 ## 4. « Parfait pour toi » — *fiche*
 
 - [x] **Questionnaire de goûts par jeux repères** (F19, F20 livrées, lot 1 ; rien de poussé) : « Lesquels as-tu aimés ? », avec une douzaine de jeux connus en images, à la place des noms de mécaniques. Il règle aussi le démarrage à froid.
-- [ ] **Recommandation signée par l'asso** : un animateur pousse un jeu à un membre ou à une sélection, avec son mot.
+- [x] **Recommandation signée par l'asso** (F22, F23 livrées, lot 3 ; rien de poussé) : un animateur pousse un jeu à un membre ou à une sélection, avec son mot.
 - [x] **Assistant « Ce soir » en trois questions, sur téléphone** (F21 livrée, lot 2 ; rien de poussé) : combien on est, combien de temps, quelle ambiance. Il rend trois jeux. `/recommander` reste le mode expert.
+- [ ] **Alléger la fiche d'un jeu** (demandé le 2026-12-15, après le lot 3) : une barre d'actions (« Je l'ai », « Noter une partie », « Plus d'actions » : mot de l'asso, conseiller, « Je veux bien expliquer »), chaque action en panneau `<dialog>`, blocs lourds repliés (fiche technique, où l'acheter, extensions, qui peut m'expliquer), « Mes envois » hors de la fiche. Branche `refactor/fiche-jeu-actions`, recette 390 px et bureau.
 - [ ] **Recommandation de groupe** : on coche les présents, l'outil croise leurs goûts, écarte les jeux déjà connus de tous et favorise ceux qu'un présent possède.
 
 ## 5. Idées cadeaux — *fiche*

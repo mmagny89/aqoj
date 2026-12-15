@@ -20,8 +20,8 @@ F21 touche `RecommendationService` (paramètre `mood`) : à suivre avant F24.
 ## Lot 3 — Recommandation signée
 | Fiche | Taille | Dépend de | En parallèle avec | Statut |
 |---|---|---|---|---|
-| F22 Envoi | M | F13, F15, F11/F12 | lot 2 (fichiers distincts, sauf `GameDetailPage.jsx` : rien d'autre ne le touche ici) | validée |
-| F23 Réception | S | F22 | — | validée |
+| F22 Envoi | M | F13, F15, F11/F12 | lot 2 (fichiers distincts, sauf `GameDetailPage.jsx` : rien d'autre ne le touche ici) | livrée |
+| F23 Réception | S | F22 | — | livrée |
 
 F22 puis F23 se suivent (même table, migration, planificateur). F23 touche `HomePage.jsx` : après F20 et F21.
 
