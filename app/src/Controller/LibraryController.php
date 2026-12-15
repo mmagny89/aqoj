@@ -22,6 +22,44 @@ class LibraryController extends AbstractController
 {
     use CurrentUser;
 
+    /**
+     * F09 : jeux à cocher pour construire sa ludothèque. Base de données seulement, jamais BGG.
+     * Réponse : fiches de jeux de base (sans possession des autres membres), `owners` (nombre de membres, null sous le seuil),
+     * `inAssociation`, jamais un nom ni un identifiant de membre.
+     */
+    #[Route('/api/library/suggestions', name: 'api_library_suggestions', methods: ['GET'])]
+    public function suggestions(Request $request, GameRepository $games, UserGameRepository $userGames): JsonResponse
+    {
+        $user = $this->appUser();
+        if (!$user) {
+            return $this->json(['error' => 'Authentification requise.'], 401);
+        }
+
+        $page = max(1, $request->query->getInt('page', 1));
+        $rows = $userGames->suggestions($user, $page);
+        $hasMore = \count($rows) > UserGameRepository::SUGGESTION_PAGE_SIZE;
+        $rows = \array_slice($rows, 0, UserGameRepository::SUGGESTION_PAGE_SIZE);
+
+        $byId = [];
+        foreach ($games->findBy(['id' => array_column($rows, 'id')]) as $game) {
+            $byId[$game->getId()] = $game;
+        }
+        $items = [];
+        foreach ($rows as $row) {
+            if (!isset($byId[$row['id']])) {
+                continue;
+            }
+            $items[] = [...$byId[$row['id']]->jsonSerialize(), 'owned' => false, 'inAssociation' => $row['inAssociation'], 'owners' => $row['owners']];
+        }
+
+        return $this->json([
+            'items' => $items,
+            'page' => $page,
+            'hasMore' => $hasMore,
+            'ownedCount' => $userGames->countOwned($user),
+        ]);
+    }
+
     #[Route('/api/library/{gameId<\d+>}', name: 'api_library_add', methods: ['PUT'])]
     public function add(
         int $gameId,

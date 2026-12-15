@@ -17,6 +17,10 @@ class UserGameRepository
     public const ORIGIN_MYLUDO = 'myludo';
     public const ORIGIN_MANUAL = 'manual';
 
+    /** Un jeu possédé par moins de membres n'est jamais classé d'après ce compte : à ce niveau il désignerait presque un membre. */
+    public const SUGGESTION_MIN_OWNERS = 3;
+    public const SUGGESTION_PAGE_SIZE = 24;
+
     public function __construct(private readonly Connection $conn)
     {
     }
@@ -180,5 +184,47 @@ class UserGameRepository
         $kept = (int) $this->conn->fetchOne('SELECT COUNT(*) FROM user_game WHERE user_id = ?', [$user->getId()]);
 
         return ['removed' => $removed, 'kept' => $kept];
+    }
+
+    /**
+     * Jeux de base à proposer à un membre qui construit sa ludothèque : ceux qu'il n'a pas, la ludothèque de l'association
+     * d'abord, puis par nombre décroissant de membres qui les possèdent (l'appelant n'est pas compté), enfin par popularité BGG.
+     * `owners` reste null sous le seuil d'anonymat et ne sert alors pas au classement. Ni nom ni identifiant de membre ne sortent.
+     * Demande une ligne de plus que la page pour savoir s'il y en a une suivante.
+     *
+     * @return list<array{id: int, inAssociation: bool, owners: int|null}>
+     */
+    public function suggestions(User $user, int $page): array
+    {
+        $rows = $this->conn->fetchAllAssociative(
+            'SELECT g.id, (ag.game_id IS NOT NULL) AS in_association,
+                    CASE WHEN c.n >= :min THEN c.n END AS owners
+             FROM game g
+             LEFT JOIN association_game ag ON ag.game_id = g.id
+             LEFT JOIN (SELECT game_id, COUNT(*) AS n FROM user_game WHERE user_id <> :uid GROUP BY game_id) c ON c.game_id = g.id
+             WHERE g.is_expansion = false
+               AND NOT EXISTS (SELECT 1 FROM user_game mine WHERE mine.user_id = :uid AND mine.game_id = g.id)
+             ORDER BY (ag.game_id IS NOT NULL) DESC,
+                      COALESCE(CASE WHEN c.n >= :min THEN c.n END, 0) DESC,
+                      g.users_rated DESC NULLS LAST, g.id
+             LIMIT :limit OFFSET :offset',
+            [
+                'uid' => $user->getId(),
+                'min' => self::SUGGESTION_MIN_OWNERS,
+                'limit' => self::SUGGESTION_PAGE_SIZE + 1,
+                'offset' => ($page - 1) * self::SUGGESTION_PAGE_SIZE,
+            ],
+        );
+
+        return array_map(static fn (array $r): array => [
+            'id' => (int) $r['id'],
+            'inAssociation' => (bool) $r['in_association'],
+            'owners' => null === $r['owners'] ? null : (int) $r['owners'],
+        ], $rows);
+    }
+
+    public function countOwned(User $user): int
+    {
+        return (int) $this->conn->fetchOne('SELECT COUNT(*) FROM user_game WHERE user_id = ?', [$user->getId()]);
     }
 }
