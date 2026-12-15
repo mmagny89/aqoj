@@ -3,7 +3,7 @@ import { publisher, host } from '../legal'
 
 export default function LegalNoticePage() {
   return (
-    <LegalPage title="Mentions légales" updated="16 décembre 2026">
+    <LegalPage title="Mentions légales" updated="15 décembre 2026">
       <LegalSection title="Éditeur du site">
         <p>
           « À quoi on joue » est édité par {publisher.name}, {publisher.form}, à titre non commercial.

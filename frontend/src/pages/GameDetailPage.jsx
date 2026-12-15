@@ -6,6 +6,7 @@ import { AddPlayIcon } from '../components/icons'
 import OwnedToggle from '../components/OwnedToggle'
 import AssociationNote from '../components/AssociationNote'
 import RuleVideo from '../components/RuleVideo'
+import Explainers from '../components/Explainers'
 import { useAuth } from '../context/AuthContext'
 import { ErrorMessage, inputClass } from '../components/forms'
 import { familyLabel, attributeLabels } from '../utils/verbes'
@@ -150,6 +151,7 @@ export default function GameDetailPage() {
   const [game, setGame] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [owned, setOwned] = useState(null)
   const [descExpanded,  setDescExpanded]  = useState(false)
   const [showOriginal,  setShowOriginal]  = useState(false)
   const [similarGames,  setSimilarGames]  = useState(null)
@@ -291,6 +293,13 @@ export default function GameDetailPage() {
                 canEdit={Boolean(auth?.user?.isAnimator || auth?.user?.isAdmin) && !game.isExpansion}
               />
               <RuleVideo key={game.id} video={game.ruleVideo} />
+              <Explainers
+                key={`${game.id}-${owned ?? game.owned}`}
+                gameId={game.id}
+                owned={owned ?? game.owned === true}
+                explainers={game.explainers}
+                explain={owned === null ? game.explain : { volunteer: false, displayName: game.explain?.displayName ?? '' }}
+              />
               {hasFrName && (
                 <p className="text-sm text-stone-500 mt-0.5">{game.nameOriginal}</p>
               )}
@@ -355,7 +364,7 @@ export default function GameDetailPage() {
             {/* Bouton Enregistrer une partie */}
             <div className="mt-auto space-y-2 pt-2 border-t border-stone-100">
               {typeof game.owned === 'boolean' && (
-                <OwnedToggle key={game.id} gameId={game.id} owned={game.owned} />
+                <OwnedToggle key={game.id} gameId={game.id} owned={game.owned} onChange={setOwned} />
               )}
               {sessionDone ? (
                 <div role="status" className="flex items-center gap-3 font-bold text-brand-green">

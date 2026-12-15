@@ -25,6 +25,16 @@ class UserGameRepository
     {
     }
 
+    /** F18 : un jeu qui quitte la ludothèque emporte le volontariat à l'expliquer, dans la même opération. */
+    private function withdrawUnownedExplainers(int $userId): void
+    {
+        $this->conn->executeStatement(
+            'DELETE FROM explainer e WHERE e.user_id = ?
+             AND NOT EXISTS (SELECT 1 FROM user_game ug WHERE ug.user_id = e.user_id AND ug.game_id = e.game_id)',
+            [$userId],
+        );
+    }
+
     /**
      * Retourne la map [gameId => bggUserRating|null] pour tous les jeux
      * de la collection d'un utilisateur.
@@ -163,10 +173,15 @@ class UserGameRepository
      */
     public function remove(User $user, int $gameId): bool
     {
-        return (int) $this->conn->executeStatement(
-            'DELETE FROM user_game WHERE user_id = ? AND game_id = ?',
-            [$user->getId(), $gameId],
-        ) > 0;
+        return $this->conn->transactional(function () use ($user, $gameId): bool {
+            $removed = (int) $this->conn->executeStatement(
+                'DELETE FROM user_game WHERE user_id = ? AND game_id = ?',
+                [$user->getId(), $gameId],
+            ) > 0;
+            $this->withdrawUnownedExplainers((int) $user->getId());
+
+            return $removed;
+        });
     }
 
     /**
@@ -177,10 +192,15 @@ class UserGameRepository
      */
     public function clearForUser(User $user): array
     {
-        $removed = (int) $this->conn->executeStatement(
-            'DELETE FROM user_game WHERE user_id = ? AND origin IN (?, ?)',
-            [$user->getId(), self::ORIGIN_BGG, self::ORIGIN_MYLUDO],
-        );
+        $removed = $this->conn->transactional(function () use ($user): int {
+            $removed = (int) $this->conn->executeStatement(
+                'DELETE FROM user_game WHERE user_id = ? AND origin IN (?, ?)',
+                [$user->getId(), self::ORIGIN_BGG, self::ORIGIN_MYLUDO],
+            );
+            $this->withdrawUnownedExplainers((int) $user->getId());
+
+            return $removed;
+        });
         $kept = (int) $this->conn->fetchOne('SELECT COUNT(*) FROM user_game WHERE user_id = ?', [$user->getId()]);
 
         return ['removed' => $removed, 'kept' => $kept];

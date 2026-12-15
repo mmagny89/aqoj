@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Entity\Game;
 use App\Repository\AssociationGameRepository;
+use App\Repository\ExplainerRepository;
 use App\Repository\GameRepository;
 use App\Repository\UserGameRepository;
 use App\Repository\UserPreferenceRepository;
@@ -323,6 +324,7 @@ class GameController extends AbstractController
         UniverseResolver $universeResolver,
         GameSummary $summary,
         RuleVideoReader $ruleVideos,
+        ExplainerRepository $explainers,
     ): JsonResponse {
         $game = $repository->find($id);
 
@@ -442,6 +444,13 @@ class GameController extends AbstractController
         $data['summary'] = $summary->forUser($game, $user);
         $data['associationNote'] = $game->getAssociationNote();
         $data['ruleVideo'] = $ruleVideos->forGame($game->getId());
+        // F18 : volontaires pour expliquer (sans l'appelant) ; `explain` n'est proposé que pour un jeu possédé.
+        $data['explainers'] = null === $user ? ['names' => [], 'others' => 0] : $explainers->forGame($game->getId(), $user);
+        $data['explain'] = null;
+        if (null !== $user && $owned) {
+            $mine = $explainers->displayNameFor($user, $game->getId());
+            $data['explain'] = ['volunteer' => null !== $mine, 'displayName' => $mine ?? $explainers->lastDisplayName($user)];
+        }
 
         return $this->json($data);
     }

@@ -28,18 +28,18 @@ En tant que membre, je veux voir qui est volontaire pour m'expliquer un jeu, afi
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F18-S01 | Nominal | possesseur · coche · autre membre voit le nom saisi | F | |
-| F18-S02 | Droits | possesseur non volontaire · fiche d'un autre · absent | F | |
-| F18-S03 | Droits | jeu non possédé · PUT · 403/422 | F | |
-| F18-S04 | États | volontaire · « Je ne l'ai plus » · volontariat supprimé | F | |
-| F18-S05 | États | volontaire dont l'adhésion a expiré · fiche · absent | F | |
-| F18-S06 | Rejeu | double PUT · une ligne | F | |
-| F18-S07 | Intégrité | doublon (user, game) en SQL · refusé ; suppression du compte · cascade | B | |
-| F18-S08 | Données | réponse JSON · aucun e-mail ni id | F | |
-| F18-S09 | Abus | 121 écritures · refus | F | |
-| F18-S10 | Limites | 0 volontaire · bloc absent ; 25 · 20 + « et 5 autres » | F/UI | |
-| F18-S12 | Limites | nom vide, 1 ou 31 caractères, e-mail ou URL, octet NUL · 422 | F | |
-| F18-S11 | Interface | 390 px et bureau, clavier | UI | |
+| F18-S01 | Nominal | possesseur · coche · autre membre voit le nom saisi | F | ExplainerTest::testLePossesseurCocheEtUnAutreMembreVoitLeNomSaisi ; Explainers.test.jsx |
+| F18-S02 | Droits | possesseur non volontaire · fiche d'un autre · absent | F | ExplainerTest::testPosséderUnJeuNAfficheJamaisLeMembre |
+| F18-S03 | Droits | jeu non possédé · PUT · 403/422 | F | ExplainerTest::testUnJeuNonPossedeEstRefuse |
+| F18-S04 | États | volontaire · « Je ne l'ai plus » · volontariat supprimé | F | ExplainerTest::testDecocherEtNeLAvoirPlusRetirentLeVolontariat, testLeNettoyageDeLudotheque… ; GameDetailPage.test.jsx |
+| F18-S05 | États | volontaire dont l'adhésion a expiré · fiche · absent | F | ExplainerTest::testUnCompteExpireNApparaitPlus |
+| F18-S06 | Rejeu | double PUT · une ligne | F | ExplainerTest::testLeRejeuDuPutNeDoublePasEtMetLeNomAJour |
+| F18-S07 | Intégrité | doublon (user, game) en SQL · refusé ; suppression du compte · cascade | B | ExplainerTest::testLaCleUniqueRefuseLeDoublonEtLaSuppressionDuCompteCascade |
+| F18-S08 | Données | réponse JSON · aucun e-mail ni id | F | ExplainerTest::testLaReponseNeContientNiEmailNiIdentifiantDeMembre |
+| F18-S09 | Abus | 121 écritures · refus | F | ExplainerTest::testLe121eAppelDeLHeureRecoitUn429 |
+| F18-S10 | Limites | 0 volontaire · bloc absent ; 25 · 20 + « et 5 autres » | F/UI | ExplainerTest::testLaListeEstPlafonneeA20NomsTries ; Explainers.test.jsx |
+| F18-S12 | Limites | nom vide, 1 ou 31 caractères, e-mail ou URL, octet NUL · 422 | F | ExplainerTest::testLesNomsInvalidesSontRefuses |
+| F18-S11 | Interface | 390 px et bureau, clavier | UI | Explainers.test.jsx (clavier, libellé) ; 390 px non vérifié |
 
 ## Hors périmètre
 - Messagerie, rendez-vous, notification au volontaire, liste « mes jeux à expliquer » globale.
