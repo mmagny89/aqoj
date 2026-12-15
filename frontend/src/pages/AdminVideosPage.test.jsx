@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import AdminVideosPage from './AdminVideosPage'
 
@@ -11,13 +11,15 @@ const file = () => ({
     id: 5, youtubeId: 'yt5', title: 'Ludochrono - Azul', publishedAt: '2026-01-10 10:00:00',
     candidates: [{ id: 1, name: 'Azul', currentVideo: null }, { id: 2, name: 'Azul Duel', currentVideo: 'Ancienne vidéo' }],
   }],
+  pendingTotal: 1,
+  autoTotal: 1,
   auto: [{ id: 9, youtubeId: 'yt9', title: 'Ludochrono - Sagrada', game: { id: 3, name: 'Sagrada' } }],
 })
 
 describe('AdminVideosPage (F17)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    getAdminVideos.mockResolvedValue(file())
+    getAdminVideos.mockImplementation(async (q, tab) => ({ ...file(), pending: tab === 'pending' ? file().pending : [], auto: tab === 'auto' ? file().auto : [] }))
     attachRuleVideo.mockResolvedValue({ ok: true })
     ignoreRuleVideo.mockResolvedValue({ ok: true })
     detachRuleVideo.mockResolvedValue({ ok: true })
@@ -48,8 +50,23 @@ describe('AdminVideosPage (F17)', () => {
     render(<AdminVideosPage />)
     await userEvent.click(await screen.findByRole('button', { name: /Ignorer/ }))
     expect(ignoreRuleVideo).toHaveBeenCalledWith(5)
+    await userEvent.click(screen.getByRole('tab', { name: /Rattachées automatiquement/ }))
     await userEvent.click(await screen.findByRole('button', { name: /Détacher/ }))
     expect(detachRuleVideo).toHaveBeenCalledWith(9)
+  })
+
+  it('range les files en onglets avec leur total', async () => {
+    render(<AdminVideosPage />)
+    expect(await screen.findByRole('tab', { name: 'À arbitrer (1)', selected: true })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Détacher/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'Rattachées automatiquement (1)' }))
+    expect(screen.queryByRole('button', { name: /Ignorer/ })).not.toBeInTheDocument()
+  })
+
+  it('envoie la recherche au serveur après un court délai', async () => {
+    render(<AdminVideosPage />)
+    await userEvent.type(await screen.findByRole('searchbox', { name: /Rechercher/ }), 'azul')
+    await waitFor(() => expect(getAdminVideos).toHaveBeenLastCalledWith('azul', 'pending', 0))
   })
 
   it('affiche l’erreur du serveur', async () => {

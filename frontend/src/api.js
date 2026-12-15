@@ -115,7 +115,8 @@ export const putExplain = (id, displayName) =>
 export const deleteExplain = (id) => request(`/games/${id}/explain`, { method: 'DELETE' })
 
 // F17 : file d'arbitrage des vidéos de règles (admin). Chaque geste est idempotent ; `replace` confirme le remplacement.
-export const getAdminVideos = () => request('/admin/videos')
+export const getAdminVideos = (q = '', tab = 'pending', offset = 0) =>
+  request(`/admin/videos?${new URLSearchParams({ q, tab, offset: String(offset) })}`)
 export const attachRuleVideo = (id, gameId, replace = false) =>
   request(`/admin/videos/${id}/attach`, { method: 'POST', body: JSON.stringify({ gameId, replace }) })
 export const ignoreRuleVideo = (id) => request(`/admin/videos/${id}/ignore`, { method: 'POST' })

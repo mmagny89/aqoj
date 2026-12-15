@@ -21,9 +21,13 @@ class AdminVideosController extends AbstractController
     }
 
     #[Route('', name: 'admin_videos_list', methods: ['GET'])]
-    public function list(): JsonResponse
+    public function list(Request $request): JsonResponse
     {
-        return $this->json($this->curation->queue());
+        return $this->json($this->curation->queue(
+            (string) $request->query->get('q', ''),
+            (string) $request->query->get('tab', 'pending'),
+            $request->query->getInt('offset'),
+        ));
     }
 
     #[Route('/{id}/attach', name: 'admin_videos_attach', requirements: ['id' => '\d+'], methods: ['POST'])]

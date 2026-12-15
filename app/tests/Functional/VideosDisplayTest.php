@@ -31,6 +31,51 @@ final class VideosDisplayTest extends ApiTestCase
         self::assertGreaterThanOrEqual(35, $file['pendingTotal']);
     }
 
+    // La recherche filtre la file sans tenir compte des accents ni de la casse, et le total suit le filtre
+    public function testLaRechercheFiltreLaFile(): void
+    {
+        $client = static::createClient();
+        $admin = $this->admin($client);
+        $this->video('zd-rech-1', 'Ludochrono - Zzq Épée Magique');
+        $this->video('zd-rech-2', 'Ludochrono - Zzq Autre Jeu');
+
+        $file = $this->call($client, 'GET', '/api/admin/videos?q='.rawurlencode('zzq EPEE'), token: $admin);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $file['pendingTotal']);
+        self::assertSame('Ludochrono - Zzq Épée Magique', $file['pending'][0]['title']);
+        self::assertArrayHasKey('autoTotal', $file);
+    }
+
+    // Défilement : `offset` donne le lot suivant, l'onglet `auto` porte les mêmes infos de jeu, `totals` ne lit aucune liste
+    public function testLaFileSeLitParLotsEtParOnglet(): void
+    {
+        $client = static::createClient();
+        $admin = $this->admin($client);
+        $jeu = $this->jeu('Zzo Onglet');
+        $this->video('zd-ong-auto', 'Ludochrono - Zzo Onglet', 'auto', $jeu);
+        for ($i = 0; $i < 32; ++$i) {
+            $this->video(sprintf('zd-ong-%02d', $i), "Ludochrono - Zzo Lot $i");
+        }
+        $q = rawurlencode('zzo');
+
+        $premier = $this->call($client, 'GET', "/api/admin/videos?q=$q&tab=pending&offset=0", token: $admin);
+        $suite = $this->call($client, 'GET', "/api/admin/videos?q=$q&tab=pending&offset=30", token: $admin);
+        $auto = $this->call($client, 'GET', "/api/admin/videos?q=$q&tab=auto", token: $admin);
+        $totaux = $this->call($client, 'GET', "/api/admin/videos?q=$q&tab=totals", token: $admin);
+
+        self::assertCount(30, $premier['pending']);
+        self::assertSame([], $premier['auto']);
+        self::assertCount(2, $suite['pending']);
+        self::assertSame(32, $premier['pendingTotal']);
+        self::assertCount(1, $auto['auto']);
+        self::assertSame([], $auto['pending']);
+        foreach (['bggId', 'imageUrl', 'year', 'publisher'] as $cle) {
+            self::assertArrayHasKey($cle, $auto['auto'][0]['game']);
+        }
+        self::assertSame([[], [], 32, 1], [$totaux['pending'], $totaux['auto'], $totaux['pendingTotal'], $totaux['autoTotal']]);
+    }
+
     private function conn(): Connection
     {
         return static::getContainer()->get(Connection::class);
@@ -141,7 +186,12 @@ final class VideosDisplayTest extends ApiTestCase
         $file = $this->call($client, 'GET', '/api/admin/videos', token: $admin);
         self::assertResponseIsSuccessful();
         $ligne = array_values(array_filter($file['pending'], static fn (array $v): bool => $v['id'] === $video))[0];
-        self::assertSame([['id' => $jeu, 'name' => 'Zzd Rattache', 'currentVideo' => null]], $ligne['candidates'], 'Les extensions ne sont pas proposées.');
+        self::assertCount(1, $ligne['candidates'], 'Les extensions ne sont pas proposées.');
+        $candidat = $ligne['candidates'][0];
+        self::assertSame([$jeu, 'Zzd Rattache', null], [$candidat['id'], $candidat['name'], $candidat['currentVideo']]);
+        foreach (['bggId', 'imageUrl', 'year', 'publisher'] as $cle) {
+            self::assertArrayHasKey($cle, $candidat, 'De quoi départager deux jeux homonymes.');
+        }
 
         $this->call($client, 'POST', "/api/admin/videos/$video/attach", ['gameId' => $jeu], $admin);
         self::assertResponseStatusCodeSame(200);
