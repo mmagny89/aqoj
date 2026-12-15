@@ -29,14 +29,14 @@ En tant que membre, je veux voir sur chaque jeu une ou deux familles que je comp
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F01-S01 | Nominal | un jeu coopératif de 45 min, complexité 2 · calcul · Coopératif, Rapide absent, Familial présent | U | |
-| F01-S02 | Limites | durée 30 puis 31 · calcul · Rapide à 30 seulement | U | |
-| F01-S03 | Limites | complexité 2,5 puis 2,6 · calcul · Familial à 2,5 seulement | U | |
-| F01-S04 | Erreurs | mécaniques `null` ou `[]`, tout à 0 · calcul · liste vide, aucune exception | U | |
-| F01-S05 | Rejeu | commande lancée deux fois · état identique, aucune écriture inutile | F | |
-| F01-S06 | Intégrité | migration sur base existante · colonne `'[]'` non nulle partout | B | |
-| F01-S07 | Droits | `/api/catalogue/games/{id}` · pas de `audience_families` | F | |
-| F01-S08 | États | un jeu enrichi après coup · familles recalculées | F | |
+| F01-S01 | Nominal | un jeu coopératif de 45 min, complexité 2 · calcul · Coopératif, Rapide absent, Familial présent | U | `AudienceFamiliesTest::testUnJeuCooperatifDe45MinutesEstCooperatifEtFamilialPasRapide` |
+| F01-S02 | Limites | durée 30 puis 31 · calcul · Rapide à 30 seulement | U | `AudienceFamiliesTest::testRapideA30MinutesSeulement` |
+| F01-S03 | Limites | complexité 2,5 puis 2,6 · calcul · Familial à 2,5 seulement | U | `AudienceFamiliesTest::testFamilialA25SeulementEtSansDonneeDePoids` |
+| F01-S04 | Erreurs | mécaniques `null` ou `[]`, tout à 0 · calcul · liste vide, aucune exception | U | `AudienceFamiliesTest::testUnJeuNonEnrichiNAAucuneFamille` |
+| F01-S05 | Rejeu | commande lancée deux fois · état identique, aucune écriture inutile | F | `TaxonomyBasculeTest::testLaCommandeRejoueeNeReecritAucuneLigne` |
+| F01-S06 | Intégrité | migration sur base existante · colonne `'[]'` non nulle partout | B | `TaxonomyBasculeTest::testLesColonnesSontNonNullesAvecLeursDefauts` |
+| F01-S07 | Droits | `/api/catalogue/games/{id}` · pas de `audience_families` | F | `TaxonomyBasculeTest::testLeCatalogueNExposeAucuneNouvelleColonne` |
+| F01-S08 | États | un jeu enrichi après coup · familles recalculées | F | `TaxonomyBasculeTest::testUnJeuEnrichiApresCoupVoitSesFamillesRecalculees` |
 
 ## Hors périmètre
 - Affichage (F03), dictionnaire (F04), univers (F02).

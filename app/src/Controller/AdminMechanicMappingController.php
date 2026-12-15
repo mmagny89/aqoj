@@ -6,8 +6,9 @@ namespace App\Controller;
 
 use App\Entity\MechanicMapping;
 use App\Repository\MechanicMappingRepository;
+use App\Service\ActionVerbResolver;
 use App\Service\ActionVerbs;
-use App\Service\MechanicFamilyResolver;
+use App\Service\TaxonomyRecomputer;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -24,7 +25,8 @@ class AdminMechanicMappingController extends AbstractController
     public function __construct(
         private readonly MechanicMappingRepository $repository,
         private readonly EntityManagerInterface $em,
-        private readonly MechanicFamilyResolver $familyResolver,
+        private readonly ActionVerbResolver $familyResolver,
+        private readonly TaxonomyRecomputer $recomputer,
     ) {
     }
 
@@ -233,56 +235,8 @@ class AdminMechanicMappingController extends AbstractController
     {
         // 177 000 jeux : bien au-delà des 30 s de max_execution_time (sinon le serveur renvoie une page HTML).
         set_time_limit(0);
-        $this->familyResolver->invalidateCache();
+        $report = $this->recomputer->recomputeAll();
 
-        $conn = $this->em->getConnection();
-        $batchSize = 200;
-        $lastId = 0;
-        $count = 0;
-
-        while (true) {
-            $rows = $conn->fetchAllAssociative(
-                'SELECT id, mechanics FROM game WHERE id > ? ORDER BY id ASC LIMIT ?',
-                [$lastId, $batchSize]
-            );
-
-            if (empty($rows)) {
-                break;
-            }
-
-            $casesFamilies = [];
-            $casesEngines = [];
-            $paramsFamilies = [];
-            $paramsEngines = [];
-            $ids = [];
-
-            foreach ($rows as $row) {
-                $resolved = $this->familyResolver->resolve(json_decode($row['mechanics'], true) ?? []);
-
-                $casesFamilies[] = 'WHEN id = ? THEN ?::jsonb';
-                $paramsFamilies[] = $row['id'];
-                $paramsFamilies[] = json_encode($resolved['families']);
-
-                $casesEngines[] = 'WHEN id = ? THEN ?::jsonb';
-                $paramsEngines[] = $row['id'];
-                $paramsEngines[] = json_encode($resolved['detectedEngines']);
-
-                $ids[] = $row['id'];
-                ++$count;
-            }
-
-            $placeholders = implode(', ', array_fill(0, \count($ids), '?'));
-            $conn->executeStatement(
-                'UPDATE game SET
-                    mechanic_families = CASE '.implode(' ', $casesFamilies).' END,
-                    detected_engines  = CASE '.implode(' ', $casesEngines).' END
-                WHERE id IN ('.$placeholders.')',
-                array_merge($paramsFamilies, $paramsEngines, $ids)
-            );
-
-            $lastId = (int) end($ids);
-        }
-
-        return $this->json(['updated' => $count]);
+        return $this->json(['updated' => $report['updated'], 'scanned' => $report['scanned']]);
     }
 }

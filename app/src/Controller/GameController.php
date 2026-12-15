@@ -9,10 +9,10 @@ use App\Repository\AssociationGameRepository;
 use App\Repository\GameRepository;
 use App\Repository\UserGameRepository;
 use App\Repository\UserPreferenceRepository;
+use App\Service\ActionVerbResolver;
 use App\Service\BggApiService;
 use App\Service\ContextFilters;
 use App\Service\GameEnrichmentService;
-use App\Service\MechanicFamilyResolver;
 use App\Service\RecommendationService;
 use App\Service\UniverseResolver;
 use App\Translation\DescriptionTranslator;
@@ -302,7 +302,7 @@ class GameController extends AbstractController
         int $id,
         GameRepository $repository,
         UserGameRepository $userGameRepository,
-        MechanicFamilyResolver $familyResolver,
+        ActionVerbResolver $familyResolver,
         GameEnrichmentService $enrichmentService,
         DescriptionTranslator $translator,
         AssociationGameRepository $associationGames,

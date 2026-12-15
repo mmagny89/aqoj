@@ -9,9 +9,9 @@ use App\Repository\MechanicMappingRepository;
 
 /**
  * Classe les mécaniques BGG d'un jeu en verbes d'action et en attributs (F04).
- * Le nom de la classe est conservé : le renommage suivra avec la bascule des données de `game` (F05).
+ * Résolveur de verbes (F05) : sert aussi à poser les familles grand public (F01), qui lisent les verbes.
  */
-class MechanicFamilyResolver
+class ActionVerbResolver
 {
     /** @var array<string, array{action: ?string, attribute: ?string}>|null */
     private ?array $mappings = null;
@@ -24,8 +24,8 @@ class MechanicFamilyResolver
      * - verbs      : verbes du jeu, du plus au moins représenté ; à égalité, les structurants d'abord
      * - solo, campagne : attributs du jeu
      * - unknown    : mécaniques absentes de la table (« à classer »), qui n'écartent rien
-     * - families, detectedEngines : alias transitoires (verbes ; verbes structurants) lus par les colonnes de `game`
-     *   jusqu'à F05.
+     * - families, detectedEngines : alias transitoires (verbes ; verbes structurants) qui alimentent les anciennes
+     *   colonnes de `game` jusqu'à F06, qui les supprime.
      *
      * @param string[] $bggMechanics
      *
@@ -79,9 +79,53 @@ class MechanicFamilyResolver
         ];
     }
 
-    public function resolveForGame(Game $game): array
+    /**
+     * Verbes, attributs et familles grand public d'un jeu, d'après ses seules données en base (aucun appel BGG).
+     * Mécaniques ou catégories absentes = listes vides, jamais d'exception.
+     *
+     * @param string[]|null $categories
+     * @param string[]|null $mechanics
+     * @param int[]|null    $bestPlayers
+     *
+     * @return array{verbs: string[], solo: bool, campagne: bool, unknown: string[], families: string[], detectedEngines: string[], audience: string[]}
+     */
+    public function classify(
+        ?array $categories,
+        ?array $mechanics,
+        ?int $minAge,
+        int $maxPlayers,
+        ?array $bestPlayers,
+        int $playingTime,
+        float $complexity,
+    ): array {
+        $categories ??= [];
+        $resolved = $this->resolve($mechanics ?? []);
+        $resolved['audience'] = AudienceFamilies::compute(
+            $categories,
+            $mechanics ?? [],
+            $resolved['verbs'],
+            $minAge,
+            $maxPlayers,
+            $bestPlayers,
+            $playingTime,
+            $complexity,
+        );
+
+        return $resolved;
+    }
+
+    /** @return array{verbs: string[], solo: bool, campagne: bool, unknown: string[], families: string[], detectedEngines: string[], audience: string[]} */
+    public function classifyGame(Game $game): array
     {
-        return $this->resolve($game->getMechanics());
+        return $this->classify(
+            $game->getCategories(),
+            $game->getMechanics(),
+            $game->getMinAge(),
+            $game->getMaxPlayers(),
+            $game->getBestPlayers(),
+            $game->getPlayingTime(),
+            $game->getComplexity(),
+        );
     }
 
     /** @return array<string, array{action: ?string, attribute: ?string}> mécanique BGG => verbe / attribut */

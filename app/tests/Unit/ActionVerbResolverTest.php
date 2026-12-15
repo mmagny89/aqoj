@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Unit;
 
 use App\Repository\MechanicMappingRepository;
+use App\Service\ActionVerbResolver;
 use App\Service\ActionVerbs;
-use App\Service\MechanicFamilyResolver;
 use PHPUnit\Framework\TestCase;
 
-final class MechanicFamilyResolverTest extends TestCase
+final class ActionVerbResolverTest extends TestCase
 {
-    private MechanicFamilyResolver $resolver;
+    private ActionVerbResolver $resolver;
 
     protected function setUp(): void
     {
@@ -28,7 +28,7 @@ final class MechanicFamilyResolverTest extends TestCase
             'Semi-Cooperative Game' => ['action' => null, 'attribute' => null],
         ]);
 
-        $this->resolver = new MechanicFamilyResolver($repository);
+        $this->resolver = new ActionVerbResolver($repository);
     }
 
     // F04-S01

@@ -24,12 +24,12 @@ En tant que système, je veux porter sur chaque jeu ses verbes, ses attributs et
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F05-S01 | Nominal | jeu enrichi · enrichissement · verbes, attributs, familles posés | F | |
-| F05-S02 | Rejeu | commande deux fois · seconde passe sans écriture | F | |
-| F05-S03 | Intégrité | migration sur base existante · aucune valeur NULL, défauts `'[]'` | B | |
-| F05-S04 | Erreurs | mécaniques `null` · calcul · liste vide sans exception | U | |
-| F05-S05 | Droits | `/api/catalogue/games/{id}` · aucun champ nouveau | F | |
-| F05-S06 | États | admin change un verbe · recalcul des jeux concernés | F | |
+| F05-S01 | Nominal | jeu enrichi · enrichissement · verbes, attributs, familles posés | F | `TaxonomyBasculeTest::testLEnrichissementPoseVerbesAttributsEtFamilles` |
+| F05-S02 | Rejeu | commande deux fois · seconde passe sans écriture | F | `TaxonomyBasculeTest::testLaCommandeRejoueeNeReecritAucuneLigne` |
+| F05-S03 | Intégrité | migration sur base existante · aucune valeur NULL, défauts `'[]'` | B | `TaxonomyBasculeTest::testLesColonnesSontNonNullesAvecLeursDefauts` |
+| F05-S04 | Erreurs | mécaniques `null` · calcul · liste vide sans exception | U | `AudienceFamiliesTest::testLeResolveurAccepteDesMecaniquesNullSansException` |
+| F05-S05 | Droits | `/api/catalogue/games/{id}` · aucun champ nouveau | F | `TaxonomyBasculeTest::testLeCatalogueNExposeAucuneNouvelleColonne` |
+| F05-S06 | États | admin change un verbe · recalcul des jeux concernés | F | `TaxonomyBasculeTest::testChangerUnVerbeRecalculeLesJeuxConcernes` |
 
 ## Hors périmètre
 - Similarité, recommandations, goûts (F06) ; interface (F03).
