@@ -1,7 +1,7 @@
 # Headless : l'accueil est servi par Vite (service node, port 5173), pas par Caddy qui ne route que /api.
 export BASE_URL ?= http://localhost:5173
 
-.PHONY: up down build logs restart shell-php shell-node console test test-only stan lint qualite ci check test-ui test-ui-cible controle-leger avant-merge merger avant-pr hooks sauvegarde
+.PHONY: up down build logs restart shell-php shell-node console test test-only avant-integration stan lint qualite ci check test-ui test-ui-cible controle-leger avant-merge merger avant-pr hooks sauvegarde
 
 # Les commandes passent par la clé de service (php, node, worker, database), jamais par le nom de conteneur.
 up:
@@ -65,8 +65,11 @@ test-ui-cible:
 # Contrôle léger du push vers develop/main (style, analyse).
 controle-leger: lint stan
 
-# Niveaux de contrôle (.claude/rules/tests.md) : branche de travail = ciblé ; fusion dans develop/main = complet
-# (ceci, Playwright compris) ; push = léger, sauté si le contenu vient de passer le complet.
+# Niveaux de contrôle (.claude/rules/tests.md) : branche de travail = ciblé ; fusion dans develop = portes de la CI
+# + Playwright ciblé ; fusion dans main = tout ; push = léger, sauté si le contenu vient d'être contrôlé.
+avant-integration: check
+	E2E_PROJET=tous outils/e2e.sh --cible
+
 avant-merge: check test-ui
 	outils/controles.sh marquer complet
 

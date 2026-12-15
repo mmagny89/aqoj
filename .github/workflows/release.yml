@@ -35,7 +35,7 @@ jobs:
         working-directory: .
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Un tag pose sur un commit dont le CHANGELOG ne dit rien produirait une
       # release vide, que personne ne remarquerait avant d'en avoir besoin. Le
