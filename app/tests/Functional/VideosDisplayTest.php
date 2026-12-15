@@ -55,7 +55,7 @@ final class VideosDisplayTest extends ApiTestCase
         $jeu = $this->jeu('Zzo Onglet');
         $this->video('zd-ong-auto', 'Ludochrono - Zzo Onglet', 'auto', $jeu);
         for ($i = 0; $i < 32; ++$i) {
-            $this->video(sprintf('zd-ong-%02d', $i), "Ludochrono - Zzo Lot $i");
+            $this->video(\sprintf('zd-ong-%02d', $i), "Ludochrono - Zzo Lot $i");
         }
         $q = rawurlencode('zzo');
 
