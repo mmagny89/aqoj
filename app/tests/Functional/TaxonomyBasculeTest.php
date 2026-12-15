@@ -69,8 +69,6 @@ final class TaxonomyBasculeTest extends ApiTestCase
         self::assertTrue($game->isSolo());
         self::assertTrue($game->isCampaign());
         self::assertSame(['cooperatif', 'ambiance', 'rapide'], $game->getAudienceFamilies());
-        // Anciennes colonnes toujours alimentées jusqu'à F06.
-        self::assertContains('ouvriers', $game->getMechanicFamilies());
     }
 
     // F01-S08 : un jeu enrichi après coup voit ses familles recalculées
@@ -130,8 +128,8 @@ final class TaxonomyBasculeTest extends ApiTestCase
         self::assertStringContainsString("'[]'", $defauts['audience_families']);
         self::assertSame('false', $defauts['is_solo']);
         self::assertSame('false', $defauts['is_campaign']);
-        // Les anciennes colonnes restent jusqu'à F06.
-        self::assertSame(3, (int) $conn->fetchOne("SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'game' AND column_name IN ('mechanic_families', 'detected_engines', 'primary_engine')"));
+        // F06 : les anciennes colonnes ont disparu de la base.
+        self::assertSame(0, (int) $conn->fetchOne("SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'game' AND column_name IN ('mechanic_families', 'detected_engines', 'primary_engine')"));
 
         // Un jeu inséré sans rien dire des nouvelles colonnes (non enrichi) garde les défauts.
         $id = $this->inserer(990504, 'Zztaxo Vide', [], []);

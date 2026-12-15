@@ -101,7 +101,7 @@ final class AssociationLibraryTest extends ApiTestCase
     {
         $conn = static::getContainer()->get(Connection::class);
         $conn->executeStatement(
-            "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, year_published, is_expansion, mechanic_families, created_at)
+            "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, year_published, is_expansion, action_verbs, created_at)
              VALUES (?, ?, 2, 4, 30, 2, '[]', '[]', 2020, FALSE, '[]', NOW())",
             ['zzas'.md5($nom), $nom],
         );

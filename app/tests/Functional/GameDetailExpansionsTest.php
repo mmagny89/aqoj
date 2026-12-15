@@ -46,7 +46,7 @@ final class GameDetailExpansionsTest extends ApiTestCase
         $conn = static::getContainer()->get(Connection::class);
         $conn->executeStatement(
             "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics,
-                               year_published, rating_bgg, users_rated, is_expansion, mechanic_families, expansion_bgg_ids, created_at)
+                               year_published, rating_bgg, users_rated, is_expansion, action_verbs, expansion_bgg_ids, created_at)
              VALUES (?, ?, 2, 4, 45, 2.0, '[]', '[\"Dice Rolling\"]', 2020, ?, 500, ?, '[]', ?, NOW())",
             [$bggId ?? 'zz'.md5($nom), $nom, $note, $extension ? 't' : 'f', json_encode($extensions)],
         );

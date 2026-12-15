@@ -23,13 +23,11 @@ class ActionVerbResolver
     /**
      * - verbs      : verbes du jeu, du plus au moins représenté ; à égalité, les structurants d'abord
      * - solo, campagne : attributs du jeu
-     * - unknown    : mécaniques absentes de la table (« à classer »), qui n'écartent rien
-     * - families, detectedEngines : alias transitoires (verbes ; verbes structurants) qui alimentent les anciennes
-     *   colonnes de `game` jusqu'à F06, qui les supprime.
+     * - unknown    : mécaniques absentes de la table (« à classer »), qui n'écartent rien.
      *
      * @param string[] $bggMechanics
      *
-     * @return array{verbs: string[], solo: bool, campagne: bool, unknown: string[], families: string[], detectedEngines: string[]}
+     * @return array{verbs: string[], solo: bool, campagne: bool, unknown: string[]}
      */
     public function resolve(array $bggMechanics): array
     {
@@ -74,8 +72,6 @@ class ActionVerbResolver
             'solo' => isset($attributes['solo']),
             'campagne' => isset($attributes['campagne']),
             'unknown' => array_keys($unknown),
-            'families' => $verbs,
-            'detectedEngines' => array_values(array_filter($verbs, ActionVerbs::isStructurant(...))),
         ];
     }
 
@@ -87,7 +83,7 @@ class ActionVerbResolver
      * @param string[]|null $mechanics
      * @param int[]|null    $bestPlayers
      *
-     * @return array{verbs: string[], solo: bool, campagne: bool, unknown: string[], families: string[], detectedEngines: string[], audience: string[]}
+     * @return array{verbs: string[], solo: bool, campagne: bool, unknown: string[], audience: string[]}
      */
     public function classify(
         ?array $categories,
@@ -114,7 +110,7 @@ class ActionVerbResolver
         return $resolved;
     }
 
-    /** @return array{verbs: string[], solo: bool, campagne: bool, unknown: string[], families: string[], detectedEngines: string[], audience: string[]} */
+    /** @return array{verbs: string[], solo: bool, campagne: bool, unknown: string[], audience: string[]} */
     public function classifyGame(Game $game): array
     {
         return $this->classify(

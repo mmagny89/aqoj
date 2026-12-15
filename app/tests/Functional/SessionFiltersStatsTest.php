@@ -16,7 +16,7 @@ final class SessionFiltersStatsTest extends ApiTestCase
         $conn = static::getContainer()->get(Connection::class);
         foreach (['Zzazul' => 'zzazul', 'Zzcatan' => 'zzcatan'] as $name => $bggId) {
             $conn->executeStatement(
-                "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, mechanic_families, created_at)
+                "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, action_verbs, created_at)
                  VALUES (?, ?, 2, 4, 30, 2.0, '[]', '[]', '[]', NOW())",
                 [$bggId, $name],
             );

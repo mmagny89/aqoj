@@ -16,9 +16,9 @@ final class StylesDeJeuMyLudoTest extends ApiTestCase
         $conn = static::getContainer()->get(Connection::class);
 
         foreach ([
-            ['Zzstyle Ouvriers 1', ['worker_placement'], ['Economic']],
-            ['Zzstyle Ouvriers 2', ['worker_placement'], ['Economic', 'Farming', 'Expansion for Base-game']],
-            ['Zzstyle Encheres', ['auction'], ['Economic']],
+            ['Zzstyle Ouvriers 1', ['ouvriers'], ['Economic']],
+            ['Zzstyle Ouvriers 2', ['ouvriers'], ['Economic', 'Farming', 'Expansion for Base-game']],
+            ['Zzstyle Encheres', ['encheres'], ['Economic']],
         ] as [$nom, $familles, $categories]) {
             $this->jeu($conn, $nom, $familles, $categories);
             $conn->executeStatement(
@@ -27,12 +27,12 @@ final class StylesDeJeuMyLudoTest extends ApiTestCase
             );
         }
         // Un jeu importé mais pas encore enrichi : compté, mais pas analysé.
-        $conn->executeStatement("INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, mechanic_families, created_at) VALUES ('zzstyle-vide', 'Zzstyle Vide', 2, 4, 30, 0, '[]', '[]', '[]', NOW())");
+        $conn->executeStatement("INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, action_verbs, created_at) VALUES ('zzstyle-vide', 'Zzstyle Vide', 2, 4, 30, 0, '[]', '[]', '[]', NOW())");
         $conn->executeStatement('INSERT INTO user_game (user_id, game_id) VALUES ((SELECT id FROM app_user WHERE email = ?), (SELECT id FROM game WHERE name = ?))', ['myludo-styles@example.test', 'Zzstyle Vide']);
 
         $prefs = $this->call($client, 'POST', '/api/user/preferences/recompute', token: $token);
 
-        self::assertSame(['worker_placement', 'auction'], $prefs['topEngines']);
+        self::assertSame(['ouvriers', 'encheres'], $prefs['topEngines']);
         self::assertSame('Economic', $prefs['topCategories'][0]);
         self::assertContains('Farming', $prefs['topCategories']);
         self::assertNotContains('Expansion for Base-game', $prefs['topCategories']);
@@ -47,22 +47,22 @@ final class StylesDeJeuMyLudoTest extends ApiTestCase
         $conn = static::getContainer()->get(Connection::class);
 
         // Un seul jeu noté 7 (4 points + 1) contre six jeux sans note (6 points) : la note ne noie pas la collection.
-        $this->jeu($conn, 'Zzmixte Note', ['auction'], []);
+        $this->jeu($conn, 'Zzmixte Note', ['encheres'], []);
         $conn->executeStatement('INSERT INTO user_game (user_id, game_id, bgg_user_rating) VALUES ((SELECT id FROM app_user WHERE email = ?), (SELECT id FROM game WHERE name = ?), 7)', ['mixte-styles@example.test', 'Zzmixte Note']);
         foreach (['A', 'B', 'C', 'D', 'E', 'F'] as $lettre) {
-            $this->jeu($conn, 'Zzmixte '.$lettre, ['worker_placement'], []);
+            $this->jeu($conn, 'Zzmixte '.$lettre, ['ouvriers'], []);
             $conn->executeStatement('INSERT INTO user_game (user_id, game_id) VALUES ((SELECT id FROM app_user WHERE email = ?), (SELECT id FROM game WHERE name = ?))', ['mixte-styles@example.test', 'Zzmixte '.$lettre]);
         }
 
         $prefs = $this->call($client, 'POST', '/api/user/preferences/recompute', token: $token);
 
-        self::assertSame(['worker_placement', 'auction'], $prefs['topEngines']);
+        self::assertSame(['ouvriers', 'encheres'], $prefs['topEngines']);
     }
 
     private function jeu(Connection $conn, string $nom, array $familles, array $categories): void
     {
         $conn->executeStatement(
-            "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, mechanic_families, created_at)
+            "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, action_verbs, created_at)
              VALUES (?, ?, 2, 4, 45, 2.0, ?, '[\"Dice Rolling\"]', ?, NOW())",
             ['zz'.md5($nom), $nom, json_encode($categories), json_encode($familles)],
         );

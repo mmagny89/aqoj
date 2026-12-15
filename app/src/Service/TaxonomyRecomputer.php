@@ -9,12 +9,11 @@ use Doctrine\DBAL\Connection;
 /**
  * Recalcule, pour tous les jeux et par lots, verbes, attributs et familles grand public (F05, F01).
  * Rejouable : une ligne dont les valeurs calculées sont déjà celles de la base n'est pas réécrite.
- * Les anciennes colonnes (`mechanic_families`, `detected_engines`) suivent jusqu'à F06.
  */
 class TaxonomyRecomputer
 {
     private const READ = 'SELECT id, categories, mechanics, min_age, max_players, best_players, playing_time, complexity,
-            action_verbs, is_solo, is_campaign, audience_families, mechanic_families, detected_engines
+            action_verbs, is_solo, is_campaign, audience_families
         FROM game WHERE id > ? ORDER BY id ASC LIMIT ?';
 
     public function __construct(
@@ -58,9 +57,7 @@ class TaxonomyRecomputer
                 $same = $this->list($row['action_verbs']) === $new['verbs']
                     && (bool) $row['is_solo'] === $new['solo']
                     && (bool) $row['is_campaign'] === $new['campagne']
-                    && $this->list($row['audience_families']) === $new['audience']
-                    && $this->list($row['mechanic_families']) === $new['families']
-                    && $this->list($row['detected_engines']) === $new['detectedEngines'];
+                    && $this->list($row['audience_families']) === $new['audience'];
                 if (!$same) {
                     $changed[] = [(int) $row['id'], $new];
                 }
@@ -87,7 +84,7 @@ class TaxonomyRecomputer
         $values = [];
         $params = [];
         foreach ($changed as [$id, $new]) {
-            $values[] = '(?::int, ?::jsonb, ?::boolean, ?::boolean, ?::jsonb, ?::jsonb, ?::jsonb)';
+            $values[] = '(?::int, ?::jsonb, ?::boolean, ?::boolean, ?::jsonb)';
             array_push(
                 $params,
                 $id,
@@ -95,15 +92,13 @@ class TaxonomyRecomputer
                 $new['solo'] ? 'true' : 'false',
                 $new['campagne'] ? 'true' : 'false',
                 json_encode($new['audience']),
-                json_encode($new['families']),
-                json_encode($new['detectedEngines']),
             );
         }
 
         $this->connection->executeStatement(
             'UPDATE game g SET action_verbs = v.verbs, is_solo = v.solo, is_campaign = v.campaign,
-                audience_families = v.audience, mechanic_families = v.families, detected_engines = v.engines
-            FROM (VALUES '.implode(', ', $values).') AS v(id, verbs, solo, campaign, audience, families, engines)
+                audience_families = v.audience
+            FROM (VALUES '.implode(', ', $values).') AS v(id, verbs, solo, campaign, audience)
             WHERE g.id = v.id',
             $params,
         );

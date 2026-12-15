@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Service\AudienceFamilies;
 use Doctrine\DBAL\Connection;
 
 final class HomeRecommendationTest extends ApiTestCase
@@ -73,18 +74,18 @@ final class HomeRecommendationTest extends ApiTestCase
         $client = static::createClient();
         $token = $this->register($client, 'gouts@example.test');
         $annee = (int) date('Y');
-        $this->creerJeu('Zzgout Coop', $annee, 2.0, 7.8, 3000, familles: ['cooperation']);
-        $this->creerJeu('Zzgout Encheres', $annee, 2.0, 7.8, 3000, familles: ['auction']);
+        $this->creerJeu('Zzgout Coop', $annee, 2.0, 7.8, 3000, familles: ['cooperatif']);
+        $this->creerJeu('Zzgout Encheres', $annee, 2.0, 7.8, 3000, familles: ['duo']);
 
-        $reponse = $this->call($client, 'PUT', '/api/user/taste', ['families' => ['cooperation']], $token);
+        $reponse = $this->call($client, 'PUT', '/api/user/taste', ['families' => ['cooperatif']], $token);
         self::assertResponseIsSuccessful();
-        self::assertSame(['cooperation'], $reponse['declaredFamilies']);
+        self::assertSame(['cooperatif'], $reponse['declaredFamilies']);
 
         $reco = $this->call($client, 'GET', '/api/games/home-reco', token: $token);
 
         self::assertFalse($reco['coldStart']);
-        self::assertSame(['cooperation'], $reco['families']);
-        self::assertSame(['cooperation'], $reco['declared']);
+        self::assertSame(['cooperatif'], $reco['families']);
+        self::assertSame(['cooperatif'], $reco['declared']);
         // Les goûts n'orientent plus les nouveautés : ils classent les décennies et les recommandations.
         $recents = array_column(array_column($reco['recent'], 'game'), 'name');
         sort($recents);
@@ -365,7 +366,7 @@ final class HomeRecommendationTest extends ApiTestCase
         $client = static::createClient();
         $token = $this->register($client, 'melange@example.test');
         $annee = (int) date('Y');
-        $this->creerJeu('Zzmel Possede', $annee - 8, 2.0, 8.0, 3000, familles: ['auction', 'deck_building']);
+        $this->creerJeu('Zzmel Possede', $annee - 8, 2.0, 8.0, 3000, familles: ['duo', 'paquet']);
         static::getContainer()->get(Connection::class)->executeStatement(
             'INSERT INTO user_game (user_id, game_id, bgg_user_rating)
              VALUES ((SELECT id FROM app_user WHERE email = ?), (SELECT id FROM game WHERE bgg_id = ?), 8)',
@@ -373,13 +374,13 @@ final class HomeRecommendationTest extends ApiTestCase
         );
 
         $sans = $this->call($client, 'GET', '/api/games/home-reco', token: $token);
-        self::assertEqualsCanonicalizing(['auction', 'deck_building'], $sans['families']);
+        self::assertEqualsCanonicalizing(['duo', 'paquet'], $sans['families']);
 
-        $this->call($client, 'PUT', '/api/user/taste', ['families' => ['cooperation']], $token);
+        $this->call($client, 'PUT', '/api/user/taste', ['families' => ['cooperatif']], $token);
         $avec = $this->call($client, 'GET', '/api/games/home-reco', token: $token);
 
-        self::assertSame('cooperation', $avec['families'][0]);
-        self::assertEqualsCanonicalizing(['cooperation', 'auction', 'deck_building'], $avec['families']);
+        self::assertSame('cooperatif', $avec['families'][0]);
+        self::assertEqualsCanonicalizing(['cooperatif', 'duo', 'paquet'], $avec['families']);
     }
 
     public function testLaTableChoisieEstEnregistreeEtRenduePourLAccueil(): void
@@ -404,23 +405,23 @@ final class HomeRecommendationTest extends ApiTestCase
         $this->call($client, 'PUT', '/api/user/table', ['players' => 3, 'maxTime' => 30], $token);
 
         $this->call($client, 'POST', '/api/user/preferences/recompute', token: $token);
-        $this->call($client, 'PUT', '/api/user/taste', ['families' => ['auction']], $token);
+        $this->call($client, 'PUT', '/api/user/taste', ['families' => ['duo']], $token);
 
         $prefs = $this->call($client, 'GET', '/api/user/preferences', token: $token);
         self::assertSame(['players' => 3, 'maxTime' => 30], $prefs['table']);
-        self::assertSame(['auction'], $prefs['declaredFamilies']);
+        self::assertSame(['duo'], $prefs['declaredFamilies']);
     }
 
     public function testLExportDesDonneesInclutLesGoutsEtLaTable(): void
     {
         $client = static::createClient();
         $token = $this->register($client, 'exportgouts@example.test');
-        $this->call($client, 'PUT', '/api/user/taste', ['families' => ['cooperation']], $token);
+        $this->call($client, 'PUT', '/api/user/taste', ['families' => ['cooperatif']], $token);
         $this->call($client, 'PUT', '/api/user/table', ['players' => 5, 'maxTime' => 45], $token);
 
         $export = $this->call($client, 'GET', '/api/user/export', token: $token);
 
-        self::assertSame('["cooperation"]', $export['preferences']['declaredFamilies']);
+        self::assertSame('["cooperatif"]', $export['preferences']['declaredFamilies']);
         self::assertSame(5, $export['preferences']['tablePlayers']);
         self::assertSame(45, $export['preferences']['tableMaxTime']);
     }
@@ -452,12 +453,12 @@ final class HomeRecommendationTest extends ApiTestCase
     {
         $client = static::createClient();
         $token = $this->register($client, 'recalcul@example.test');
-        $this->call($client, 'PUT', '/api/user/taste', ['families' => ['auction', 'solo']], $token);
+        $this->call($client, 'PUT', '/api/user/taste', ['families' => ['duo', 'rapide']], $token);
 
         $this->call($client, 'POST', '/api/user/preferences/recompute', token: $token);
         $prefs = $this->call($client, 'GET', '/api/user/preferences', token: $token);
 
-        self::assertSame(['auction', 'solo'], $prefs['declaredFamilies']);
+        self::assertSame(['duo', 'rapide'], $prefs['declaredFamilies']);
     }
 
     public function testLeQuestionnaireRefuseLesValeursInvalides(): void
@@ -467,8 +468,10 @@ final class HomeRecommendationTest extends ApiTestCase
 
         foreach ([
             ['families' => ['inconnue']],
-            ['families' => ['auction', 'deck_building', 'worker_placement', 'area_control', 'cooperation', 'solo', 'legacy']],
-            ['families' => 'auction'],
+            ['families' => ['enfants', 'cooperatif', 'duo', 'enquete', 'ambiance', 'rapide', 'familial']],
+            ['families' => ['worker_placement']],
+            ['families' => ['ouvriers']],
+            ['families' => 'duo'],
             [],
         ] as $corps) {
             $this->call($client, 'PUT', '/api/user/taste', $corps, $token);
@@ -480,7 +483,7 @@ final class HomeRecommendationTest extends ApiTestCase
     {
         $client = static::createClient();
 
-        $this->call($client, 'PUT', '/api/user/taste', ['families' => ['auction']]);
+        $this->call($client, 'PUT', '/api/user/taste', ['families' => ['duo']]);
 
         self::assertResponseStatusCodeSame(401);
     }
@@ -490,11 +493,13 @@ final class HomeRecommendationTest extends ApiTestCase
     {
         static::getContainer()->get(Connection::class)->executeStatement(
             "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics,
-                               year_published, rating_bgg, users_rated, is_expansion, mechanic_families, created_at, discovered_at)
-             VALUES (?, ?, 2, ?, 45, ?, '[]', '[\"Dice Rolling\"]', ?, ?, ?, ?, ?, NOW(), ".($decouvert ? 'NOW()' : 'NULL').')',
+                               year_published, rating_bgg, users_rated, is_expansion, action_verbs, audience_families, created_at, discovered_at)
+             VALUES (?, ?, 2, ?, 45, ?, '[]', '[\"Dice Rolling\"]', ?, ?, ?, ?, ?, ?, NOW(), ".($decouvert ? 'NOW()' : 'NULL').')',
             [
                 'zz'.md5($nom), $nom, $joueursMax, $complexite, $annee, $note, $votes,
-                $extension ? 't' : 'f', json_encode($familles),
+                $extension ? 't' : 'f',
+                json_encode(array_values(array_filter($familles, static fn (string $k): bool => !AudienceFamilies::isKey($k)))),
+                json_encode(array_values(array_filter($familles, static fn (string $k): bool => AudienceFamilies::isKey($k)))),
             ],
         );
     }

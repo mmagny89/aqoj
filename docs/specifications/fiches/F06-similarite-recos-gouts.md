@@ -25,13 +25,13 @@ En tant que membre, je veux des recommandations, des « jeux qui ressemblent » 
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F06-S01 | Nominal | deux jeux `ouvriers` + `ressources` · similarité · score élevé, raison citant les verbes communs | U | |
-| F06-S02 | Limites | un seul jeu avec verbes · similarité · mesure écartée, poids rééchelonnés | U | |
-| F06-S03 | Erreurs | `PUT /api/user/taste` avec `worker_placement` · 400 | F | |
-| F06-S04 | Rejeu | `recompute` deux fois · résultat identique | F | |
-| F06-S05 | Droits | goûts d'un autre membre · inaccessibles | F | |
-| F06-S06 | États | trois `played_meh` même verbe · verbe retiré du profil déduit, goût déclaré conservé | F | |
-| F06-S07 | Nominal | profil de référence · cinq premiers jeux comparés avant/après | F | |
+| F06-S01 | Nominal | deux jeux `ouvriers` + `ressources` · similarité · score élevé, raison citant les verbes communs | U | `GameSimilarityTest::testDeuxJeuxOuvriersEtRessourcesSontTresProchesEtLaRaisonCiteLesVerbes`, `…testUnVerbeStructurantPartagePeseTroisFoisUnVerbeOrdinaire` |
+| F06-S02 | Limites | un seul jeu avec verbes · similarité · mesure écartée, poids rééchelonnés | U | `GameSimilarityTest::testLaMesureDesVerbesEstEcarteeQuandUnSeulJeuEnA` |
+| F06-S03 | Erreurs | `PUT /api/user/taste` avec `worker_placement` · 400 | F | `TasteVerbsTest::testUnGoutHorsListeBlancheEstRefuse`, `HomeRecommendationTest::testLeQuestionnaireRefuseLesValeursInvalides` |
+| F06-S04 | Rejeu | `recompute` deux fois · résultat identique | F | `TasteVerbsTest::testLeRecalculEstRejouable` |
+| F06-S05 | Droits | goûts d'un autre membre · inaccessibles | F | `TasteVerbsTest::testLesGoutsDUnAutreMembreSontInaccessibles` |
+| F06-S06 | États | trois `played_meh` même verbe · verbe retiré du profil déduit, goût déclaré conservé | F | `TasteVerbsTest::testTroisJeuxBofRetirentLeVerbeDuProfilDeduitMaisPasLeGoutDeclare` |
+| F06-S07 | Nominal | profil de référence · cinq premiers jeux comparés avant/après | F | `TasteVerbsTest::testLesCinqPremiersVoisinsSeComparentAvantApres` (outil seulement ; recalage réel non fait) |
 
 ## Hors périmètre
 - Interface (F03), univers (F02).

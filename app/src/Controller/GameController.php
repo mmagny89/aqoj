@@ -10,6 +10,8 @@ use App\Repository\GameRepository;
 use App\Repository\UserGameRepository;
 use App\Repository\UserPreferenceRepository;
 use App\Service\ActionVerbResolver;
+use App\Service\ActionVerbs;
+use App\Service\AudienceFamilies;
 use App\Service\BggApiService;
 use App\Service\ContextFilters;
 use App\Service\GameEnrichmentService;
@@ -85,7 +87,11 @@ class GameController extends AbstractController
         $criteria = [
             'players' => $request->query->getInt('players') ?: null,
             'maxTime' => $request->query->getInt('maxTime') ?: null,
-            'families' => $request->query->all('families'),
+            // `families=` : les huit familles grand public ; `verbs=` : les treize verbes. Une clé inconnue est ignorée.
+            'families' => [
+                ...array_values(array_filter($request->query->all('families'), static fn ($k) => AudienceFamilies::isKey(\is_string($k) ? $k : null))),
+                ...array_values(array_filter($request->query->all('verbs'), static fn ($k) => ActionVerbs::isVerb(\is_string($k) ? $k : null))),
+            ],
             'categories' => $request->query->all('categories'),
             'difficulty' => $request->query->getString('difficulty'),
             'context' => ContextFilters::fromRequest($request),
@@ -221,7 +227,7 @@ class GameController extends AbstractController
         $players = $request->query->getInt('players') ?: null;
         $maxTime = $request->query->getInt('maxTime') ?: null;
         $category = $request->query->getString('category') ?: null;
-        $engines = $request->query->all('engines');
+        $verbs = array_values(array_filter($request->query->all('verbs'), static fn ($v) => ActionVerbs::isVerb(\is_string($v) ? $v : null)));
         $page = max(1, $request->query->getInt('page', 1));
         // `local=1` : choisir un jeu dans la base (saisie semi-automatique) ne doit jamais appeler BGG.
         $localOnly = $request->query->getBoolean('local');
@@ -281,9 +287,9 @@ class GameController extends AbstractController
             return $this->json($withOwned($localResults));
         }
 
-        // Recherche par filtres (sans texte) — moteurs Engelstein prioritaires
-        if (!empty($engines)) {
-            $games = $repository->findByEngines($engines, $players, $maxTime, $page);
+        // Recherche par filtres (sans texte) — verbes d'action prioritaires
+        if (!empty($verbs)) {
+            $games = $repository->findByVerbs($verbs, $players, $maxTime, $page);
         } else {
             $games = $repository->findByCriteria(
                 $players,
@@ -331,7 +337,7 @@ class GameController extends AbstractController
             $bggUserRating = $ratings[$game->getId()] ?? null;
         }
 
-        // Grouper les mécaniques BGG par famille Engelstein pour l'affichage
+        // Grouper les mécaniques BGG par verbe d'action pour l'affichage
         $familyMap = $familyResolver->getFamilyMap();
         $mechanicsByFamily = [];
         foreach ($game->getMechanics() as $mechanic) {
@@ -341,9 +347,9 @@ class GameController extends AbstractController
             }
         }
 
-        // Familles dominantes = moteurs détectés si présents,
-        // sinon les 2 familles de support avec le plus de mécaniques matchées
-        $displayEngines = $game->getDisplayEngines();
+        // Verbes dominants = verbes structurants du jeu s'il en a,
+        // sinon les 2 verbes qui regroupent le plus de mécaniques
+        $displayEngines = array_values(array_filter($game->getActionVerbs(), ActionVerbs::isStructurant(...)));
         if (!empty($displayEngines)) {
             $primaryFamilies = array_map(static fn ($e) => ['family' => $e, 'isEngine' => true], $displayEngines);
         } else {
