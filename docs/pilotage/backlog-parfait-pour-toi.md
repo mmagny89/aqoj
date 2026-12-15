@@ -5,8 +5,8 @@ Socle : F00, inchangé. Aucun écart avec la bibliothèque : pas de service tier
 ## Lot 1 — Jeux repères
 | Fiche | Taille | Dépend de | En parallèle avec | Statut |
 |---|---|---|---|---|
-| F19 Jeux repères | M | F00, F13 | F21 (fichiers distincts) | validée |
-| F20 Questionnaire « Lesquels as-tu aimés ? » | M | F19, F09 | — | validée |
+| F19 Jeux repères | M | F00, F13 | F21 (fichiers distincts) | livrée |
+| F20 Questionnaire « Lesquels as-tu aimés ? » | M | F19, F09 | — | livrée |
 
 F19 puis F20 se suivent (même API, même grille). F20 touche `HomePage.jsx` (invitations) : à suivre, pas en parallèle de F23.
 

@@ -71,7 +71,7 @@ Fiches F16 et F17 livrées (`docs/pilotage/backlog-comprendre.md`). Essai réel 
 
 ## 4. « Parfait pour toi » — *fiche*
 
-- [ ] **Questionnaire de goûts par jeux repères** : « Lesquels as-tu aimés ? », avec une douzaine de jeux connus en images, à la place des noms de mécaniques. Il règle aussi le démarrage à froid.
+- [x] **Questionnaire de goûts par jeux repères** (F19, F20 livrées, lot 1 ; rien de poussé) : « Lesquels as-tu aimés ? », avec une douzaine de jeux connus en images, à la place des noms de mécaniques. Il règle aussi le démarrage à froid.
 - [ ] **Recommandation signée par l'asso** : un animateur pousse un jeu à un membre ou à une sélection, avec son mot.
 - [ ] **Assistant « Ce soir » en trois questions, sur téléphone** : combien on est, combien de temps, quelle ambiance. Il rend trois jeux. `/recommander` reste le mode expert.
 - [ ] **Recommandation de groupe** : on coche les présents, l'outil croise leurs goûts, écarte les jeux déjà connus de tous et favorise ceux qu'un présent possède.
@@ -107,7 +107,7 @@ Pour les membres qui n'ont ni l'un ni l'autre, comme Ludokase le permet. Existe 
   - grille des jeux les plus présents chez les membres, « Lesquels as-tu ? » ;
   - recherche avec ajout en série, sans quitter la page ;
   - scan du code-barres : reporté à la fiche §7 (emplacement prévu).
-- [ ] **Un seul écran avec le questionnaire par jeux repères (§4)** : « Je l'ai » remplit la ludothèque, « Je l'ai aimé » remplit le profil.
+- [x] **Un seul écran avec le questionnaire par jeux repères (§4)** (F20) : « Je l'ai » remplit la ludothèque, « Je l'ai aimé » remplit le profil.
 - [ ] **Option : parties plus complètes**, avec participants (membres ou invités), gagnant et scores, seulement si les membres veulent des statistiques. Les recommandations n'ont besoin que de la note.
 
 ## Écarté

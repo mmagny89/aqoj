@@ -1,6 +1,6 @@
 # F19 — Jeux repères
 
-Statut : validée · Taille : M · Dépend de : F00, F13 (rôle animateur)
+Statut : livrée · Taille : M · Dépend de : F00, F13 (rôle animateur)
 
 ## Récit
 En tant qu'animateur, je veux choisir la douzaine de jeux connus qui servent de questionnaire de goûts, afin que les nouveaux membres répondent à des images plutôt qu'à des noms de mécaniques ; en tant que membre, je veux voir cette liste.

@@ -1,6 +1,6 @@
 # F20 — Questionnaire « Lesquels as-tu aimés ? »
 
-Statut : validée · Taille : M · Dépend de : F19, F09 (« Construire ma ludothèque »)
+Statut : livrée · Taille : M · Dépend de : F19, F09 (« Construire ma ludothèque »)
 
 ## Récit
 En tant que membre sans historique, je veux cocher parmi des jeux connus ceux que j'ai aimés (et ceux que j'ai), afin d'obtenir des recommandations sans connaître le vocabulaire des mécaniques.
