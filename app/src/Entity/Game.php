@@ -171,6 +171,28 @@ class Game implements \JsonSerializable
     #[Groups(['catalogue:read'])]
     private array $mechanicFamilies = [];
 
+    /**
+     * Verbes d'action (F05), du plus au moins représenté. Hors du groupe `catalogue:read` (publié à BG-TCG).
+     *
+     * @var string[]
+     */
+    #[ORM\Column(type: 'json', options: ['default' => '[]'])]
+    private array $actionVerbs = [];
+
+    #[ORM\Column(options: ['default' => false])]
+    private bool $isSolo = false;
+
+    #[ORM\Column(options: ['default' => false])]
+    private bool $isCampaign = false;
+
+    /**
+     * Familles grand public (F01), trois au plus, calculées côté serveur. Hors du groupe `catalogue:read`.
+     *
+     * @var string[]
+     */
+    #[ORM\Column(type: 'json', options: ['default' => '[]'])]
+    private array $audienceFamilies = [];
+
     /** Moteurs centraux détectés automatiquement (sous-ensemble de mechanicFamilies, isCentralCapable=true) */
     #[ORM\Column(type: 'json')]
     #[Groups(['catalogue:read'])]
@@ -289,6 +311,10 @@ class Game implements \JsonSerializable
             'detectedEngines' => $this->detectedEngines,
             'primaryEngine' => $this->primaryEngine,
             'displayEngines' => $this->getDisplayEngines(),
+            'actionVerbs' => $this->actionVerbs,
+            'isSolo' => $this->isSolo,
+            'isCampaign' => $this->isCampaign,
+            'audienceFamilies' => $this->audienceFamilies,
             'minAge' => $this->minAge,
             'bestPlayers' => $this->bestPlayers,
             'recommendedPlayers' => $this->recommendedPlayers,
@@ -651,6 +677,58 @@ class Game implements \JsonSerializable
     public function setPrimaryEngine(?string $engine): static
     {
         $this->primaryEngine = $engine;
+
+        return $this;
+    }
+
+    /** @return string[] */
+    public function getActionVerbs(): array
+    {
+        return $this->actionVerbs;
+    }
+
+    /** @param string[] $verbs */
+    public function setActionVerbs(array $verbs): static
+    {
+        $this->actionVerbs = $verbs;
+
+        return $this;
+    }
+
+    public function isSolo(): bool
+    {
+        return $this->isSolo;
+    }
+
+    public function setIsSolo(bool $isSolo): static
+    {
+        $this->isSolo = $isSolo;
+
+        return $this;
+    }
+
+    public function isCampaign(): bool
+    {
+        return $this->isCampaign;
+    }
+
+    public function setIsCampaign(bool $isCampaign): static
+    {
+        $this->isCampaign = $isCampaign;
+
+        return $this;
+    }
+
+    /** @return string[] */
+    public function getAudienceFamilies(): array
+    {
+        return $this->audienceFamilies;
+    }
+
+    /** @param string[] $families */
+    public function setAudienceFamilies(array $families): static
+    {
+        $this->audienceFamilies = $families;
 
         return $this;
     }

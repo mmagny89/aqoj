@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\Game;
 use App\Entity\User;
+use App\Service\AudienceFamilies;
 use App\Service\ContextFilters;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
@@ -58,6 +59,18 @@ class GameRepository extends ServiceEntityRepository
     }
 
     /**
+     * Clause d'un filtre `families=` : une clé grand public (F01) lit `audience_families`, toute autre clé garde
+     * la lecture actuelle de `mechanic_families` (basculée avec F06). Le fragment est constant, jamais construit
+     * depuis la requête ; la valeur passe en paramètre.
+     */
+    private static function familyClause(mixed $key): string
+    {
+        return AudienceFamilies::isKey(\is_string($key) ? $key : null)
+            ? 'g.audience_families::jsonb @> ?::jsonb'
+            : 'g.mechanic_families::jsonb @> ?::jsonb';
+    }
+
+    /**
      * Pool pour les recommandations : uniquement les jeux de la collection de l'utilisateur.
      * Les moteurs/joueurs/durée sont des filtres durs — le scoring gère le reste.
      *
@@ -79,7 +92,7 @@ class GameRepository extends ServiceEntityRepository
 
         if (!empty($familyKeys)) {
             // Cherche dans mechanic_families (contient engines + support)
-            $jsonClauses = array_map(static fn ($k) => 'g.mechanic_families::jsonb @> ?::jsonb', $familyKeys);
+            $jsonClauses = array_map(static fn ($k) => self::familyClause($k), $familyKeys);
             $conditions[] = '('.implode(' OR ', $jsonClauses).')';
             foreach ($familyKeys as $key) {
                 $params[] = json_encode([$key]);
@@ -202,7 +215,7 @@ class GameRepository extends ServiceEntityRepository
         }
 
         if (!empty($familyKeys)) {
-            $jsonClauses = array_map(static fn ($k) => 'g.mechanic_families::jsonb @> ?::jsonb', $familyKeys);
+            $jsonClauses = array_map(static fn ($k) => self::familyClause($k), $familyKeys);
             $conditions[] = '('.implode(' OR ', $jsonClauses).')';
             foreach ($familyKeys as $key) {
                 $params[] = json_encode([$key]);

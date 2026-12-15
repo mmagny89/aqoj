@@ -312,7 +312,7 @@ aqoj/
 │   │   │   ├── ImportBggCsvCommand.php     # ZIP déposé → importeur (tâche planifiée)
 │   │   │   ├── EnrichGamesPendingCommand.php
 │   │   │   ├── SyncBggNewReleasesCommand.php
-│   │   │   └── …                           # RelinkExpansions, RecomputeMechanicFamilies, SeedGames, comptes, purge
+│   │   │   └── …                           # RelinkExpansions, RecomputeTaxonomy, SeedGames, comptes, purge
 │   │   ├── Controller/             # Endpoints API
 │   │   │   ├── AuthController.php, AccountController.php
 │   │   │   ├── GameController.php          # catalogue, recherche, recommandations, accueil
