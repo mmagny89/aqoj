@@ -22,8 +22,8 @@ final class EmailVerificationTest extends ApiTestCase
         self::assertResponseStatusCodeSame(201);
         self::assertTrue($reponse['verificationRequired']);
         self::assertArrayNotHasKey('token', $reponse);
-        self::assertEmailCount(1);
-        self::assertEmailAddressContains(self::getMailerMessage(0), 'To', 'nouveau@example.test');
+        $this->assertCourriers(1);
+        self::assertEmailAddressContains($this->courrier(0), 'To', 'nouveau@example.test');
         self::assertNull($this->confirmation('nouveau@example.test'));
     }
 
@@ -93,12 +93,12 @@ final class EmailVerificationTest extends ApiTestCase
 
         $attente = $this->call($client, 'POST', '/api/auth/resend-verification', ['email' => 'renvoi@example.test']);
         self::assertResponseStatusCodeSame(202);
-        self::assertEmailCount(1);
+        $this->assertCourriers(1);
         $second = $this->jetonDuMail();
         self::assertNotSame($premier, $second);
 
         $inconnu = $this->call($client, 'POST', '/api/auth/resend-verification', ['email' => 'personne@example.test']);
-        self::assertEmailCount(0);
+        $this->assertCourriers(0);
         self::assertSame($attente, $inconnu);
 
         // Le nouveau lien annule l'ancien.
@@ -108,7 +108,7 @@ final class EmailVerificationTest extends ApiTestCase
         self::assertResponseIsSuccessful();
 
         $this->call($client, 'POST', '/api/auth/resend-verification', ['email' => 'renvoi@example.test']);
-        self::assertEmailCount(0);
+        $this->assertCourriers(0);
     }
 
     public function testReinitialiserSonMotDePasseConfirmeAussiLAdresse(): void
@@ -164,7 +164,7 @@ final class EmailVerificationTest extends ApiTestCase
 
     private function jetonDuMail(): string
     {
-        $mail = self::getMailerMessage(0);
+        $mail = $this->courrier(0);
         self::assertInstanceOf(Email::class, $mail);
         self::assertSame(1, preg_match('#/(?:verifier-adresse|reinitialiser-mot-de-passe)\?jeton=([a-f0-9]{64})#', (string) $mail->getTextBody(), $match));
 
