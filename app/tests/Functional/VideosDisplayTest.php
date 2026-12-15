@@ -15,6 +15,22 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 /** F17 : affichage de la vidéo sur la fiche et file d'arbitrage admin. Aucun appel réel à YouTube. */
 final class VideosDisplayTest extends ApiTestCase
 {
+    // La file est servie par lots : 1 851 vidéos en attente dépassaient le délai du serveur (réponse HTML, JSON illisible)
+    public function testLaFileEnAttenteEstServieParLots(): void
+    {
+        $client = static::createClient();
+        $admin = $this->admin($client);
+        for ($i = 0; $i < 35; ++$i) {
+            $this->video("zd-lot-$i", "Ludochrono - Zzd Lot $i");
+        }
+
+        $file = $this->call($client, 'GET', '/api/admin/videos', token: $admin);
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(30, $file['pending']);
+        self::assertGreaterThanOrEqual(35, $file['pendingTotal']);
+    }
+
     private function conn(): Connection
     {
         return static::getContainer()->get(Connection::class);

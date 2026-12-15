@@ -19,6 +19,7 @@ final class VideoCuration
     public const UNAVAILABLE = 'unavailable';
     public const CONFLICT = 'conflict';
     public const WRONG_STATE = 'wrong_state';
+    private const PENDING_BATCH = 30;
 
     public function __construct(private readonly Connection $connection)
     {
@@ -27,13 +28,17 @@ final class VideoCuration
     /**
      * Vidéos à arbitrer (`pending` disponibles, avec jeux candidats) et vidéos rattachées automatiquement (détachables).
      *
-     * @return array{pending: list<array<string, mixed>>, auto: list<array<string, mixed>>}
+     * Les `pending` sont servies par lots de `PENDING_BATCH` (les plus récentes d'abord) : chaque ligne lance une recherche
+     * de candidats, qui prenait 77 s pour 1 851 vidéos et dépassait le délai du serveur. `pendingTotal` donne le total.
+     *
+     * @return array{pending: list<array<string, mixed>>, pendingTotal: int, auto: list<array<string, mixed>>}
      */
     public function queue(): array
     {
         $pending = [];
+        $pendingTotal = (int) $this->connection->fetchOne("SELECT COUNT(*) FROM rule_video WHERE available AND match_status = 'pending'");
         $rows = $this->connection->fetchAllAssociative(
-            "SELECT id, youtube_id, title, published_at FROM rule_video WHERE available AND match_status = 'pending' ORDER BY published_at DESC, id DESC",
+            "SELECT id, youtube_id, title, published_at FROM rule_video WHERE available AND match_status = 'pending' ORDER BY published_at DESC, id DESC LIMIT ".self::PENDING_BATCH,
         );
         foreach ($rows as $row) {
             $pending[] = [
@@ -56,7 +61,7 @@ final class VideoCuration
              WHERE v.available AND v.match_status = 'auto' ORDER BY g.name",
         ));
 
-        return ['pending' => $pending, 'auto' => $auto];
+        return ['pending' => $pending, 'pendingTotal' => $pendingTotal, 'auto' => $auto];
     }
 
     /**

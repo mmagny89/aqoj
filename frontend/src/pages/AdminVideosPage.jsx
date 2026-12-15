@@ -44,7 +44,7 @@ export default function AdminVideosPage() {
       <ErrorMessage>{error}</ErrorMessage>
       {data && (
         <>
-          <Section id="videos-attente" title={`À arbitrer (${data.pending.length})`}>
+          <Section id="videos-attente" title={`À arbitrer (${data.pendingTotal})`} intro={data.pendingTotal > data.pending.length ? `Les ${data.pending.length} plus récentes sont affichées ; les suivantes viennent à mesure que vous arbitrez.` : undefined}>
             {data.pending.length === 0 && <p className="m-0 font-bold">Aucune vidéo en attente.</p>}
             <ul className="m-0 flex list-none flex-col gap-4 p-0">
               {data.pending.map((video) => (
