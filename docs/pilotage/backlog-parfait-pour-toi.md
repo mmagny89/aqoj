@@ -13,7 +13,7 @@ F19 puis F20 se suivent (même API, même grille). F20 touche `HomePage.jsx` (in
 ## Lot 2 — Assistant « Ce soir »
 | Fiche | Taille | Dépend de | En parallèle avec | Statut |
 |---|---|---|---|---|
-| F21 Assistant « Ce soir » | M | F00 | F19 (lot 1), pas F20 (`HomePage.jsx`) | validée |
+| F21 Assistant « Ce soir » | M | F00 | F19 (lot 1), pas F20 (`HomePage.jsx`) | livrée |
 
 F21 touche `RecommendationService` (paramètre `mood`) : à suivre avant F24.
 

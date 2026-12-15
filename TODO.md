@@ -73,7 +73,7 @@ Fiches F16 et F17 livrées (`docs/pilotage/backlog-comprendre.md`). Essai réel 
 
 - [x] **Questionnaire de goûts par jeux repères** (F19, F20 livrées, lot 1 ; rien de poussé) : « Lesquels as-tu aimés ? », avec une douzaine de jeux connus en images, à la place des noms de mécaniques. Il règle aussi le démarrage à froid.
 - [ ] **Recommandation signée par l'asso** : un animateur pousse un jeu à un membre ou à une sélection, avec son mot.
-- [ ] **Assistant « Ce soir » en trois questions, sur téléphone** : combien on est, combien de temps, quelle ambiance. Il rend trois jeux. `/recommander` reste le mode expert.
+- [x] **Assistant « Ce soir » en trois questions, sur téléphone** (F21 livrée, lot 2 ; rien de poussé) : combien on est, combien de temps, quelle ambiance. Il rend trois jeux. `/recommander` reste le mode expert.
 - [ ] **Recommandation de groupe** : on coche les présents, l'outil croise leurs goûts, écarte les jeux déjà connus de tous et favorise ceux qu'un présent possède.
 
 ## 5. Idées cadeaux — *fiche*

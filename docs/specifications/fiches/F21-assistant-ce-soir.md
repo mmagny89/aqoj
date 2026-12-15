@@ -1,6 +1,6 @@
 # F21 — Assistant « Ce soir »
 
-Statut : validée · Taille : M · Dépend de : F00
+Statut : livrée · Taille : M · Dépend de : F00
 
 ## Récit
 En tant que membre sur téléphone, je veux répondre à trois questions et recevoir trois jeux, afin de choisir quoi sortir sans régler de filtres.
@@ -17,31 +17,36 @@ En tant que membre sur téléphone, je veux répondre à trois questions et rece
 - Aucun état de requête dans un service ; aucune donnée personnelle nouvelle ; réponses dans l'adresse (pas de stockage).
 
 ## Critères d'acceptation
-- [ ] Trois réponses aboutissent à trois cartes, sans autre action
-- [ ] L'ambiance `ensemble` ne renvoie que des jeux de famille Coopératif ; `peu_importe` n'ajoute aucun filtre
-- [ ] `mood=xyz` : 400
-- [ ] Les réponses ne modifient pas `user_preference`
-- [ ] « Trois autres idées » rend trois jeux différents ; épuisé : message de fin
-- [ ] Moins de trois résultats : « Élargir la recherche » les complète ; aucun résultat : message et « Recommencer »
-- [ ] Un jeu marqué « Pas intéressé » est remplacé sans recharger la page
-- [ ] 390 px : aucun débordement horizontal, cibles ≥ 44 px, retour au clavier et au bouton Précédent du navigateur
-- [ ] « Plus de réglages » ouvre `/recommander` avec joueurs, durée et genres repris
+- [x] Trois réponses aboutissent à trois cartes, sans autre action
+- [x] L'ambiance `ensemble` ne renvoie que des jeux de famille Coopératif ; `peu_importe` n'ajoute aucun filtre
+- [x] `mood=xyz` : 400
+- [x] Les réponses ne modifient pas `user_preference`
+- [x] « Trois autres idées » rend trois jeux différents ; épuisé : message de fin
+- [x] Moins de trois résultats : « Élargir la recherche » les complète ; aucun résultat : message et « Recommencer »
+- [x] Un jeu marqué « Pas intéressé » est remplacé sans recharger la page
+- [x] 390 px : aucun débordement horizontal, cibles ≥ 44 px, retour au clavier et au bouton Précédent du navigateur
+- [x] « Plus de réglages » ouvre `/recommander` avec joueurs, durée et genres repris
 
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F21-S01 | Nominal | 3 réponses · résultat · 3 cartes | UI | |
-| F21-S02 | Nominal | `mood=ensemble&scope=library` · API · jeux coopératifs seulement | F | |
-| F21-S03 | Limites | `mood=peu_importe` · aucun filtre de famille | F | |
-| F21-S04 | Erreurs | `mood=xyz` · 400 | F | |
-| F21-S05 | États | réponses données · préférences relues · inchangées | F/UI | |
-| F21-S06 | Limites | 2 résultats · « Élargir » · liste complétée ; 0 · message | UI | |
-| F21-S07 | Rejeu | « Trois autres idées » jusqu'à épuisement · aucun doublon, message de fin | UI | |
-| F21-S08 | États | retour arrière · réponses conservées | UI | |
-| F21-S09 | Données | jeu écarté · remplacé, jamais reproposé | UI | |
-| F21-S10 | Interface | 390 px et bureau, clavier, focus au titre | UI | |
-| F21-S11 | Droits | anonyme · 401 | F | |
+| F21-S01 | Nominal | 3 réponses · résultat · 3 cartes | UI | CeSoirPage.test.jsx |
+| F21-S02 | Nominal | `mood=ensemble&scope=library` · API · jeux coopératifs seulement | F | CeSoirMoodTest |
+| F21-S03 | Limites | `mood=peu_importe` · aucun filtre de famille | F | CeSoirMoodTest |
+| F21-S04 | Erreurs | `mood=xyz` · 400 | F | CeSoirMoodTest |
+| F21-S05 | États | réponses données · préférences relues · inchangées | F/UI | CeSoirMoodTest, CeSoirPage.test.jsx |
+| F21-S06 | Limites | 2 résultats · « Élargir » · liste complétée ; 0 · message | UI | CeSoirPage.test.jsx |
+| F21-S07 | Rejeu | « Trois autres idées » jusqu'à épuisement · aucun doublon, message de fin | UI | CeSoirPage.test.jsx |
+| F21-S08 | États | retour arrière · réponses conservées | UI | CeSoirPage.test.jsx |
+| F21-S09 | Données | jeu écarté · remplacé, jamais reproposé | UI | CeSoirPage.test.jsx |
+| F21-S10 | Interface | 390 px et bureau, clavier, focus au titre | UI | recette navigateur 390 px et bureau (pas de test automatique) |
+| F21-S11 | Droits | anonyme · 401 | F | CeSoirMoodTest |
 
 ## Hors périmètre
 - Mémoriser les réponses, historique des soirées, réglage du nombre de résultats.
 - Nouveaux poids de similarité (reporté, F06).
+
+## Écarts constatés à la livraison
+- Des `families`/`verbs` explicites priment sur `mood` (la réponse rend alors `moodFamilies: null`).
+- La réponse de l'API porte `moodFamilies` pour que « Plus de réglages » (`/recommander?genres=`) reprenne les genres sans correspondance côté React ; `RecommendationPage` lit `?genres=`.
+- Pas de parcours Playwright dédié : `@smoke` seulement.
