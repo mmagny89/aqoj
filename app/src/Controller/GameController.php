@@ -9,7 +9,6 @@ use App\Repository\AssociationGameRepository;
 use App\Repository\GameRepository;
 use App\Repository\UserGameRepository;
 use App\Repository\UserPreferenceRepository;
-use App\Service\ActionVerbResolver;
 use App\Service\ActionVerbs;
 use App\Service\AudienceFamilies;
 use App\Service\BggApiService;
@@ -305,7 +304,6 @@ class GameController extends AbstractController
         int $id,
         GameRepository $repository,
         UserGameRepository $userGameRepository,
-        ActionVerbResolver $familyResolver,
         GameEnrichmentService $enrichmentService,
         DescriptionTranslator $translator,
         AssociationGameRepository $associationGames,
@@ -332,28 +330,6 @@ class GameController extends AbstractController
         if ($user) {
             $ratings = $userGameRepository->getBggUserRatings($user);
             $bggUserRating = $ratings[$game->getId()] ?? null;
-        }
-
-        // Grouper les mécaniques BGG par verbe d'action pour l'affichage
-        $familyMap = $familyResolver->getFamilyMap();
-        $mechanicsByFamily = [];
-        foreach ($game->getMechanics() as $mechanic) {
-            $family = $familyMap[$mechanic] ?? null;
-            if (null !== $family) {
-                $mechanicsByFamily[$family][] = $mechanic;
-            }
-        }
-
-        // Verbes dominants = verbes structurants du jeu s'il en a,
-        // sinon les 2 verbes qui regroupent le plus de mécaniques
-        $displayEngines = array_values(array_filter($game->getActionVerbs(), ActionVerbs::isStructurant(...)));
-        if (!empty($displayEngines)) {
-            $primaryFamilies = array_map(static fn ($e) => ['family' => $e, 'isEngine' => true], $displayEngines);
-        } else {
-            $countsByFamily = array_map('count', $mechanicsByFamily);
-            arsort($countsByFamily);
-            $top = \array_slice(array_keys($countsByFamily), 0, 2);
-            $primaryFamilies = array_map(static fn ($f) => ['family' => $f, 'isEngine' => false], $top);
         }
 
         // Extensions présentes en base
@@ -442,8 +418,6 @@ class GameController extends AbstractController
         $data['descriptionFr'] = $game->hasFreshTranslation() ? $game->getDescriptionFr() : null;
         $data['descriptionFrPending'] = $translator->needsTranslation($game);
         $data['bggUserRating'] = $bggUserRating;
-        $data['mechanicsByFamily'] = $mechanicsByFamily;
-        $data['primaryFamilies'] = $primaryFamilies;
         $data['expansions'] = $expansions;
         $data['baseGames'] = $baseGames;
         $data['siblingExpansions'] = $siblingExps;

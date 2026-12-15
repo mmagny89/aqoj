@@ -4,3 +4,4 @@
 - **2026-12-15** — Goûts déjà déclarés : remis à zéro (pas de production).
 - **2026-12-15** — Modèle Engelstein supprimé, remplacé par 13 verbes d'action classés depuis la donnée BGG brute (F04). Raison : fourre-tout (`resolution`, `uncertainty`, `scoring`), quatre familles hors modèle, vocabulaire de concepteur.
 - **2026-12-15** — Rattachement des mécaniques aux 13 verbes (§4 de la table) validé ; fiches F00 à F06 validées.
+- **2026-12-15** — Fiche d'un jeu : `isSolo` et `isCampaign` s'affichent en étiquettes « Jouable en solo » et « Campagne » (rangée Format), seule exception à « familles et univers seulement » ; `mechanicsByFamily` et `primaryFamilies` retirés de l'API. Le filtre par univers d'Explorer passe par `categories[]` côté serveur.

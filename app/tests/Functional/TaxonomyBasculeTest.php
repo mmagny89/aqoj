@@ -169,6 +169,9 @@ final class TaxonomyBasculeTest extends ApiTestCase
         self::assertSame(['chance'], $fiche['actionVerbs']);
         self::assertTrue($fiche['isCampaign']);
         self::assertFalse($fiche['isSolo']);
+        // F03 : les anciens regroupements par famille ne sortent plus de la fiche
+        self::assertArrayNotHasKey('mechanicsByFamily', $fiche);
+        self::assertArrayNotHasKey('primaryFamilies', $fiche);
 
         $recherche = $this->call($client, 'GET', '/api/games/search?q=Zztaxo+Expose&local=1', token: $token);
         $trouve = array_values(array_filter($recherche['games'] ?? $recherche, static fn (array $g): bool => 'Zztaxo Expose' === ($g['name'] ?? null)));

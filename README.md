@@ -37,9 +37,8 @@ Plateforme de découverte et de recommandation de jeux de société pour les mem
   - **🎁 Pas encore joués** — les autres, triés alphabétiquement
 - Chaque onglet dispose de deux sous-onglets **🎲 Jeux de base** et **➕ Extensions**
 - Infinite scroll sur chaque onglet
-- **Préférences mécaniques** calculées automatiquement depuis la collection :
-  - Moteurs Engelstein dominants (ex. Construction de deck, Placement d'ouvriers…)
-  - Mécaniques de support les plus jouées
+- **Styles de jeu** (préférences) calculés automatiquement depuis la collection :
+  - Façons de jouer les plus fréquentes (ex. construire son paquet, placer ses ouvriers…) et genres grand public (Familial, Stratégie…)
   - Catégories BGG favorites
   - Recalcul automatique si les préférences sont absentes
 
@@ -55,8 +54,8 @@ Plateforme de découverte et de recommandation de jeux de société pour les mem
 - Un même jeu ne s'affiche qu'une fois sur la page.
 
 ### Mes goûts (questionnaire)
-- Jusqu'à six styles de jeu, à remplir sur l'accueil (démarrage à froid) ou dans **Mon compte → Mes goûts**, où on peut aussi tout effacer.
-- Ils passent **avant** les goûts déduits de l'historique (notes, parties aimées), qui les complètent jusqu'à quatre familles ; le recalcul des préférences ne les efface jamais.
+- Jusqu'à six genres (les huit genres grand public : Enfants, Coopératif, Duo, Enquête, Ambiance, Rapide, Familial, Stratégie), à remplir sur l'accueil (démarrage à froid) ou dans **Mon compte → Mes goûts**, où on peut aussi tout effacer.
+- Ils passent **avant** les goûts déduits de l'historique (notes, parties aimées), qui les complètent jusqu'à quatre clés (façons de jouer ou genres) ; le recalcul des préférences ne les efface jamais.
 - Tant que rien n'est déclaré, l'accueil le rappelle (« Plus tard » masque le rappel une semaine).
 
 ### Mon compte
@@ -80,36 +79,34 @@ Plateforme de découverte et de recommandation de jeux de société pour les mem
   - Durée maximale (jauges pour les joueurs et la durée), difficulté en trois paliers (léger ≤ 2, moyen 2 à 3, costaud > 3), coopératif ou compétitif, âge du plus jeune joueur
   - Un jeu sans donnée (poids, durée, âge, sondage) reste affiché, étiqueté « inconnu » ; aucun appel à BGG à la requête
 - Filtres disponibles dans la barre latérale :
-  - Style / Moteur de jeu (modèle Engelstein — 6 moteurs centraux)
-  - Mécaniques de support (8 familles)
-  - Caractéristiques (Solo, Temps réel, Dextérité, Legacy)
-  - **Thèmes & univers** — catégories mappées dans l'interface admin
-  - **Types de jeu** — catégories mappées dans l'interface admin
+  - **Genre de jeu** : les 8 genres grand public (Enfants, Coopératif, Duo, Enquête, Ambiance, Rapide, Familial, Stratégie), présélectionnés d'après les goûts déclarés
+  - **Univers** : 10 univers (Fantastique, SF, Histoire, Nature et animaux, Horreur, Crime et espionnage, Aventure et pirates, Ville et commerce, Pop culture, Abstrait), regroupant les catégories BGG mappées dans l'interface admin
+  - **Filtres avancés**, repliés par défaut (bouton à `aria-expanded`, accessibles au clavier) : les 13 façons de jouer
 - **Retours sur les propositions** (accueil, « À l'association » et « Tout le catalogue ») : quatre boutons en icônes sur chaque carte, **Pas intéressé**, **Déjà joué, bof**, **J'aimerais jouer** et **J'ai joué, et j'aime**. Les trois premiers écartent le jeu des propositions (sauf « J'aimerais jouer », qui le garde) ; le retour s'annule pendant 8 s ou en rappuyant sur le bouton. Un jeu déjà joué et bien noté coche tout seul « J'ai joué, et j'aime » (« bof » s'il est mal noté), sans jamais écraser un choix du joueur.
 - **Pourquoi ce jeu ?** : un lien discret sur chaque carte déplie « Parce que vous avez aimé X, et que vous aimez les mécaniques : … ».
-- Les filtres thématiques sont chargés dynamiquement depuis les mappings admin (plus de liste figée dans le code)
-- « Vos styles favoris » reprend les goûts déclarés puis les moteurs déduits de l'historique
+- Les univers sont chargés dynamiquement depuis les mappings admin (plus de liste figée dans le code)
+- « Vos styles favoris » reprend les goûts déclarés puis les façons de jouer et genres déduits de l'historique
 
-### Moteur de mécaniques (modèle Engelstein)
-Chaque jeu est analysé selon 18 familles de mécaniques :
+### Taxonomie : genres, univers et façons de jouer
+Le joueur ne voit que des mots courants. Tout est calculé côté serveur à l'enrichissement (et par `app:recompute-taxonomy`) :
 
-| Catégorie | Familles |
-|---|---|
-| **6 moteurs centraux** | Placement d'ouvriers, Construction de deck, Construction de moteur, Contrôle de zone, Gestion de main, Enchères |
-| **8 familles de support** | Jeu de cartes, Placement spatial, Mouvement, Gestion de ressources, Résolution, Hasard, Coopération, Marquage de points |
-| **4 caractéristiques** | Solo / Solitaire, Temps réel, Adresse / Dextérité, Legacy / Campagne |
+| Niveau | Contenu | Où il apparaît |
+|---|---|---|
+| **8 genres** (trois au plus par jeu) | Enfants, Coopératif, Duo, Enquête, Ambiance, Rapide, Familial, Stratégie : règles en code (âge, durée, complexité, joueurs, catégories, mécaniques) | Fiche, cartes, recherche, recommandations, goûts |
+| **10 univers** | regroupement des catégories BGG, éditable en admin | Fiche, filtres d'Explorer et de « À quoi on joue » |
+| **13 façons de jouer** (verbes d'action) | placer ses ouvriers, construire son paquet, construire un moteur, se disputer des territoires, jouer ses cartes, enchérir et négocier, poser des tuiles, déplacer ses pions, gérer ses ressources, lancer les dés et tenter sa chance, bluffer et déduire, jouer ensemble, adresse / mémoire / rapidité | Filtres avancés repliés ; similarité et recommandations en interne |
+| **Étiquettes de format** | Jouable en solo, Campagne (`isSolo`, `isCampaign`) | Fiche d'un jeu |
 
-Le mapping entre mécaniques BGG et familles Engelstein est entièrement configurable via l'interface d'administration.
+Chaque mécanique BGG reçoit un verbe, un attribut (solo, campagne) ou reste neutre : la table `mechanic_mapping` est éditable dans l'interface d'administration. Les mécaniques BGG précises restent consultables, repliées, sur la fiche. Un jeu sans donnée n'affiche rien et n'est jamais écarté.
 
 ### Fiches de jeux
-- Moteurs principaux et mécaniques de support avec les équivalents BGG
-- Caractéristiques transversales (solo, temps réel, dextérité, legacy)
+- Genres et univers, étiquettes « Jouable en solo » / « Campagne », et les mécaniques BGG précises dans un bloc replié
 - Description, complexité (1–5), joueurs, durée, note communauté + note personnelle
 - **Description en français** : BGG n'en fournit qu'une, en anglais ; elle est traduite automatiquement sur place (LibreTranslate, aucun texte envoyé à un tiers), signalée « Traduction automatique », avec un accès à l'original. La première ouverture d'une fiche par un membre déclenche la traduction ; le planificateur traduit le reste, jeux de l'association en premier
 - **Édition d'origine** (éditeur et année) et **édition française** quand BGG en connaît une : titre, éditeur, année, et **image de la boîte française** à la place de l'image d'origine (description, elle, reste en anglais : BGG n'en a qu'une)
 - Lien direct vers la fiche BoardGameGeek (URL adaptée : `/boardgame/` ou `/boardgameexpansion/`)
 - **Section Extensions** : liste des extensions connues avec indicateur de possession
-- **Jeux similaires** : liste avec score de similarité (mécaniques 40%, catégories 20%, joueurs 15%, complexité 15%, âge 10%), bouton "Voir 5 de plus" jusqu'à épuisement
+- **Jeux similaires** : liste avec score de similarité (façons de jouer 30 %, catégories 20 %, mécaniques BGG 15 %, complexité 15 %, joueurs 10 %, durée 10 %), bouton "Voir 5 de plus" jusqu'à épuisement
 
 #### Fiches d'extensions
 Quand le jeu consulté est une extension :
@@ -117,14 +114,12 @@ Quand le jeu consulté est une extension :
 - Section **Autres extensions** : extensions sœurs du même jeu de base
 
 ### Thématiques admin
-L'interface d'administration permet de mapper des catégories BGG brutes (en anglais) vers des thématiques françaises avec emoji, regroupées en deux sections :
-- **Thèmes & univers** : Fantastique, Science-Fiction, Horreur, Historique…
-- **Types de jeu** : Stratégie, Party Game, Coopératif…
+L'interface d'administration permet de rattacher chaque catégorie BGG (en anglais) à l'un des 10 univers, ou de la masquer ; libellé et emoji suivent l'univers.
 
-Ces mappings alimentent directement les filtres de la page Recommandations.
+Ces mappings alimentent directement les univers de la fiche, d'Explorer et de « À quoi on joue ».
 
 ### Page d'aide (`/aide`)
-Explications sur le fonctionnement du site, des filtres de « À quoi on joue » (scénarios, jouable / conseillé / idéal, jeux « inconnus »), des retours sur les propositions, du modèle de recommandation, du modèle Engelstein, du score de similarité et du calcul de préférences mécaniques.
+Explications sur le fonctionnement du site, des filtres de « À quoi on joue » (scénarios, jouable / conseillé / idéal, jeux « inconnus »), des retours sur les propositions, du modèle de recommandation, des genres, univers et façons de jouer, du score de similarité et du calcul de préférences.
 
 ### Recherche
 - Recherche textuelle dans le catalogue (jusqu'à 200 résultats), le titre exact d'abord, puis les titres qui commencent par la saisie, puis le reste
@@ -132,10 +127,10 @@ Explications sur le fonctionnement du site, des filtres de « À quoi on joue »
 - Enrichissement automatique depuis BGG pour les jeux absents de la base
 
 ### Administration
-- Gestion des mappings mécaniques BGG ↔ familles Engelstein (4 onglets : moteurs / support / extras / non mappées)
-- Gestion des thématiques BGG → labels français + emoji (groupes : thèmes / types de jeu)
-- Recalcul en masse des familles pour tous les jeux en base
-- Visualisation des mécaniques BGG non encore mappées, triées par fréquence
+- Gestion des mappings mécaniques BGG → verbes d'action, attribut (solo, campagne) ou neutre ; les mécaniques « à classer » sont en tête et n'écartent rien
+- Gestion des catégories BGG → univers (ou masquées)
+- Recalcul en masse des verbes, attributs et genres pour tous les jeux en base
+- Visualisation des mécaniques BGG non encore classées, triées par fréquence
 - Session : un jeton dure 8 h et se renouvelle tout seul tant que vous utilisez l'application (au plus 30 jours après la dernière connexion) ; changer son mot de passe déconnecte les autres appareils. L'API publique est plafonnée par adresse (catalogue 240 requêtes par minute) et répond `X-RateLimit-*` et `Retry-After`.
 - Mot de passe : l'œil affiche ou masque la saisie ; « Mot de passe oublié ? » envoie par e-mail un lien valable une heure et à usage unique (l'empreinte seule est stockée, la réponse est la même que le compte existe ou non) ; « Mon compte » change le mot de passe (exige l'actuel, déconnecte les autres appareils, avertit par e-mail) et enregistre le **numéro d'adhérent** (EDJ-0123, saisi par la personne, non vérifié ; visible et cherchable par l'administration).
 - Confirmation d'adresse : l'inscription n'ouvre aucune session. Un e-mail envoie un lien valable sept jours, à usage unique ; l'ouvrir confirme l'adresse et connecte. Tant qu'elle n'est pas confirmée, la connexion répond « Adresse e-mail non confirmée » (mot de passe juste seulement) et propose de renvoyer le lien. Réinitialiser son mot de passe confirme aussi l'adresse. Les comptes jamais confirmés sont supprimés au bout de 14 jours (ménage du dimanche), et les comptes antérieurs sont réputés confirmés. L'administration les repère par l'étiquette « Non confirmé ».
@@ -341,13 +336,13 @@ aqoj/
     └── src/
         ├── pages/
         │   ├── HomePage.jsx           # Accueil : table, pour votre table, nouveautés, goûts
-        │   ├── RecommendationPage.jsx # Recommandations (filtres de contexte, styles, thèmes)
+        │   ├── RecommendationPage.jsx # Recommandations (filtres de contexte, genres, univers)
         │   ├── LibraryPage.jsx        # Ludothèque (sous-onglets base/ext)
         │   ├── ImportPage.jsx         # Import : onglets BGG, MyLudo, parties
         │   ├── AccountPage.jsx        # Compte : numéro d'adhérent, goûts, mot de passe, données
         │   ├── GameDetailPage.jsx     # Fiche jeu + extensions + similarité
         │   ├── SearchPage.jsx, SessionsPage.jsx
-        │   ├── HelpPage.jsx           # /aide — explication du moteur
+        │   ├── HelpPage.jsx           # /aide — fonctionnement du site
         │   └── Admin*.jsx             # Tableau de bord, mécaniques, thèmes
         ├── components/
         │   ├── GameCard.jsx           # Carte jeu (badge extension, % similarité)
@@ -361,8 +356,7 @@ aqoj/
         ├── hooks/                     # useGameFeedback, useContextFilters (filtres portés par l'adresse)
         ├── utils/
         │   ├── contexte.js            # Filtres de contexte : adresse, API, étiquettes « inconnu »
-        │   ├── engelstein.js          # Familles de mécaniques + couleurs
-        │   └── categories.js          # Catégories BGG (recherche)
+        │   └── verbes.js              # 13 verbes, 8 genres, étiquettes de format (libellés courants)
         └── api.js                     # Appels API centralisés
 ```
 

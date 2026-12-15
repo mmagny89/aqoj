@@ -29,6 +29,15 @@ export const FAMILIES = {
   strategie: 'Stratégie',
 }
 
+/** Attributs d'un jeu, affichés en étiquettes sur la fiche (clés de l'API : `isSolo`, `isCampaign`). */
+export const ATTRIBUTES = {
+  isSolo:     'Jouable en solo',
+  isCampaign: 'Campagne',
+}
+
+/** Libellés des attributs vrais pour ce jeu, dans l'ordre fixe d'`ATTRIBUTES`. */
+export const attributeLabels = (game) => Object.keys(ATTRIBUTES).filter(k => game?.[k] === true).map(k => ATTRIBUTES[k])
+
 /** Nombre de goûts qu'un membre peut déclarer (règle de l'API). */
 export const TASTES_MAX = 6
 

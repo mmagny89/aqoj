@@ -51,7 +51,7 @@ final class AdminMechanicMappingTest extends ApiTestCase
 
         $this->expectException(DriverException::class);
         $this->expectExceptionMessage('chk_mechanic_mapping_action');
-        $connection->executeStatement("INSERT INTO mechanic_mapping (bgg_mechanic, action) VALUES ('Zz Test', 'worker_placement')");
+        $connection->executeStatement("INSERT INTO mechanic_mapping (bgg_mechanic, action) VALUES ('Zz Test', 'verbe_inconnu')");
     }
 
     // F04-S05 (validation côté API)
@@ -60,7 +60,7 @@ final class AdminMechanicMappingTest extends ApiTestCase
         $client = static::createClient();
         $token = $this->adminToken($client);
 
-        $this->call($client, 'POST', '/api/admin/mechanic-mappings', ['bggMechanic' => 'Zz Test', 'action' => 'worker_placement'], $token);
+        $this->call($client, 'POST', '/api/admin/mechanic-mappings', ['bggMechanic' => 'Zz Test', 'action' => 'verbe_inconnu'], $token);
         self::assertResponseStatusCodeSame(422);
 
         $this->call($client, 'POST', '/api/admin/mechanic-mappings', ['bggMechanic' => 'Zz Test', 'action' => 'ouvriers', 'attribute' => 'solo'], $token);
@@ -141,7 +141,7 @@ final class AdminMechanicMappingTest extends ApiTestCase
         $this->call($client, 'GET', '/api/admin/mechanic-mappings', token: $token);
 
         self::assertStringNotContainsStringIgnoringCase('engelstein', $client->getResponse()->getContent());
-        self::assertStringNotContainsString('worker_placement', $client->getResponse()->getContent());
+        self::assertStringNotContainsString('verbe_inconnu', $client->getResponse()->getContent());
     }
 
     private function adminToken(KernelBrowser $client): string
