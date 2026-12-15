@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { familyLabel } from '../utils/verbes'
 import { AddPlayIcon } from './icons'
 import { gameImage } from '../utils/game'
 import { fitBadge, unknownFields } from '../utils/contexte'
 import { FeedbackButtons, WhyLine } from './GameFeedback'
+import OwnedToggle from './OwnedToggle'
 
 /* Fond de la pastille d'un jeu sans image : une couleur de la charte, stable pour un même jeu. */
 const COVER_COLORS = ['bg-brand-red', 'bg-brand-yellow', 'bg-[#8fbf9a]', 'bg-board-deep']
@@ -24,8 +26,10 @@ export function weightDots(complexity) {
   return '●'.repeat(level) + '○'.repeat(5 - level)
 }
 
-/* `context` : filtres de contexte actifs ; la carte dit si le jeu est idéal à ce nombre de joueurs et sur quoi on ne sait rien de lui. */
+/* `context` : filtres de contexte actifs ; la carte dit si le jeu est idéal à ce nombre de joueurs et sur quoi on ne sait rien de lui.
+   `owned` (booléen, connu seulement d'un membre connecté) ajoute le badge et le bouton « Je l'ai » / « Je ne l'ai plus ». */
 export default function GameCard({ game, rank, onAddSession, userRating, owned, similarity, why, verdict, onFeedback, context }) {
+  const [ownedNow, setOwnedNow] = useState(owned)
   const image = gameImage(game)
   const playerRange =
     game.minPlayers === game.maxPlayers
@@ -65,9 +69,9 @@ export default function GameCard({ game, rank, onAddSession, userRating, owned, 
           <span className="badge absolute right-2.5 top-2.5 bg-paper">★ {game.ratingBgg.toFixed(1)}</span>
         ) : null}
 
-        {owned != null && (
-          <span className={`badge absolute bottom-2.5 left-2.5 ${owned ? 'bg-brand-green text-paper' : 'bg-paper'}`}>
-            {owned ? '✓ Possédé' : 'Non possédé'}
+        {ownedNow != null && (
+          <span className={`badge absolute bottom-2.5 left-2.5 ${ownedNow ? 'bg-brand-green text-paper' : 'bg-paper'}`}>
+            {ownedNow ? '✓ Possédé' : 'Non possédé'}
           </span>
         )}
 
@@ -128,6 +132,14 @@ export default function GameCard({ game, rank, onAddSession, userRating, owned, 
             <AddPlayIcon aria-hidden="true" className="h-5 w-5 shrink-0" />
             Enregistrer une partie
           </button>
+        )}
+
+        {owned != null && (
+          <OwnedToggle
+            gameId={game.id}
+            owned={owned}
+            onChange={setOwnedNow}
+          />
         )}
 
         {onFeedback && <FeedbackButtons game={game} verdict={verdict} onFeedback={onFeedback} />}
