@@ -109,6 +109,11 @@ export const getGame = (id) => request(`/games/${id}`)
 export const putAssociationNote = (id, note) =>
   request(`/games/${id}/association-note`, { method: 'PUT', body: JSON.stringify({ note }) })
 
+// F19 : jeux repères. GET pour tout membre ; PUT (animateurs) remplace toute la liste, `gameIds` vide = retour au repli calculé.
+export const getReferenceGames = () => request('/reference-games')
+export const putReferenceGames = (gameIds) =>
+  request('/reference-games', { method: 'PUT', body: JSON.stringify({ gameIds }) })
+
 // F18 : volontaires pour expliquer un jeu ; PUT idempotent (le nom se corrige par un nouveau PUT), DELETE retire le volontariat.
 export const putExplain = (id, displayName) =>
   request(`/games/${id}/explain`, { method: 'PUT', body: JSON.stringify({ displayName }) })

@@ -165,6 +165,7 @@ function HistoryInvite({ hasTastes }) {
         ))}
       </ul>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <Link to="/ludotheque/construire" className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Choisir parmi des jeux connus</Link>
         {!hasTastes && <Link to="/compte#gouts" className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Ou choisir mes goûts</Link>}
         <button type="button" onClick={later} className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Plus tard</button>
       </div>
@@ -189,6 +190,7 @@ function TasteInvite() {
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Link to="/compte#gouts" className="btn btn-primary">Choisir mes goûts</Link>
+        <Link to="/ludotheque/construire" className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Choisir parmi des jeux connus</Link>
         <button type="button" onClick={later} className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Plus tard</button>
       </div>
     </section>

@@ -37,6 +37,11 @@ export default function PrivacyPage() {
           </li>
           <li>Vos préférences, calculées à partir de votre ludothèque pour les recommandations.</li>
           <li>Vos retours sur les propositions (« pas intéressé », « déjà joué, bof », « j’aimerais jouer », « j’ai joué, et j’aime ») : le jeu concerné et votre choix, pour affiner vos suggestions ; vous pouvez les annuler, et ils disparaissent avec votre compte.</li>
+          <li>
+            Les jeux que vous cochez « Je l'ai aimé » dans le questionnaire de « Construire ma ludothèque » : ce sont des données de
+            goût, enregistrées comme vos retours sur les propositions, qui servent à vos suggestions ; vous les décochez à tout moment
+            et elles sont supprimées avec votre compte.
+          </li>
           <li>Vos goûts, si vous les indiquez, et la table (nombre de joueurs, durée) que vous choisissez sur l'accueil.</li>
         </ul>
         <p>
