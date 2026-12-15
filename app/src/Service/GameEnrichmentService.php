@@ -137,7 +137,6 @@ class GameEnrichmentService
 
     /**
      * Pose verbes, attributs et familles grand public d'un jeu d'après ses données, sans rappeler l'API BGG.
-     * Les anciennes colonnes (`mechanic_families`, `detected_engines`) restent alimentées jusqu'à F06.
      */
     public function recomputeFamilies(Game $game): void
     {
@@ -146,8 +145,6 @@ class GameEnrichmentService
             ->setActionVerbs($resolved['verbs'])
             ->setIsSolo($resolved['solo'])
             ->setIsCampaign($resolved['campagne'])
-            ->setAudienceFamilies($resolved['audience'])
-            ->setMechanicFamilies($resolved['families'])
-            ->setDetectedEngines($resolved['detectedEngines']);
+            ->setAudienceFamilies($resolved['audience']);
     }
 }

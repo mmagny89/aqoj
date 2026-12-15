@@ -26,15 +26,15 @@ class UserPreference implements \JsonSerializable
     #[ORM\JoinColumn(name: 'user_id', onDelete: 'CASCADE')]
     private User $user;
 
-    /** Familles de moteurs Engelstein les plus jouées */
+    /** Verbes structurants les plus joués */
     #[ORM\Column(type: 'json')]
     private array $topEngines = [];
 
-    /** Familles de support les plus jouées */
+    /** Autres verbes et familles grand public les plus joués */
     #[ORM\Column(type: 'json')]
     private array $topSupport = [];
 
-    /** Toutes familles classées par score (moteurs + support + extra) */
+    /** Tous les verbes et familles grand public, classés par score */
     #[ORM\Column(type: 'json')]
     private array $rankedFamilies = [];
 

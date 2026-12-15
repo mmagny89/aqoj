@@ -132,7 +132,7 @@ final class TranslateDescriptionsCommandTest extends KernelTestCase
         $conn = static::getContainer()->get(Connection::class);
         $conn->executeStatement(
             "INSERT INTO game (bgg_id, name, description, min_players, max_players, playing_time, complexity, categories, mechanics,
-                               year_published, bgg_rank, mechanic_families, source, created_at)
+                               year_published, bgg_rank, action_verbs, source, created_at)
              VALUES (?, ?, ?, 2, 4, 30, 2, '[]', '[\"Dice Rolling\"]', 2020, ?, '[]', 'bgg_api', NOW())",
             ['zzcm'.md5($nom), $nom, "Description of $nom", $rang],
         );

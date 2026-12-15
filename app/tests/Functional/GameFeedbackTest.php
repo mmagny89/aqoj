@@ -59,9 +59,9 @@ final class GameFeedbackTest extends ApiTestCase
     {
         $client = static::createClient();
         $token = $this->register($client, 'pourquoi@example.test');
-        $aime = $this->creerJeu('Zzfb Aime', 2018, 7.8, 5000, ['deck_building', 'cooperation']);
-        $this->creerJeu('Zzfb Propose', (int) date('Y'), 7.5, 2000, ['deck_building', 'cooperation']);
-        $this->creerJeu('Zzfb Sans Rapport', (int) date('Y'), 7.4, 1900, ['auction']);
+        $aime = $this->creerJeu('Zzfb Aime', 2018, 7.8, 5000, ['paquet', 'equipe']);
+        $this->creerJeu('Zzfb Propose', (int) date('Y'), 7.5, 2000, ['paquet', 'equipe']);
+        $this->creerJeu('Zzfb Sans Rapport', (int) date('Y'), 7.4, 1900, ['encheres']);
         static::getContainer()->get(Connection::class)->executeStatement(
             'INSERT INTO user_game (user_id, game_id, bgg_user_rating) VALUES ((SELECT id FROM app_user WHERE email = ?), ?, 9)',
             ['pourquoi@example.test', $aime],
@@ -74,8 +74,8 @@ final class GameFeedbackTest extends ApiTestCase
         }
 
         self::assertSame(['id' => $aime, 'name' => 'Zzfb Aime'], $parNom['Zzfb Propose']['liked']);
-        self::assertEqualsCanonicalizing(['deck_building', 'cooperation'], $parNom['Zzfb Propose']['families']);
-        // « auction » n'est pas un goût du joueur : aucune mécanique à citer.
+        self::assertEqualsCanonicalizing(['paquet', 'equipe'], $parNom['Zzfb Propose']['families']);
+        // « encheres » n'est pas un goût du joueur : aucune mécanique à citer.
         self::assertSame([], $parNom['Zzfb Sans Rapport']['families'] ?? []);
     }
 
@@ -87,10 +87,10 @@ final class GameFeedbackTest extends ApiTestCase
         $uid = (int) $conn->fetchOne('SELECT id FROM app_user WHERE email = ?', ['bof@example.test']);
 
         foreach ([1, 2, 3] as $i) {
-            $id = $this->creerJeu("Zzfb Bof $i", 2015, 7.0, 3000, ['auction', 'deck_building']);
+            $id = $this->creerJeu("Zzfb Bof $i", 2015, 7.0, 3000, ['encheres', 'paquet']);
             $conn->executeStatement('INSERT INTO user_game (user_id, game_id, bgg_user_rating) VALUES (?, ?, 8)', [$uid, $id]);
         }
-        self::assertEqualsCanonicalizing(['auction', 'deck_building'], $this->call($client, 'GET', '/api/games/home-reco', token: $token)['families']);
+        self::assertEqualsCanonicalizing(['encheres', 'paquet'], $this->call($client, 'GET', '/api/games/home-reco', token: $token)['families']);
 
         $ids = $conn->fetchFirstColumn("SELECT id FROM game WHERE name LIKE 'Zzfb Bof %'");
         foreach ($ids as $id) {
@@ -105,8 +105,8 @@ final class GameFeedbackTest extends ApiTestCase
         $client = static::createClient();
         $token = $this->register($client, 'positifs@example.test');
         $annee = (int) date('Y');
-        $envie = $this->creerJeu('Zzfb Envie', $annee, 7.5, 2000, ['cooperation']);
-        $joue = $this->creerJeu('Zzfb Joue Aime', $annee, 7.4, 1900, ['deck_building']);
+        $envie = $this->creerJeu('Zzfb Envie', $annee, 7.5, 2000, ['equipe']);
+        $joue = $this->creerJeu('Zzfb Joue Aime', $annee, 7.4, 1900, ['paquet']);
 
         $reco = fn () => $this->call($client, 'GET', '/api/games/home-reco', token: $token);
         $parNom = static function (array $items): array {
@@ -129,7 +129,7 @@ final class GameFeedbackTest extends ApiTestCase
         self::assertSame('want_to_play', $items['Zzfb Envie']['feedback']);
         self::assertSame('played_liked', $items['Zzfb Joue Aime']['feedback']);
         // Les deux comptent comme des goûts : le profil n'est plus vide.
-        self::assertEqualsCanonicalizing(['cooperation', 'deck_building'], $vu['families']);
+        self::assertEqualsCanonicalizing(['equipe', 'paquet'], $vu['families']);
         self::assertFalse($vu['coldStart']);
     }
 
@@ -138,8 +138,8 @@ final class GameFeedbackTest extends ApiTestCase
         $client = static::createClient();
         $token = $this->register($client, 'historique@example.test');
         $autre = $this->register($client, 'autre-historique@example.test');
-        $a = $this->creerJeu('Zzfb Histo A', 2015, 7.0, 3000, ['auction']);
-        $b = $this->creerJeu('Zzfb Histo B', 2016, 7.0, 3000, ['cooperation']);
+        $a = $this->creerJeu('Zzfb Histo A', 2015, 7.0, 3000, ['encheres']);
+        $b = $this->creerJeu('Zzfb Histo B', 2016, 7.0, 3000, ['equipe']);
 
         $this->call($client, 'PUT', "/api/games/$a/feedback", ['verdict' => 'not_interested'], $token);
         $this->call($client, 'PUT', "/api/games/$b/feedback", ['verdict' => 'played_liked'], $token);
@@ -261,7 +261,7 @@ final class GameFeedbackTest extends ApiTestCase
         $conn = static::getContainer()->get(Connection::class);
         $conn->executeStatement(
             "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics,
-                               year_published, rating_bgg, users_rated, is_expansion, mechanic_families, created_at)
+                               year_published, rating_bgg, users_rated, is_expansion, action_verbs, created_at)
              VALUES (?, ?, 2, 4, 45, 2.3, '[]', '[\"Dice Rolling\"]', ?, ?, ?, false, ?, NOW())",
             ['zz'.md5($nom), $nom, $annee, $note, $votes, json_encode($familles)],
         );
