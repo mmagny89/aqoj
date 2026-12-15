@@ -59,6 +59,23 @@ framework:
             policy: sliding_window
             limit: 5
             interval: '1 hour'
+        # Vérification d'adhésion (F11) : on ne compte que les ÉCHECS (numéro ou e-mail faux, adhésion expirée,
+        # numéro déjà pris). Six échecs en 10 minutes pour une même paire adresse + numéro : une paire numéro +
+        # e-mail ne se devine pas par essais successifs. Vingt par adresse (balayage de numéros), trente par
+        # heure pour un numéro toutes adresses confondues (essais répartis, sans verrouiller un adhérent à la
+        # première attaque).
+        adhesion_failure_pair:
+            policy: sliding_window
+            limit: 6
+            interval: '10 minutes'
+        adhesion_failure_ip:
+            policy: sliding_window
+            limit: 20
+            interval: '10 minutes'
+        adhesion_failure_number:
+            policy: sliding_window
+            limit: 30
+            interval: '1 hour'
 
 when@test:
     framework:

@@ -47,6 +47,10 @@ env:
   MAILER_DSN: 'null://null'
   MAILER_FROM: 'noreply@aqoj.test'
   LIBRETRANSLATE_URL: 'http://libretranslate.invalid:5000'
+  # Inscription et verification d'adhesion (F11) : aucun appel reel, aucun secret en CI (les tests fournissent un faux client).
+  REGISTRATION_MODE: 'libre'
+  EDJ_URL: 'http://edj.invalid'
+  AQOJ_PARTAGE_SECRET: ''
 
 jobs:
   # --- Porte 1 — rien en amont : c'est la moins chere, elle garde les autres.

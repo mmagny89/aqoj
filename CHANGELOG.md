@@ -12,6 +12,12 @@ version devient le texte de sa release GitHub.
 
 ### Ajouté
 
+- **Inscription réservée aux adhérents** : on s'inscrit avec son numéro d'adhérent et l'e-mail de son adhésion, vérifiés auprès du site de
+  l'association (seuls le numéro et la date de fin de saison sont gardés, jamais l'e-mail d'adhésion). Le code d'invitation reste la seconde voie,
+  avec une case « dispense d'adhésion » pour l'administration. Les comptes existants sans adhésion sont invités à la rattacher
+  (`/compte/adhesion`) avant de continuer ; rien n'est supprimé. Nouvelles variables `REGISTRATION_MODE` (remplace `REGISTRATION_REQUIRES_CODE`),
+  `EDJ_URL` et `AQOJ_PARTAGE_SECRET`, à poser dans chaque environnement ; migration `Version20261216100000`.
+
 - **Construire ma ludothèque** : une page de jeux à cocher (« Je l'ai ») avec compteur et recherche pour ajouter plusieurs jeux à la suite,
   proposée depuis une ludothèque vide, l'import et Mon compte. Les jeux de l'association passent d'abord, puis les plus possédés par les membres
   (le nombre n'est montré qu'à partir de 3 membres, jamais leurs noms). Aucun appel à BoardGameGeek.

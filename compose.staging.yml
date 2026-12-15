@@ -30,6 +30,8 @@ services:
       SERVER_NAME: ":80"
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET est requis en staging (secret des jetons de session) — fournir via --env-file .env.staging.local}
       BGG_TOKEN: ${BGG_TOKEN:?BGG_TOKEN est requis en staging (jeton de l'API BGG) — fournir via --env-file .env.staging.local}
+      EDJ_URL: ${EDJ_URL:?EDJ_URL est requis en staging (adresse du site d'edj, verification d'adhesion) — fournir via --env-file .env.staging.local}
+      AQOJ_PARTAGE_SECRET: ${AQOJ_PARTAGE_SECRET:?AQOJ_PARTAGE_SECRET est requis en staging (secret partage avec edj) — fournir via --env-file .env.staging.local}
       API_PREFIX: ${API_PREFIX}
     # Serveur partage : pas de port public direct, Traefik route par
     # domaine sur le reseau partage "traefik" (a creer une fois sur

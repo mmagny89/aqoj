@@ -1,4 +1,5 @@
 const BASE = '/api'
+const MEMBERSHIP_PATH = '/compte/adhesion'
 
 function getToken() {
   return localStorage.getItem('aqoj_token')
@@ -17,6 +18,16 @@ async function request(path, options = {}) {
     return
   }
 
+  // Compte existant sans adhésion rattachée : toute l'API se ferme sauf le rattachement (F11). On l'envoie sur
+  // la page qui le règle, sauf s'il y est déjà (sinon la page se rechargerait en boucle).
+  if (res.status === 403 && !window.location.pathname.startsWith(MEMBERSHIP_PATH)) {
+    const body = await res.clone().json().catch(() => null)
+    if (body?.code === 'adhesion_requise') {
+      window.location.href = MEMBERSHIP_PATH
+      return
+    }
+  }
+
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: 'Erreur réseau' }))
     const error = new Error(err.error || `HTTP ${res.status}`)
@@ -29,10 +40,16 @@ async function request(path, options = {}) {
 }
 
 // Auth
-export const register = (email, password, code) =>
-  request('/auth/register', { method: 'POST', body: JSON.stringify({ email, password, ...(code ? { code } : {}) }) })
+// `extras` : { code } pour un code d'invitation, { membershipNumber, membershipEmail } pour une adhésion.
+// L'e-mail d'adhésion ne sert qu'à cet appel : le serveur ne le conserve pas.
+export const register = (email, password, extras = {}) =>
+  request('/auth/register', { method: 'POST', body: JSON.stringify({ email, password, ...extras }) })
 
-// Dit si l'inscription réclame un code d'invitation
+// Rattache l'adhésion à un compte existant (même vérification que l'inscription)
+export const attachMembership = (membershipNumber, membershipEmail) =>
+  request('/account/membership', { method: 'POST', body: JSON.stringify({ membershipNumber, membershipEmail }) })
+
+// Dit comment on s'inscrit : { mode: 'adhesion' | 'code' | 'libre' }
 export const getRegistrationConfig = () => request('/auth/registration')
 
 export const login = (email, password) =>

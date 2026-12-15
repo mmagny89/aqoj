@@ -177,6 +177,12 @@ export default function AccountPage() {
           <>
       <section className="panel flex flex-col gap-3 p-5 sm:p-6" aria-labelledby="titre-adherent">
         <h2 id="titre-adherent" className="text-2xl">Mon numéro d'adhérent</h2>
+        {user?.membershipNumber && (
+          <p role="status" className="font-bold">
+            Adhésion rattachée à votre compte : {user.membershipNumber}
+            {user.membershipValidUntil && `, valable jusqu'au ${new Date(`${user.membershipValidUntil}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`}.
+          </p>
+        )}
         <p className="text-stone-600">
           Votre numéro d'adhérent à l'association Envie de Jouer, s'il vous en a été remis (par exemple EDJ-0123).
           Il aide l'association à vous reconnaître ; il n'ouvre aucun droit à lui seul.

@@ -34,7 +34,7 @@ final class InvitationTest extends ApiTestCase
     {
         $client = static::createClient();
 
-        self::assertFalse($this->call($client, 'GET', '/api/auth/registration')['requiresCode']);
+        self::assertSame('libre', $this->call($client, 'GET', '/api/auth/registration')['mode']);
     }
 
     public function testLeFormulaireSaitQueLeCodeEstExige(): void
@@ -42,7 +42,7 @@ final class InvitationTest extends ApiTestCase
         $this->requireCode(true);
         $client = static::createClient();
 
-        self::assertTrue($this->call($client, 'GET', '/api/auth/registration')['requiresCode']);
+        self::assertSame('code', $this->call($client, 'GET', '/api/auth/registration')['mode']);
     }
 
     public function testUnCodeValideCreeUnMembreEtSeConsomme(): void
@@ -180,7 +180,8 @@ final class InvitationTest extends ApiTestCase
 
     private function requireCode(bool $required): void
     {
-        $_SERVER['REGISTRATION_REQUIRES_CODE'] = $_ENV['REGISTRATION_REQUIRES_CODE'] = $required ? '1' : '0';
+        // F11 : « code » = l'ancien REGISTRATION_REQUIRES_CODE=1, « libre » = 0.
+        $_SERVER['REGISTRATION_MODE'] = $_ENV['REGISTRATION_MODE'] = $required ? 'code' : 'libre';
     }
 
     private function creerCode(string $label, UserRole $role, int $usages): string

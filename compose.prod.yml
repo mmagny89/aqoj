@@ -30,6 +30,8 @@ services:
       SERVER_NAME: ":80"
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET est requis en prod (secret des jetons de session) — fournir via --env-file .env.prod.local}
       BGG_TOKEN: ${BGG_TOKEN:?BGG_TOKEN est requis en prod (jeton de l'API BGG) — fournir via --env-file .env.prod.local}
+      EDJ_URL: ${EDJ_URL:?EDJ_URL est requis en prod (adresse du site d'edj, verification d'adhesion) — fournir via --env-file .env.prod.local}
+      AQOJ_PARTAGE_SECRET: ${AQOJ_PARTAGE_SECRET:?AQOJ_PARTAGE_SECRET est requis en prod (secret partage avec edj) — fournir via --env-file .env.prod.local}
       API_PREFIX: ${API_PREFIX}
     # Serveur partage : pas de port public direct, Traefik route par
     # domaine sur le reseau partage "traefik" (a creer une fois sur

@@ -34,6 +34,10 @@ class InvitationCode
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
+    /** Dispense d'adhésion (F11) : le compte créé par ce code n'a pas besoin d'être adhérent. Défaut : non. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $dispenseAdhesion = false;
+
     public function __construct(
         /** Forme normalisée : majuscules, sans séparateur (InvitationCodeRepository::normalize). */
         #[ORM\Column(length: 32, unique: true)]
@@ -52,6 +56,18 @@ class InvitationCode
         private ?User $createdBy = null,
     ) {
         $this->createdAt = new \DateTimeImmutable();
+    }
+
+    public function isDispenseAdhesion(): bool
+    {
+        return $this->dispenseAdhesion;
+    }
+
+    public function setDispenseAdhesion(bool $dispense): static
+    {
+        $this->dispenseAdhesion = $dispense;
+
+        return $this;
     }
 
     public function getId(): ?int
