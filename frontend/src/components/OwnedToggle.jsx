@@ -6,7 +6,7 @@ const UNKNOWN_ORIGIN_NOTICE = 'S’il venait de BGG ou de MyLudo, il reviendra s
 
 /* « Je l'ai » / « Je ne l'ai plus » : l'état change aussitôt, puis revient en arrière avec un message si l'API échoue.
    `origin` n'est connue que si ce jeu vient d'être saisi à la main ici (`manual`) ; sinon le retrait prévient d'un réimport possible. */
-export default function OwnedToggle({ gameId, owned, onChange, origin }) {
+export default function OwnedToggle({ gameId, owned, onChange, origin, gameName }) {
   const [state, setState] = useState(Boolean(owned))
   const [known, setKnown] = useState(origin ?? null)
   const [pending, setPending] = useState(false)
@@ -43,6 +43,7 @@ export default function OwnedToggle({ gameId, owned, onChange, origin }) {
         type="button"
         onClick={toggle}
         aria-pressed={state}
+        aria-label={gameName ? `${state ? 'Je ne l’ai plus' : 'Je l’ai'} — ${gameName}` : undefined}
         aria-disabled={pending || undefined}
         className={`btn min-h-11 text-sm font-bold ${state ? 'bg-brand-green text-paper' : 'bg-paper'}`}
       >

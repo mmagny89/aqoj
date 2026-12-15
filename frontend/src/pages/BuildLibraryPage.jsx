@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getLibrarySuggestions, searchGames } from '../api'
 import GameCard from '../components/GameCard'
+import LikedGamesQuestionnaire from '../components/LikedGamesQuestionnaire'
 import { ErrorMessage, Field } from '../components/forms'
 
 const SEARCH_DELAY_MS = 300
@@ -104,6 +105,8 @@ export default function BuildLibraryPage() {
           {count} jeu{count > 1 ? 'x' : ''} dans ma ludothèque
         </p>
       </div>
+
+      <LikedGamesQuestionnaire />
 
       {/* Emplacement réservé au futur scan du code-barres : rien n'est affiché tant que la fonction n'existe pas. */}
 

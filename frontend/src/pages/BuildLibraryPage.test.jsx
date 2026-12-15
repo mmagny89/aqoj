@@ -3,13 +3,16 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import BuildLibraryPage from './BuildLibraryPage'
-import { addToLibrary, getLibrarySuggestions, removeFromLibrary, searchGames } from '../api'
+import { addToLibrary, getLibrarySuggestions, getReferenceGames, removeFromLibrary, searchGames } from '../api'
 
 vi.mock('../api', () => ({
   getLibrarySuggestions: vi.fn(),
   searchGames: vi.fn(),
   addToLibrary: vi.fn(),
   removeFromLibrary: vi.fn(),
+  getReferenceGames: vi.fn(),
+  setGameFeedback: vi.fn(),
+  clearGameFeedback: vi.fn(),
 }))
 
 const jeu = (id, extra = {}) => ({ id, name: `Jeu ${id}`, minPlayers: 2, maxPlayers: 4, owned: false, owners: null, inAssociation: false, ...extra })
@@ -24,6 +27,7 @@ describe('BuildLibraryPage', () => {
     addToLibrary.mockResolvedValue({ owned: true })
     removeFromLibrary.mockResolvedValue(null)
     getLibrarySuggestions.mockResolvedValue(grille(6))
+    getReferenceGames.mockResolvedValue([])
   })
 
   // F09-S10 : cinq jeux cochés de suite, sans rechargement, compteur à jour, cartes toujours là
