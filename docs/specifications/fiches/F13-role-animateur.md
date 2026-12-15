@@ -1,6 +1,6 @@
 # F13 — Rôle animateur
 
-Statut : validée · Taille : S · Dépend de : F00
+Statut : livrée · Taille : S · Dépend de : F00
 
 ## Récit
 En tant qu'administratrice, je veux désigner des animateurs qui peuvent écrire le mot de l'asso sans accéder à toute l'administration, afin de déléguer sans ouvrir `/admin`.
@@ -13,11 +13,11 @@ En tant qu'administratrice, je veux désigner des animateurs qui peuvent écrire
 - Un compte sans adhésion valide (F11/F12) reste bloqué même animateur, sauf dispense existante.
 
 ## Critères d'acceptation
-- [ ] `app:user:animator x@y` pose le drapeau ; `--revoke` le retire ; e-mail inconnu : code de sortie ≠ 0, rien modifié
-- [ ] Un animateur obtient 403 sur `GET /api/admin/games`
-- [ ] Un admin passe une garde `ROLE_ANIMATOR`
-- [ ] `isAnimator` figure dans la réponse de `/api/auth/me` du compte, absent de toute réponse concernant un autre membre
-- [ ] Migration rejouable et valeur par défaut `false` conservée sur les comptes existants
+- [x] `app:user:animator x@y` pose le drapeau ; `--revoke` le retire ; e-mail inconnu : code de sortie ≠ 0, rien modifié
+- [x] Un animateur obtient 403 sur `GET /api/admin/games`
+- [x] Un admin passe une garde `ROLE_ANIMATOR`
+- [x] `isAnimator` figure dans la réponse de `/api/auth/me` du compte, absent de toute réponse concernant un autre membre
+- [x] Migration rejouable et valeur par défaut `false` conservée sur les comptes existants
 
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |

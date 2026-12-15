@@ -1,6 +1,6 @@
 # F14 — Résumé en 30 secondes
 
-Statut : validée · Taille : M · Dépend de : F00 (F01, F04, F06 livrées)
+Statut : livrée · Taille : M · Dépend de : F00 (F01, F04, F06 livrées)
 
 ## Récit
 En tant que membre, je veux lire en quelques secondes à quoi ressemble un jeu et s'il me plaira, afin de décider sans lire la règle.
@@ -14,27 +14,27 @@ En tant que membre, je veux lire en quelques secondes à quoi ressemble un jeu e
 - API : champ `summary` (`{text, similarTo: {id, name}|null}`) dans `GET /api/games/{id}` ; affiché sous le titre de la fiche (`GameDetailPage.jsx`), texte seul.
 
 ## Critères d'acceptation
-- [ ] Un jeu complet donne un résumé avec tous les morceaux, dans l'ordre
-- [ ] Un jeu non enrichi (complexité 0, durée 0) donne un résumé sans niveau ni durée, sans « 0 »
-- [ ] Un jeu sans aucune donnée exploitable n'affiche pas de bloc
-- [ ] Les seuils 2 et 3 sont tranchés par les bornes (2 = Facile, 3 = Intermédiaire)
-- [ ] La phrase finale cite un jeu aimé du membre et proche ; sans match, un jeu proche connu ; anonyme impossible (accès membres) mais aucun jeu aimé = repli
-- [ ] Deux membres voient le même résumé hors phrase finale
-- [ ] Aucun appel réseau ni BGG pendant la requête (test avec client HTTP interdit)
-- [ ] Fiche vue à 390 px et bureau, texte sans débordement
+- [x] Un jeu complet donne un résumé avec tous les morceaux, dans l'ordre
+- [x] Un jeu non enrichi (complexité 0, durée 0) donne un résumé sans niveau ni durée, sans « 0 »
+- [x] Un jeu sans aucune donnée exploitable n'affiche pas de bloc
+- [x] Les seuils 2 et 3 sont tranchés par les bornes (2 = Facile, 3 = Intermédiaire)
+- [x] La phrase finale cite un jeu aimé du membre et proche ; sans match, un jeu proche connu ; anonyme impossible (accès membres) mais aucun jeu aimé = repli
+- [x] Deux membres voient le même résumé hors phrase finale
+- [x] Aucun appel réseau ni BGG pendant la requête (test avec client HTTP interdit)
+- [x] Fiche vue à 390 px et bureau, texte sans débordement
 
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F14-S01 | Nominal | jeu complet · résumé · tous les morceaux | U | |
-| F14-S02 | Limites | complexité 0, durée 0 · résumé · morceaux omis | U | |
-| F14-S03 | Limites | complexité 2,0 / 2,01 / 3,0 / 3,01 · niveau · Facile / Intermédiaire / Intermédiaire / Expert | U | |
-| F14-S04 | Limites | aucune donnée · résumé · absent | U | |
-| F14-S05 | Nominal | membre ayant aimé un voisin · phrase finale · ce jeu | F | |
-| F14-S06 | États | membre sans jeu aimé proche · phrase finale · voisin connu ; aucun voisin · omise | F | |
-| F14-S07 | Droits | deux membres · même jeu · résumés identiques hors phrase finale | F | |
-| F14-S08 | Intégrité | requête · aucun appel externe | F | |
-| F14-S09 | Interface | 390 px et bureau · lisible, sans débordement | UI | |
+| F14-S01 | Nominal | jeu complet · résumé · tous les morceaux | U | Unit/GameSummaryTest |
+| F14-S02 | Limites | complexité 0, durée 0 · résumé · morceaux omis | U | Unit/GameSummaryTest |
+| F14-S03 | Limites | complexité 2,0 / 2,01 / 3,0 / 3,01 · niveau · Facile / Intermédiaire / Intermédiaire / Expert | U | Unit/GameSummaryTest (bornes) |
+| F14-S04 | Limites | aucune donnée · résumé · absent | U | Unit + Functional/GameSummaryTest |
+| F14-S05 | Nominal | membre ayant aimé un voisin · phrase finale · ce jeu | F | Functional/GameSummaryTest::testLaPhraseFinaleCiteLeJeuAimeProche |
+| F14-S06 | États | membre sans jeu aimé proche · phrase finale · voisin connu ; aucun voisin · omise | F | Functional/GameSummaryTest::testRepliSurLeVoisinConnuPuisPhraseOmise |
+| F14-S07 | Droits | deux membres · même jeu · résumés identiques hors phrase finale | F | Functional/GameSummaryTest::testDeuxMembresVoientLeMemeResumeHorsPhraseFinale |
+| F14-S08 | Intégrité | requête · aucun appel externe | F | Functional/GameSummaryTest::testAucunAppelBggEtAucunResumeSansDonnee |
+| F14-S09 | Interface | 390 px et bureau · lisible, sans débordement | UI | Vitest + Chrome (iframe 390 px, bureau) |
 
 ## Hors périmètre
 - Résumé sur les cartes de liste (fiche seulement).

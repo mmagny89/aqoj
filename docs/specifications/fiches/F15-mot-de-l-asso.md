@@ -1,6 +1,6 @@
 # F15 — Mot de l'asso
 
-Statut : validée · Taille : S · Dépend de : F13, F14
+Statut : livrée · Taille : S · Dépend de : F13, F14
 
 ## Récit
 En tant qu'animateur, je veux écrire un mot court sur un jeu coup de cœur, afin que les membres sachent ce que l'asso en pense.
@@ -13,12 +13,12 @@ En tant qu'animateur, je veux écrire un mot court sur un jeu coup de cœur, afi
 - Mot sur une extension : refusé (jeu de base seulement).
 
 ## Critères d'acceptation
-- [ ] Un animateur enregistre, modifie et supprime un mot ; un membre ordinaire reçoit 403
-- [ ] 280 caractères acceptés, 281 refusés (422), y compris par la base
-- [ ] Le mot s'affiche échappé (`<b>` reste du texte)
-- [ ] Sans mot, aucun bloc ni mention
-- [ ] Refusé sur une extension
-- [ ] Le formulaire n'apparaît qu'aux animateurs et admins ; 390 px et bureau vérifiés
+- [x] Un animateur enregistre, modifie et supprime un mot ; un membre ordinaire reçoit 403
+- [x] 280 caractères acceptés, 281 refusés (422), y compris par la base
+- [x] Le mot s'affiche échappé (`<b>` reste du texte)
+- [x] Sans mot, aucun bloc ni mention
+- [x] Refusé sur une extension
+- [x] Le formulaire n'apparaît qu'aux animateurs et admins ; 390 px et bureau vérifiés
 
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |

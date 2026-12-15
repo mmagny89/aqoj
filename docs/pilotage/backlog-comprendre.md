@@ -5,9 +5,9 @@ Socle : F00, inchangé. Écarts avec la bibliothèque : premier appel à une API
 ## Lot 1 — Résumé, animateur, mot de l'asso
 | Fiche | Taille | Dépend de | En parallèle avec | Statut |
 |---|---|---|---|---|
-| F13 Rôle animateur | S | F00 | F14 | validée |
-| F14 Résumé en 30 secondes | M | F00 | F13 | validée |
-| F15 Mot de l'asso | S | F13, F14 | — | validée |
+| F13 Rôle animateur | S | F00 | F14 | livrée |
+| F14 Résumé en 30 secondes | M | F00 | F13 | livrée |
+| F15 Mot de l'asso | S | F13, F14 | — | livrée |
 
 F13 (table `user`, sécurité) et F14 (service et fiche) touchent des fichiers distincts. F15 suit : même page de fiche que F14, droits de F13.
 

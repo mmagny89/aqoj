@@ -61,9 +61,9 @@ La playlist compte 3 886 vidéos de 2 à 10 minutes, avec environ une nouveauté
 - [ ] **Page de confidentialité** : la mettre à jour, avec sa date.
 
 ### Résumé en 30 secondes, généré
-- [ ] **Fiche résumée générée** à partir des données en base, par exemple :
+- [x] **Fiche résumée générée** (F14, livrée) à partir des données en base, par exemple :
   > *Coopératif · 2 à 4 joueurs (idéal à 3) · 45 min · dès 10 ans · niveau intermédiaire. On y pose des tuiles et on gère ses ressources. Ça plaira si vous avez aimé Azul.*
-- [ ] **« Mot de l'asso »** facultatif, écrit à la main seulement pour les coups de cœur.
+- [x] **« Mot de l'asso »** (F15 et rôle animateur F13, livrés ; `app:user:animator <e-mail>` pour nommer un animateur) facultatif, écrit à la main seulement pour les coups de cœur.
 - [ ] **« Qui peut m'expliquer ? »** : les membres qui possèdent le jeu ou y ont joué.
 
 ## 4. « Parfait pour toi » — *fiche*
