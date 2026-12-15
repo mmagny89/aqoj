@@ -12,6 +12,12 @@ version devient le texte de sa release GitHub.
 
 ### Ajouté
 
+- **Revérification des adhésions** : chaque nuit, l'association est interrogée (par le seul numéro d'adhérent) pour les adhésions échues ou proches de
+  l'échéance. Renouvelée, la date de fin est repoussée sans rien faire ; non renouvelée 7 jours après la fin de saison, le compte passe en
+  « adhésion expirée » : accès fermé avec le message « Votre adhésion n'est plus à jour », mais données, ludothèque et goûts conservés, et accès rendu
+  par le rattachement d'une adhésion à jour (`/compte/adhesion`). Les comptes VIP, administrateurs et dispensés ne sont jamais touchés. Après un
+  déploiement : `docker compose restart worker` ; migration `Version20261217100000`.
+
 - **Inscription réservée aux adhérents** : on s'inscrit avec son numéro d'adhérent et l'e-mail de son adhésion, vérifiés auprès du site de
   l'association (seuls le numéro et la date de fin de saison sont gardés, jamais l'e-mail d'adhésion). Le code d'invitation reste la seconde voie,
   avec une case « dispense d'adhésion » pour l'administration. Les comptes existants sans adhésion sont invités à la rattacher
