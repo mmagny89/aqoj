@@ -1,0 +1,30 @@
+# Backlog — Simplifier la taxonomie
+
+## Lot 0 — Socle
+| Fiche | Taille | Dépend de | En parallèle avec | Statut |
+|---|---|---|---|---|
+| F00 | S | — | — | validée |
+
+## Lot 1 — Modèle de données (rien ne change côté joueur)
+| Fiche | Taille | Dépend de | En parallèle avec | Statut |
+|---|---|---|---|---|
+| F04 Verbes d'action | M | F00 | F02 | validée |
+| F02 Univers | S | F00 | F04 | validée |
+| F05 Bascule des données du jeu | M | F04 | — | validée |
+| F01 Familles grand public | M | F00, F04 | — | validée |
+
+F04 et F02 touchent des tables et fichiers distincts (`mechanic_mapping` / `theme_mapping`) : parallélisables, mais leurs migrations se jouent **l'une après l'autre**. F05 puis F01 se suivent : mêmes colonnes de `game`, même migration et même résolveur.
+
+## Lot 2 — Recommandations
+| Fiche | Taille | Dépend de | En parallèle avec | Statut |
+|---|---|---|---|---|
+| F06 Similarité, recos, goûts | M | F05, F01 | — | validée |
+
+Contient le recalage des poids sur 10 jeux de référence (revue de Mylène).
+
+## Lot 3 — Interface
+| Fiche | Taille | Dépend de | En parallèle avec | Statut |
+|---|---|---|---|---|
+| F03 Affichage et filtres | M | F01, F02, F04, F06 | — | validée |
+
+Préalable à `/realiser` : table de correspondance validée (`taxonomie-correspondance.md` §6).
