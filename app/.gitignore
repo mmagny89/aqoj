@@ -1,2 +1,5 @@
 /.php-cs-fixer.cache
 /.phpstan.cache
+
+###> généré par Symfony 8.2 (schéma JSON de la configuration) ###
+/config/schema.json

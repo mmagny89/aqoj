@@ -7,9 +7,13 @@ namespace App\Tests\Functional;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Mime\RawMessage;
 
 abstract class ApiTestCase extends WebTestCase
 {
+    /** Nombre de courriers déjà envoyés quand la dernière requête a démarré. */
+    private int $courriersAvantRequete = 0;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -27,6 +31,10 @@ abstract class ApiTestCase extends WebTestCase
      */
     protected function call(KernelBrowser $client, string $method, string $uri, ?array $body = null, ?string $token = null): array
     {
+        // Depuis Symfony 8.2, les assertions de courrier voient aussi les requêtes précédentes du client :
+        // on retient le point de départ pour ne lire que ce que la dernière requête a envoyé.
+        $this->courriersAvantRequete = \count(self::getMailerMessages());
+
         $server = ['CONTENT_TYPE' => 'application/json'];
         if (null !== $token) {
             $server['HTTP_AUTHORIZATION'] = 'Bearer '.$token;
@@ -47,5 +55,22 @@ abstract class ApiTestCase extends WebTestCase
         static::getContainer()->get(Connection::class)->executeStatement('UPDATE app_user SET email_verified_at = NOW() WHERE email = ?', [$email]);
 
         return $this->call($client, 'POST', '/api/auth/login', ['email' => $email, 'password' => $password])['token'] ?? '';
+    }
+
+    /** Courriers envoyés par la dernière requête seulement. */
+    protected function assertCourriers(int $attendus): void
+    {
+        self::assertCount($attendus, $this->courriersDeLaRequete());
+    }
+
+    protected function courrier(int $index = 0): ?RawMessage
+    {
+        return $this->courriersDeLaRequete()[$index] ?? null;
+    }
+
+    /** @return list<RawMessage> */
+    private function courriersDeLaRequete(): array
+    {
+        return \array_slice(self::getMailerMessages(), $this->courriersAvantRequete);
     }
 }
