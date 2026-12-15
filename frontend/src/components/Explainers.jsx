@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { putExplain, deleteExplain } from '../api'
+import ActionDialog from './ActionDialog'
 import { ErrorMessage, inputClass } from './forms'
 
 const NAME_MAX = 30
@@ -7,8 +8,11 @@ const NAME_MAX = 30
 /* « Qui peut m'expliquer ? » (F18). Liste des volontaires (noms saisis par eux, texte brut échappé par React, 20 au plus
    puis « et N autres », déjà triée et plafonnée par l'API) et, pour un jeu possédé, la case « Je veux bien expliquer ce jeu »,
    décochée par défaut. Cocher ouvre le champ du nom (pré-rempli par l'API) ; le volontariat n'existe qu'une fois enregistré.
-   Décocher le retire aussitôt. Le parent remonte le composant (`key`) quand la possession change. */
-export default function Explainers({ gameId, owned, explainers, explain }) {
+   Décocher le retire aussitôt. Le parent remonte le composant (`key`) quand la possession change.
+   Avec `onDialogClose` (fiche d'un jeu), la page ne montre que les noms (et « Vous êtes volontaire ») : la case et le
+   champ s'ouvrent en fenêtre (`dialogOpen`), depuis le menu « Plus d'actions ». */
+export default function Explainers({ gameId, owned, explainers, explain, dialogOpen = false, onDialogClose }) {
+  const inDialog = typeof onDialogClose === 'function'
   const names = explainers?.names ?? []
   const others = explainers?.others ?? 0
   const [volunteer, setVolunteer] = useState(Boolean(explain?.volunteer))
@@ -65,19 +69,8 @@ export default function Explainers({ gameId, owned, explainers, explain }) {
     }
   }
 
-  return (
-    <section aria-label="Qui peut m’expliquer ce jeu" className="mt-3 max-w-prose rounded-xl border-[3px] border-ink bg-paper px-4 py-3">
-      {(names.length > 0 || others > 0) && (
-        <>
-          <h2 className="font-display text-lg leading-tight">Ils peuvent vous l’expliquer</h2>
-          <p className="mt-1 break-words text-base">
-            {names.join(', ')}
-            {others > 0 && `${names.length > 0 ? ' ' : ''}et ${others} ${others > 1 ? 'autres' : 'autre'}`}
-          </p>
-        </>
-      )}
-      {owned && (
-        <div className={names.length > 0 || others > 0 ? 'mt-2' : ''}>
+  const volunteerForm = (
+        <div className={!inDialog && (names.length > 0 || others > 0) ? 'mt-2' : ''}>
           <label htmlFor={checkId} className="flex min-h-11 cursor-pointer items-center gap-3 font-bold">
             <input
               id={checkId}
@@ -115,7 +108,47 @@ export default function Explainers({ gameId, owned, explainers, explain }) {
             </form>
           )}
         </div>
+  )
+
+  if (inDialog) {
+    const close = () => { setError(''); setSaved(false); onDialogClose() }
+    return (
+      <>
+        {(names.length > 0 || others > 0 || volunteer) && (
+          <section aria-label="Qui peut m’expliquer ce jeu" className="mt-3 max-w-prose rounded-xl border-[3px] border-ink bg-paper px-4 py-3">
+            {(names.length > 0 || others > 0) && (
+              <>
+                <h2 className="font-display text-lg leading-tight">Ils peuvent vous l’expliquer</h2>
+                <p className="mt-1 break-words text-base">
+                  {names.join(', ')}
+                  {others > 0 && `${names.length > 0 ? ' ' : ''}et ${others} ${others > 1 ? 'autres' : 'autre'}`}
+                </p>
+              </>
+            )}
+            {volunteer && <p className="m-0 mt-1 font-bold text-brand-green">Vous vous proposez de l’expliquer.</p>}
+          </section>
+        )}
+        {owned && (
+          <ActionDialog open={dialogOpen} title="Je veux bien expliquer ce jeu" onClose={close}>
+            {volunteerForm}
+          </ActionDialog>
+        )}
+      </>
+    )
+  }
+
+  return (
+    <section aria-label="Qui peut m’expliquer ce jeu" className="mt-3 max-w-prose rounded-xl border-[3px] border-ink bg-paper px-4 py-3">
+      {(names.length > 0 || others > 0) && (
+        <>
+          <h2 className="font-display text-lg leading-tight">Ils peuvent vous l’expliquer</h2>
+          <p className="mt-1 break-words text-base">
+            {names.join(', ')}
+            {others > 0 && `${names.length > 0 ? ' ' : ''}et ${others} ${others > 1 ? 'autres' : 'autre'}`}
+          </p>
+        </>
       )}
+      {owned && volunteerForm}
     </section>
   )
 }

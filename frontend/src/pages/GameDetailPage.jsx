@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { getGame, createSession, getSimilarGames } from '../api'
 import GameCard, { coverColor, initials } from '../components/GameCard'
@@ -7,6 +7,7 @@ import OwnedToggle from '../components/OwnedToggle'
 import AssociationNote from '../components/AssociationNote'
 import RuleVideo from '../components/RuleVideo'
 import RecommendGame from '../components/RecommendGame'
+import ActionDialog from '../components/ActionDialog'
 import Explainers from '../components/Explainers'
 import { useAuth } from '../context/AuthContext'
 import { ErrorMessage, inputClass } from '../components/forms'
@@ -103,11 +104,25 @@ function CartIcon() {
   )
 }
 
+/* Bloc replié par défaut : le titre (un `h2`) est le résumé, le contenu reste dans le DOM. */
+function Disclosure({ id, title, count, children }) {
+  return (
+    <details className="panel p-4">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3">
+        <h2 id={id} className="m-0 text-xl">
+          {title}{count != null && <span className="text-base font-normal text-stone-600"> ({count})</span>}
+        </h2>
+        <span aria-hidden="true" className="font-bold text-brand-blue">Afficher ▾</span>
+      </summary>
+      <div className="mt-2">{children}</div>
+    </details>
+  )
+}
+
 function ShopButtons({ gameName }) {
   return (
     <div>
-      <h2 className="mb-2 font-display text-xl leading-none">Où l'acheter</h2>
-      <ul className="flex flex-wrap gap-2">
+      <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
         {SHOPS.map(shop => (
           <li key={shop.key}>
             <a
@@ -130,17 +145,14 @@ function ShopButtons({ gameName }) {
 /* ── Extensions : toutes, classées côté API (les nôtres, puis les mieux notées) ── */
 function ExpansionsPanel({ expansions }) {
   return (
-    <section aria-labelledby="titre-extensions" className="panel p-4">
-      <h2 id="titre-extensions" className="mb-1 text-xl">
-        Extensions <span className="text-base font-normal text-stone-600">({expansions.length})</span>
-      </h2>
+    <Disclosure id="titre-extensions" title="Extensions" count={expansions.length}>
       <p className="mb-3 mt-0 text-xs text-stone-600">Les vôtres d’abord, puis celles que l’association ou un membre peut prêter, puis les mieux notées.</p>
       <div className="space-y-2">
         {expansions.map(exp => (
           <GameRow key={exp.id} g={exp} currentId={null} />
         ))}
       </div>
-    </section>
+    </Disclosure>
   )
 }
 
@@ -160,11 +172,13 @@ export default function GameDetailPage() {
   const [similarLoading, setSimilarLoading] = useState(false)
 
   const [showSessionForm, setShowSessionForm] = useState(false)
+  // Une seule fenêtre à la fois : 'note' | 'recommend' | 'explain' ; le menu « Plus d'actions » les ouvre.
+  const [dialog, setDialog] = useState(null)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [sessionForm, setSessionForm] = useState({ playersCount: 4, rating: null, note: '' })
   const [submitting, setSubmitting] = useState(false)
   const [sessionDone, setSessionDone] = useState(false)
   const [sessionError, setSessionError] = useState('')
-  const sessionRef = useRef(null)
 
   useEffect(() => {
     getGame(id)
@@ -191,8 +205,10 @@ export default function GameDetailPage() {
   const openSessionForm = () => {
     setShowSessionForm(true)
     setSessionDone(false)
-    setTimeout(() => sessionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
   }
+
+  const closeSessionForm = () => { setShowSessionForm(false); setSessionError('') }
+  const closeDialog = () => setDialog(null)
 
   const handleSession = async (e) => {
     e.preventDefault()
@@ -248,6 +264,9 @@ export default function GameDetailPage() {
   const translated      = Boolean(game.descriptionFr) && !showOriginal
   const descriptionText = (translated ? game.descriptionFr : game.description) ?? ''
   const hasFrName   = game.nameOriginal && game.nameOriginal !== game.name
+  const canAnimate  = Boolean(auth?.user?.isAnimator || auth?.user?.isAdmin) && !game.isExpansion
+  const ownedNow    = owned ?? game.owned === true
+  const hasMore     = canAnimate || ownedNow
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-6 space-y-5">
@@ -288,21 +307,25 @@ export default function GameDetailPage() {
                 <p className="mt-2 max-w-prose text-base text-stone-700 break-words">{game.summary.text}</p>
               )}
               <AssociationNote
-                key={game.id}
+                key={`note-${game.id}`}
                 gameId={game.id}
                 note={game.associationNote}
-                canEdit={Boolean(auth?.user?.isAnimator || auth?.user?.isAdmin) && !game.isExpansion}
+                canEdit={canAnimate}
+                dialogOpen={dialog === 'note'}
+                onDialogClose={closeDialog}
               />
-              {Boolean(auth?.user?.isAnimator || auth?.user?.isAdmin) && !game.isExpansion && (
-                <RecommendGame key={game.id} gameId={game.id} />
+              {canAnimate && (
+                <RecommendGame key={`recommend-${game.id}`} gameId={game.id} dialogOpen={dialog === 'recommend'} onDialogClose={closeDialog} />
               )}
-              <RuleVideo key={game.id} video={game.ruleVideo} />
+              <RuleVideo key={`video-${game.id}`} video={game.ruleVideo} />
               <Explainers
                 key={`${game.id}-${owned ?? game.owned}`}
                 gameId={game.id}
                 owned={owned ?? game.owned === true}
                 explainers={game.explainers}
                 explain={owned === null ? game.explain : { volunteer: false, displayName: game.explain?.displayName ?? '' }}
+                dialogOpen={dialog === 'explain'}
+                onDialogClose={closeDialog}
               />
               {hasFrName && (
                 <p className="text-sm text-stone-500 mt-0.5">{game.nameOriginal}</p>
@@ -365,23 +388,35 @@ export default function GameDetailPage() {
               )}
             </dl>
 
-            {/* Bouton Enregistrer une partie */}
-            <div className="mt-auto space-y-2 pt-2 border-t border-stone-100">
+            {/* Barre d'actions : possession, partie, puis le menu des actions rares (chacune s'ouvre en fenêtre) */}
+            <div className="mt-auto space-y-2 border-t border-stone-100 pt-2">
               {typeof game.owned === 'boolean' && (
-                <OwnedToggle key={game.id} gameId={game.id} owned={game.owned} onChange={setOwned} />
+                <OwnedToggle key={`owned-${game.id}`} gameId={game.id} owned={game.owned} onChange={setOwned} />
               )}
-              {sessionDone ? (
-                <div role="status" className="flex items-center gap-3 font-bold text-brand-green">
-                  <span>Partie enregistrée</span>
-                  <button type="button" onClick={openSessionForm} className="ml-auto inline-flex min-h-11 items-center text-brand-blue underline underline-offset-4">
-                    + Une autre
-                  </button>
-                </div>
-              ) : (
-                <button type="button" onClick={openSessionForm} className="btn btn-primary w-full sm:w-auto sm:px-8">
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={openSessionForm} className="btn btn-primary">
                   <AddPlayIcon aria-hidden="true" className="h-6 w-6" />
-                  Enregistrer une partie
+                  Noter une partie
                 </button>
+                {hasMore && (
+                  <button type="button" aria-expanded={menuOpen} aria-controls="actions-fiche" onClick={() => setMenuOpen(o => !o)} className="btn bg-paper font-bold">
+                    Plus d’actions <span aria-hidden="true">{menuOpen ? '▴' : '▾'}</span>
+                  </button>
+                )}
+              </div>
+              {sessionDone && <p role="status" className="m-0 font-bold text-brand-green">Partie enregistrée, merci !</p>}
+              {hasMore && menuOpen && (
+                <ul id="actions-fiche" className="m-0 flex list-none flex-wrap gap-2 p-0">
+                  {canAnimate && (
+                    <li><button type="button" onClick={() => setDialog('note')} className="btn bg-paper text-sm">Mot de l’asso</button></li>
+                  )}
+                  {canAnimate && (
+                    <li><button type="button" onClick={() => setDialog('recommend')} className="btn bg-paper text-sm">Conseiller ce jeu</button></li>
+                  )}
+                  {ownedNow && (
+                    <li><button type="button" onClick={() => setDialog('explain')} className="btn bg-paper text-sm">Je veux bien expliquer</button></li>
+                  )}
+                </ul>
               )}
             </div>
           </div>
@@ -423,8 +458,7 @@ export default function GameDetailPage() {
 
       {/* ── Fiche technique : familles grand public et univers ; les mécaniques précises restent repliées ─ */}
       {(families.length > 0 || universes.length > 0 || tags.length > 0 || bggMechanics.length > 0) && (
-        <section aria-labelledby="titre-technique" className="panel p-4">
-          <h2 id="titre-technique" className="mb-2 text-xl">Fiche technique</h2>
+        <Disclosure id="titre-technique" title="Fiche technique">
           {(families.length > 0 || universes.length > 0 || tags.length > 0) && (
             <dl className="m-0 grid gap-y-1.5 text-xs sm:grid-cols-[5.5rem_1fr]">
               {families.length > 0 && (
@@ -468,11 +502,12 @@ export default function GameDetailPage() {
               <p className="m-0 mt-1 text-stone-700">{bggMechanics.join(', ')}</p>
             </details>
           )}
-        </section>
+        </Disclosure>
       )}
 
       {/* ── Achat et fiche BGG ────────────────────────────────────────────── */}
-      <section className="panel flex flex-wrap items-end justify-between gap-x-6 gap-y-4 p-4">
+      <Disclosure id="titre-achat" title="Où l’acheter">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <ShopButtons gameName={game.name} />
         <a
           href={`https://boardgamegeek.com/${game.bggType === 'boardgameexpansion' ? 'boardgameexpansion' : 'boardgame'}/${game.bggId}`}
@@ -484,7 +519,8 @@ export default function GameDetailPage() {
           <span aria-hidden="true">↗</span>
           <span className="sr-only">(nouvel onglet)</span>
         </a>
-      </section>
+        </div>
+      </Disclosure>
 
       {/* ── Jeu de base (quand on consulte une extension) ─────────────────── */}
       {game.isExpansion && game.baseGames?.length > 0 && (
@@ -561,74 +597,52 @@ export default function GameDetailPage() {
         </div>
       )}
 
-      {/* ── Enregistrer une partie ────────────────────────────────────────── */}
-      <section ref={sessionRef} aria-labelledby="titre-partie" className="panel p-4">
-        {sessionDone ? (
-          <div role="status" className="flex flex-wrap items-center justify-between gap-3">
-            <p id="titre-partie" className="font-display text-xl text-brand-green">Partie enregistrée, merci !</p>
-            <button type="button" onClick={() => setSessionDone(false)} className="btn bg-paper text-sm">
-              <AddPlayIcon aria-hidden="true" className="h-5 w-5" />
-              Une autre partie
-            </button>
+      {/* ── Enregistrer une partie : fenêtre ouverte par « Noter une partie » ───────── */}
+      <ActionDialog open={showSessionForm} title="Enregistrer une partie" onClose={closeSessionForm}>
+      <form onSubmit={handleSession} className="space-y-4">
+        <fieldset>
+          <legend className="mb-2 font-bold">Combien de joueurs ?</legend>
+          <div className="flex flex-wrap gap-2">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map(n => (
+              <button key={n} type="button" aria-pressed={sessionForm.playersCount === n}
+                onClick={() => setSessionForm(f => ({ ...f, playersCount: n }))}
+                className="chip w-11 justify-center !px-0">{n}</button>
+            ))}
           </div>
-        ) : !showSessionForm ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 id="titre-partie" className="font-display text-xl leading-tight">Vous avez joué à ce jeu ?</h2>
-              <p className="text-sm text-stone-600">Gardez la trace de la partie : elle nourrit vos recommandations.</p>
-            </div>
-            <button type="button" onClick={() => setShowSessionForm(true)} className="btn bg-paper text-sm">
-              <AddPlayIcon aria-hidden="true" className="h-5 w-5" />
-              Noter une partie
-            </button>
+        </fieldset>
+        <fieldset>
+          <legend className="mb-2 font-bold">Votre avis <span className="font-normal text-stone-600">(facultatif)</span></legend>
+          <div className="flex flex-wrap gap-2">
+            {[{ val: 5, icon: '👍', label: 'Aimé' }, { val: 1, icon: '👎', label: 'Pas aimé' }].map(({ val, icon, label }) => (
+              <button key={val} type="button" aria-pressed={sessionForm.rating === val}
+                onClick={() => setSessionForm(f => ({ ...f, rating: f.rating === val ? null : val }))}
+                className="chip gap-2"><span aria-hidden="true">{icon}</span>{label}</button>
+            ))}
           </div>
-        ) : (
-          <form onSubmit={handleSession} className="space-y-4">
-            <h2 id="titre-partie" className="font-display text-xl leading-tight">Enregistrer une partie</h2>
-            <fieldset>
-              <legend className="mb-2 font-bold">Combien de joueurs ?</legend>
-              <div className="flex flex-wrap gap-2">
-                {[1, 2, 3, 4, 5, 6, 7, 8].map(n => (
-                  <button key={n} type="button" aria-pressed={sessionForm.playersCount === n}
-                    onClick={() => setSessionForm(f => ({ ...f, playersCount: n }))}
-                    className="chip w-11 justify-center !px-0">{n}</button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset>
-              <legend className="mb-2 font-bold">Votre avis <span className="font-normal text-stone-600">(facultatif)</span></legend>
-              <div className="flex flex-wrap gap-2">
-                {[{ val: 5, icon: '👍', label: 'Aimé' }, { val: 1, icon: '👎', label: 'Pas aimé' }].map(({ val, icon, label }) => (
-                  <button key={val} type="button" aria-pressed={sessionForm.rating === val}
-                    onClick={() => setSessionForm(f => ({ ...f, rating: f.rating === val ? null : val }))}
-                    className="chip gap-2"><span aria-hidden="true">{icon}</span>{label}</button>
-                ))}
-              </div>
-            </fieldset>
-            <div>
-              <label htmlFor="note-partie" className="mb-1 block font-bold">
-                Un commentaire <span className="font-normal text-stone-600">(facultatif)</span>
-              </label>
-              <textarea
-                id="note-partie"
-                value={sessionForm.note}
-                onChange={e => setSessionForm(f => ({ ...f, note: e.target.value }))}
-                rows={2}
-                className={`${inputClass} resize-none`}
-              />
-            </div>
-            {sessionError && <ErrorMessage>{sessionError}</ErrorMessage>}
-            <div className="flex flex-wrap gap-3">
-              <button type="submit" disabled={submitting} className="btn btn-primary">
-                {submitting ? 'Enregistrement…' : 'Enregistrer la partie'}
-              </button>
-              <button type="button" onClick={() => { setShowSessionForm(false); setSessionError('') }} className="btn bg-paper">
-                Annuler
-              </button>
-            </div>
-          </form>
-        )}
-      </section>
+        </fieldset>
+        <div>
+          <label htmlFor="note-partie" className="mb-1 block font-bold">
+            Un commentaire <span className="font-normal text-stone-600">(facultatif)</span>
+          </label>
+          <textarea
+            id="note-partie"
+            value={sessionForm.note}
+            onChange={e => setSessionForm(f => ({ ...f, note: e.target.value }))}
+            rows={2}
+            className={`${inputClass} resize-none`}
+          />
+        </div>
+        {sessionError && <ErrorMessage>{sessionError}</ErrorMessage>}
+        <div className="flex flex-wrap gap-3">
+          <button type="submit" disabled={submitting} className="btn btn-primary">
+            {submitting ? 'Enregistrement…' : 'Enregistrer la partie'}
+          </button>
+          <button type="button" onClick={closeSessionForm} className="btn bg-paper">
+            Annuler
+          </button>
+        </div>
+      </form>
+      </ActionDialog>
 
     </div>
   )
