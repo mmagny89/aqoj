@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import GameDetailPage from './GameDetailPage'
 
-vi.mock('../api', () => ({ getGame: vi.fn(), getSimilarGames: vi.fn(), createSession: vi.fn(), addToLibrary: vi.fn(), removeFromLibrary: vi.fn(), putAssociationNote: vi.fn(), putExplain: vi.fn(), deleteExplain: vi.fn() }))
+vi.mock('../api', () => ({ getGame: vi.fn(), getSimilarGames: vi.fn(), createSession: vi.fn(), addToLibrary: vi.fn(), removeFromLibrary: vi.fn(), putAssociationNote: vi.fn(), getSentRecommendations: vi.fn(() => Promise.resolve({ items: [], lastAuthorName: null })), sendRecommendation: vi.fn(), putExplain: vi.fn(), deleteExplain: vi.fn() }))
 vi.mock('../context/AuthContext', () => ({ useAuth: vi.fn() }))
 import { getGame, getSimilarGames, createSession, putAssociationNote, addToLibrary, removeFromLibrary } from '../api'
 import { useAuth } from '../context/AuthContext'
@@ -235,19 +235,47 @@ describe('GameDetailPage : mot de l’asso', () => {
     putAssociationNote.mockResolvedValueOnce({ associationNote: 'Notre coup de cœur' }).mockResolvedValueOnce({ associationNote: null })
     renderPage({ associationNote: null })
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter un mot de l’asso' }))
-    await userEvent.type(screen.getByRole('textbox', { name: /Mot de l’asso/ }), 'Notre coup de cœur')
-    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await userEvent.click(await screen.findByRole('button', { name: /Plus d’actions/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mot de l’asso' }))
+    const dialog = screen.getByRole('dialog', { name: 'Le mot de l’asso' })
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /Mot de l’asso/ }), 'Notre coup de cœur')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
 
     expect(putAssociationNote).toHaveBeenLastCalledWith(7, 'Notre coup de cœur')
-    expect(await screen.findByText('Notre coup de cœur')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByText('Notre coup de cœur')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Modifier le mot de l’asso' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mot de l’asso' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer' }))
 
     expect(putAssociationNote).toHaveBeenLastCalledWith(7, null)
-    await screen.findByRole('button', { name: 'Ajouter un mot de l’asso' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(screen.queryByText('Notre coup de cœur')).not.toBeInTheDocument()
+  })
+
+  it('range les actions rares dans « Plus d’actions », en fenêtres fermées par Échap', async () => {
+    useAuth.mockReturnValue({ user: { id: 2, isAnimator: true, isAdmin: false } })
+    renderPage({ associationNote: null })
+
+    const more = await screen.findByRole('button', { name: /Plus d’actions/ })
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: 'Conseiller ce jeu' })).not.toBeInTheDocument()
+
+    await userEvent.click(more)
+    expect(more).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'Conseiller ce jeu' }))
+    expect(screen.getByRole('dialog', { name: 'Conseiller ce jeu' })).toHaveAttribute('aria-modal', 'true')
+
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Conseiller ce jeu' })).toHaveFocus()
+  })
+
+  it('ne propose pas « Plus d’actions » à un membre qui n’a pas le jeu', async () => {
+    renderPage({ owned: false })
+
+    await screen.findByRole('heading', { level: 1, name: 'Azul' })
+    expect(screen.queryByRole('button', { name: /Plus d’actions/ })).not.toBeInTheDocument()
   })
 
   it('n’offre pas le formulaire sur une extension', async () => {
@@ -302,11 +330,17 @@ describe('GameDetailPage : qui peut m’expliquer (F18)', () => {
   it('suit la possession : la case disparaît avec « Je ne l’ai plus »', async () => {
     renderPage({ owned: true, explainers: { names: [], others: 0 }, explain: { volunteer: true, displayName: 'Alice' } })
 
+    await userEvent.click(await screen.findByRole('button', { name: /Plus d’actions/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Je veux bien expliquer' }))
     expect(await screen.findByRole('checkbox', { name: /expliquer ce jeu/ })).toBeChecked()
+    await userEvent.keyboard('{Escape}')
+
     await userEvent.click(screen.getByRole('button', { name: 'Je ne l’ai plus' }))
-    await waitFor(() => expect(screen.queryByRole('checkbox', { name: /expliquer ce jeu/ })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Plus d’actions/ })).not.toBeInTheDocument())
+    expect(screen.queryByRole('checkbox', { name: /expliquer ce jeu/ })).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Je l’ai' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Je veux bien expliquer' }))
     expect(await screen.findByRole('checkbox', { name: /expliquer ce jeu/ })).not.toBeChecked()
   })
 })
