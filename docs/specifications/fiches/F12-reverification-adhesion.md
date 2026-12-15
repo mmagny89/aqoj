@@ -1,6 +1,6 @@
 # F12 — aqoj : revérification des adhésions
 
-Statut : validée · Taille : S · Dépend de : F11
+Statut : livrée (mergée dans develop le 2026-12-15 ; contrôles complets verts) · Taille : S · Dépend de : F11
 
 ## Récit
 En tant qu'association, je veux qu'un membre dont l'adhésion n'est pas renouvelée perde l'accès à aqoj sans perdre son compte, afin que la plateforme reste réservée aux adhérents.
@@ -25,13 +25,13 @@ En tant qu'association, je veux qu'un membre dont l'adhésion n'est pas renouvel
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F12-S01 | Nominal | adhésion renouvelée côté edj · passage · date repoussée | F | |
-| F12-S02 | États | non renouvelée, délai de 7 jours dépassé · passage · compte expiré | F | |
-| F12-S03 | Limites | non renouvelée mais dans le délai · passage · toujours actif | F | |
-| F12-S04 | Erreurs | edj indisponible · rien modifié ; 3ᵉ nuit · alerte | F | |
-| F12-S05 | Droits | vip, admin, code dispensé · jamais touchés | F | |
-| F12-S06 | États | compte expiré · rattachement avec adhésion à jour · accès rendu | F | |
-| F12-S07 | Données | `job_run` · compteurs seulement | F | |
+| F12-S01 | Nominal | adhésion renouvelée côté edj · passage · date repoussée | F | MembershipReverifyTest::testF12S01 |
+| F12-S02 | États | non renouvelée, délai de 7 jours dépassé · passage · compte expiré | F | MembershipReverifyTest::testF12S02 |
+| F12-S03 | Limites | non renouvelée mais dans le délai · passage · toujours actif | F | MembershipReverifyTest::testF12S03 |
+| F12-S04 | Erreurs | edj indisponible · rien modifié ; 3ᵉ nuit · alerte | F | MembershipReverifyTest::testF12S04 |
+| F12-S05 | Droits | vip, admin, code dispensé · jamais touchés | F | MembershipReverifyTest::testF12S05 |
+| F12-S06 | États | compte expiré · rattachement avec adhésion à jour · accès rendu | F | MembershipReverifyTest::testF12S06 |
+| F12-S07 | Données | `job_run` · compteurs seulement | F | MembershipReverifyTest::testF12S07 |
 
 ## Hors périmètre
 - Relances par e-mail avant expiration.

@@ -1,6 +1,6 @@
 # F10 — edj : vérification d'adhésion serveur à serveur
 
-Statut : validée · Taille : M · Dépend de : — · **Dépôt : `edj`** (public ; la fiche vit ici, le code dans `../edj`)
+Statut : livrée (mergée dans develop le 2026-12-15 ; contrôles complets verts) · Taille : M · Dépend de : — · **Dépôt : `edj`** (public ; la fiche vit ici, le code dans `../edj`)
 
 ## Récit
 En tant qu'association, je veux qu'aqoj puisse demander si un numéro d'adhérent est à jour, sans que le site expose autre chose, afin de réserver l'inscription aux adhérents sans leur créer de second compte.
@@ -28,14 +28,14 @@ En tant qu'association, je veux qu'aqoj puisse demander si un numéro d'adhéren
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F10-S01 | Nominal | adhérent à jour · `verifier` signé · actif + date | F | |
-| F10-S02 | Nominal | adhérent à jour · `statut` signé · actif + date | F | |
-| F10-S03 | Abus | numéro inconnu, e-mail faux, expiré, anonymisé · corps de réponse identiques | F | |
-| F10-S04 | Droits | pas de signature / mauvaise / rejouée après 5 min · 401 | F | |
-| F10-S05 | Erreurs | secret absent · 404 ; JSON invalide · 400 | F | |
-| F10-S06 | Abus | rafale d'appels · 429 | F | |
-| F10-S07 | Limites | e-mail en majuscules ou avec espaces · accepté ; membre sans e-mail · inactif | U | |
-| F10-S08 | Données | réponse · seulement `actif` et `jusqu_au` ; journaux sans numéro | F | |
+| F10-S01 | Nominal | adhérent à jour · `verifier` signé · actif + date | F | AqojAdhesionTest::testVerifyReturnsActiveAndSeasonEndForAMemberUpToDate (edj) |
+| F10-S02 | Nominal | adhérent à jour · `statut` signé · actif + date | F | AqojAdhesionTest::testStatusReturnsActiveAndSeasonEndFromTheNumberAlone (edj) |
+| F10-S03 | Abus | numéro inconnu, e-mail faux, expiré, anonymisé · corps de réponse identiques | F | AqojAdhesionTest::testEveryNegativeCaseGivesTheSameResponse (edj) |
+| F10-S04 | Droits | pas de signature / mauvaise / rejouée après 5 min · 401 | F | AqojAdhesionTest::testMissingWrongOrStaleSignatureIsRefusedWithoutDetail (edj) |
+| F10-S05 | Erreurs | secret absent · 404 ; JSON invalide · 400 | F | AqojAdhesionTest::testWithoutSecretTheEndpointsDoNotExist, testInvalidJsonOrMissingFieldsGiveBadRequest (edj) |
+| F10-S06 | Abus | rafale d'appels · 429 | F | AqojAdhesionTest::testThirtyFirstCallInAMinuteIsRateLimited (edj) |
+| F10-S07 | Limites | e-mail en majuscules ou avec espaces · accepté ; membre sans e-mail · inactif | U | AdhesionVerifierTest::testEmailIsComparedAfterTrimAndLowercase (edj) |
+| F10-S08 | Données | réponse · seulement `actif` et `jusqu_au` ; journaux sans numéro | F | AqojAdhesionTest::testResponseHoldsOnlyTheTwoKeysAndLogsCarryNoNumberNorEmail (edj) |
 
 ## Hors périmètre
 - SSO, compte edj, écriture dans edj depuis aqoj.

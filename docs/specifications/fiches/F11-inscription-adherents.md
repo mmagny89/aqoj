@@ -1,6 +1,6 @@
 # F11 — aqoj : inscription réservée aux adhérents
 
-Statut : validée · Taille : M · Dépend de : F10
+Statut : livrée (mergée dans develop le 2026-12-15 ; contrôles complets verts) · Taille : M · Dépend de : F10
 
 ## Récit
 En tant qu'adhérent de l'association, je veux m'inscrire avec mon numéro d'adhérent et l'e-mail de mon adhésion, afin d'accéder à aqoj sans code d'invitation.
@@ -32,16 +32,16 @@ En tant qu'adhérent de l'association, je veux m'inscrire avec mon numéro d'adh
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F11-S01 | Nominal | edj répond actif · inscription · compte créé avec numéro et date | F | |
-| F11-S02 | Abus | edj répond inactif · message unique, pas de compte | F | |
-| F11-S03 | Intégrité | numéro déjà rattaché · refus, index unique tient en concurrence | B | |
-| F11-S04 | Erreurs | edj en erreur ou délai dépassé · message d'indisponibilité, rien de créé ni consommé | F | |
-| F11-S05 | Nominal | code d'invitation · inscription sans adhésion si dispense, sinon refus | F | |
-| F11-S06 | Droits | `member` sans numéro · 403 hors routes de rattachement ; `vip`, admin · accès | F | |
-| F11-S07 | États | rattachement d'un compte existant · accès rendu, numéro unique | F | |
-| F11-S08 | Abus | échecs répétés sur un numéro · 429 | F | |
-| F11-S09 | Données | base et journaux après inscription · pas d'e-mail d'adhésion | F | |
-| F11-S10 | Interface | formulaire et rattachement · 390 px et bureau, clavier | UI | |
+| F11-S01 | Nominal | edj répond actif · inscription · compte créé avec numéro et date | F | MembershipTest::testF11S01 |
+| F11-S02 | Abus | edj répond inactif · message unique, pas de compte | F | MembershipTest::testF11S02 |
+| F11-S03 | Intégrité | numéro déjà rattaché · refus, index unique tient en concurrence | B | MembershipTest::testF11S03 |
+| F11-S04 | Erreurs | edj en erreur ou délai dépassé · message d'indisponibilité, rien de créé ni consommé | F | MembershipTest::testF11S04 |
+| F11-S05 | Nominal | code d'invitation · inscription sans adhésion si dispense, sinon refus | F | MembershipTest::testF11S05 |
+| F11-S06 | Droits | `member` sans numéro · 403 hors routes de rattachement ; `vip`, admin · accès | F | MembershipTest::testF11S06 |
+| F11-S07 | États | rattachement d'un compte existant · accès rendu, numéro unique | F | MembershipTest::testF11S07 |
+| F11-S08 | Abus | échecs répétés sur un numéro · 429 | F | MembershipTest::testF11S08 |
+| F11-S09 | Données | base et journaux après inscription · pas d'e-mail d'adhésion | F | MembershipTest::testF11S09 |
+| F11-S10 | Interface | formulaire et rattachement · 390 px et bureau, clavier | UI | LoginPage.test.jsx, MembershipPage.test.jsx (390 px vérifié en iframe, bureau en navigateur) |
 
 ## Hors périmètre
 - Revérification et perte d'accès à l'expiration (F12), création de compte par un animateur pour un membre sans e-mail (à fiche séparée si besoin).

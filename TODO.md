@@ -27,7 +27,7 @@ Fait (lots 0 à 3, `docs/pilotage/backlog.md`) :
 - [x] **Dictionnaire en langage courant** : chaque verbe a son libellé (« poser des tuiles », « gérer ses ressources »). Il sert aussi au résumé en 30 secondes (§3).
 - [ ] **Recalage des poids de la similarité** (facultatif, reporté) : sur 10 jeux de référence choisis avec Mylène (fiche F06). Les poids actuels (30/20/15/15/10/10) restent en service.
 
-## 2. Inscription réservée aux adhérents — fiches F10 à F12 validées, à réaliser
+## 2. Inscription réservée aux adhérents — fiches F10 à F12 livrées dans develop (rien de poussé ; secret et EDJ_URL à poser sur les serveurs)
 
 Les adhérents sont dans le site de l'asso (dépôt `edj`, entité `Member` avec `number`, en production). Ils n'y ont pas de compte : pas de SSO à prévoir.
 
