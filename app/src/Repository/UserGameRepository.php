@@ -13,6 +13,10 @@ use Doctrine\DBAL\Connection;
  */
 class UserGameRepository
 {
+    public const ORIGIN_BGG = 'bgg';
+    public const ORIGIN_MYLUDO = 'myludo';
+    public const ORIGIN_MANUAL = 'manual';
+
     public function __construct(private readonly Connection $conn)
     {
     }
@@ -35,6 +39,26 @@ class UserGameRepository
             $map[(int) $row['game_id']] = null !== $row['bgg_user_rating']
                 ? (float) $row['bgg_user_rating']
                 : null;
+        }
+
+        return $map;
+    }
+
+    /**
+     * Origine de chaque jeu de la ludothèque : `bgg`, `myludo` ou `manual`.
+     *
+     * @return array<int, string> gameId => origine
+     */
+    public function getOrigins(User $user): array
+    {
+        $rows = $this->conn->fetchAllAssociative(
+            'SELECT game_id, origin FROM user_game WHERE user_id = ?',
+            [$user->getId()]
+        );
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[(int) $row['game_id']] = (string) $row['origin'];
         }
 
         return $map;
@@ -90,9 +114,11 @@ class UserGameRepository
      *
      * @param array<int, float|null> $ratingsByGameId gameId => note (null = pas de note)
      *
+     * Un jeu déjà présent garde son origine : un import ne requalifie jamais une ligne.
+     *
      * @return array{added: int, existing: int}
      */
-    public function addMany(User $user, array $ratingsByGameId): array
+    public function addMany(User $user, array $ratingsByGameId, string $origin = self::ORIGIN_MYLUDO): array
     {
         if ([] === $ratingsByGameId) {
             return ['added' => 0, 'existing' => 0];
@@ -102,10 +128,10 @@ class UserGameRepository
 
         foreach ($ratingsByGameId as $gameId => $rating) {
             $this->conn->executeStatement(
-                'INSERT INTO user_game (user_id, game_id, bgg_user_rating) VALUES (?, ?, ?)
+                'INSERT INTO user_game (user_id, game_id, bgg_user_rating, origin) VALUES (?, ?, ?, ?)
                  ON CONFLICT (user_id, game_id) DO UPDATE
                  SET bgg_user_rating = COALESCE(EXCLUDED.bgg_user_rating, user_game.bgg_user_rating)',
-                [$user->getId(), $gameId, $rating],
+                [$user->getId(), $gameId, $rating, $origin],
             );
         }
 
@@ -113,10 +139,19 @@ class UserGameRepository
     }
 
     /**
-     * Vide la ludothèque d'un joueur (notes personnelles comprises) et rend le nombre de jeux retirés.
+     * Retire de la ludothèque d'un joueur les jeux venus d'un import (`bgg`, `myludo`), notes personnelles comprises ;
+     * les jeux saisis à la main (`manual`) restent.
+     *
+     * @return array{removed: int, kept: int}
      */
-    public function clearForUser(User $user): int
+    public function clearForUser(User $user): array
     {
-        return (int) $this->conn->executeStatement('DELETE FROM user_game WHERE user_id = ?', [$user->getId()]);
+        $removed = (int) $this->conn->executeStatement(
+            'DELETE FROM user_game WHERE user_id = ? AND origin IN (?, ?)',
+            [$user->getId(), self::ORIGIN_BGG, self::ORIGIN_MYLUDO],
+        );
+        $kept = (int) $this->conn->fetchOne('SELECT COUNT(*) FROM user_game WHERE user_id = ?', [$user->getId()]);
+
+        return ['removed' => $removed, 'kept' => $kept];
     }
 }
