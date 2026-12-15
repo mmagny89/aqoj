@@ -37,6 +37,10 @@ class User implements \JsonSerializable, UserInterface
     #[ORM\Column(options: ['default' => false])]
     private bool $isAdmin = false;
 
+    /** Animateur : peut écrire le mot de l'asso, sans accès à l'administration (F13). */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $isAnimator = false;
+
     #[ORM\Column(length: 20, enumType: UserRole::class, options: ['default' => 'member'])]
     private UserRole $role = UserRole::Member;
 
@@ -89,6 +93,7 @@ class User implements \JsonSerializable, UserInterface
             'ROLE_USER',
             ...$this->role->securityRoles(),
             ...($this->isAdmin ? ['ROLE_ADMIN'] : []),
+            ...($this->isAnimator ? ['ROLE_ANIMATOR'] : []),
         ]));
     }
 
@@ -105,6 +110,7 @@ class User implements \JsonSerializable, UserInterface
             'email' => $this->email,
             'bggUsername' => $this->bggUsername,
             'isAdmin' => $this->isAdmin,
+            'isAnimator' => $this->isAnimator,
             'role' => $this->role->value,
             'membershipNumber' => $this->membershipNumber,
             'membershipValidUntil' => $this->membershipValidUntil?->format('Y-m-d'),
@@ -263,6 +269,18 @@ class User implements \JsonSerializable, UserInterface
     public function setIsAdmin(bool $v): static
     {
         $this->isAdmin = $v;
+
+        return $this;
+    }
+
+    public function isAnimator(): bool
+    {
+        return $this->isAnimator;
+    }
+
+    public function setIsAnimator(bool $v): static
+    {
+        $this->isAnimator = $v;
 
         return $this;
     }

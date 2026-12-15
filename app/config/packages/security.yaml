@@ -5,6 +5,10 @@ security:
                 class: App\Entity\User
                 property: email
 
+    # Un administrateur passe les gardes « animateur » (F13) ; l'inverse est faux : ROLE_ANIMATOR n'ouvre pas ^/api/admin.
+    role_hierarchy:
+        ROLE_ADMIN: ROLE_ANIMATOR
+
     firewalls:
         api:
             pattern: ^/api
