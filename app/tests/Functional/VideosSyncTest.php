@@ -329,7 +329,7 @@ final class VideosSyncTest extends KernelTestCase
     // Sans clé ni playlist : aucun appel, aucun effacement
     public function testSansConfigurationAucunAppelNEstFait(): void
     {
-        $client = new \App\Video\YoutubePlaylistClient(new MockHttpClient(function (): MockResponse {
+        $client = new \App\Video\YoutubePlaylistClient(new MockHttpClient(static function (): MockResponse {
             self::fail('Aucun appel attendu.');
         }), '', '');
 

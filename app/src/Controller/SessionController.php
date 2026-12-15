@@ -17,6 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 class SessionController extends AbstractController
 {
+    use CurrentUser;
     private const MAX_PLAYERS = 99;
     private const MAX_NOTE = 2000;
 
@@ -29,8 +30,6 @@ class SessionController extends AbstractController
 
         return \is_int($value) && abs($value) <= 2147483647;
     }
-
-    use CurrentUser;
 
     #[Route('/api/sessions', name: 'api_sessions_list', methods: ['GET'])]
     public function list(
