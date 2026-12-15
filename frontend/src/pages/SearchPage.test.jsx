@@ -42,11 +42,11 @@ describe('SearchPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Placer ses ouvriers' }))
     expect(avances).toHaveTextContent('(1)')
-    await waitFor(() => expect(searchGames).toHaveBeenCalledWith({ q: undefined, verbs: ['ouvriers'] }))
+    await waitFor(() => expect(searchGames).toHaveBeenCalledWith({ q: undefined, verbs: ['ouvriers'], categories: [] }))
   })
 
-  it('propose les univers, plus de thèmes ni de types de jeu par catégorie BGG', async () => {
-    searchGames.mockResolvedValue([{ ...catan, categories: ['Economic'] }, { ...extension, id: 701, name: 'Autre', isExpansion: false, categories: ['Fantasy'] }])
+  it('propose les univers et les envoie à l\'API en categories[]', async () => {
+    searchGames.mockResolvedValue([catan])
     render(<MemoryRouter><SearchPage /></MemoryRouter>)
 
     const univers = await screen.findByRole('button', { name: /Ville et commerce/ })
@@ -54,6 +54,6 @@ describe('SearchPage', () => {
     await userEvent.click(univers)
 
     expect(await screen.findByRole('link', { name: 'Catan' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Autre' })).not.toBeInTheDocument()
+    expect(searchGames).toHaveBeenLastCalledWith(expect.objectContaining({ categories: ['Economic'], verbs: [] }))
   })
 })

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { searchGames } from '../api'
 import GameCard from '../components/GameCard'
@@ -76,12 +76,16 @@ export default function SearchPage() {
   const [activeTab, setActiveTab]       = useState('base')  // 'base' | 'expansions'
 
   const debouncedQuery = useDebounce(query, 400)
+  const universeCategories = useMemo(
+    () => universes.find(u => u.key === selectedUniverse)?.bggCategories ?? null,
+    [universes, selectedUniverse],
+  )
 
-  // Un univers regroupe des catégories BGG : il se filtre sur les résultats reçus (l'API cherche par verbe, nom ou durée).
+  // Un univers regroupe des catégories BGG : l'API les reçoit en `categories[]` (OU entre elles, ET avec les verbes).
   const doSearch = useCallback(async (q, verbs, universe) => {
     const hasQuery    = q.trim().length > 0
     const hasVerbs    = verbs.length > 0
-    const hasUniverse = !!universe
+    const hasUniverse = !!universe?.length
 
     if (!hasQuery && !hasVerbs && !hasUniverse) {
       setResults([])
@@ -92,7 +96,7 @@ export default function SearchPage() {
     setLoading(true)
     setError(null)
     try {
-      const data = await searchGames({ q: q.trim() || undefined, verbs })
+      const data = await searchGames({ q: q.trim() || undefined, verbs, categories: universe ?? [] })
       setResults(data)
       setSearched(true)
       setActiveTab('base')
@@ -104,11 +108,11 @@ export default function SearchPage() {
   }, [])
 
   useEffect(() => {
-    doSearch(debouncedQuery, selectedVerbs, selectedUniverse)
+    doSearch(debouncedQuery, selectedVerbs, universeCategories)
     if (debouncedQuery) {
       setSearchParams({ q: debouncedQuery }, { replace: true })
     }
-  }, [debouncedQuery, selectedVerbs, selectedUniverse, doSearch, setSearchParams])
+  }, [debouncedQuery, selectedVerbs, universeCategories, doSearch, setSearchParams])
 
   const toggleVerb = (key) =>
     setSelectedVerbs(prev =>
@@ -118,12 +122,10 @@ export default function SearchPage() {
   const toggleUniverse = (key) =>
     setSelectedUniverse(prev => prev === key ? null : key)
 
-  const universe = universes.find(u => u.key === selectedUniverse)
-  const inUniverse = (game) => !universe || (game.categories ?? []).some(c => universe.bggCategories.includes(c))
 
   // Séparation jeux de base / extensions, triés par possession puis note
-  const baseGames  = sortResults(results.filter(g => !g.isExpansion && inUniverse(g)))
-  const expansions = sortResults(results.filter(g =>  g.isExpansion && inUniverse(g)))
+  const baseGames  = sortResults(results.filter(g => !g.isExpansion))
+  const expansions = sortResults(results.filter(g =>  g.isExpansion))
 
   const visibleGames = activeTab === 'expansions' ? expansions : baseGames
   const hasExpansions = expansions.length > 0

@@ -82,7 +82,7 @@ export const searchGames = (params = {}) => {
   if (params.local) qs.set('local', '1')
   if (params.players) qs.set('players', params.players)
   if (params.maxTime) qs.set('maxTime', params.maxTime)
-  if (params.category) qs.set('category', params.category)
+  ;(params.categories ?? []).forEach(c => qs.append('categories[]', c))
   if (params.page && params.page > 1) qs.set('page', params.page)
   ;(params.verbs ?? []).forEach(v => qs.append('verbs[]', v))
   return request('/games/search' + (qs.toString() ? '?' + qs : ''))
