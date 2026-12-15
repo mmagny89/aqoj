@@ -81,6 +81,7 @@ function SideRail({ user, onLogout }) {
       </nav>
       <div className="mt-auto flex flex-col gap-3">
         <RailLink to="/aide" label="Aide" Icon={HelpIcon} />
+        {(user?.isAnimator || user?.isAdmin) && <RailLink to="/animation/jeux-reperes" label="Jeux repères" Icon={DiceIcon} />}
         {user?.isAdmin && <RailLink to="/admin" label="Administration" Icon={ToolIcon} />}
         <Account user={user} onLogout={onLogout} />
       </div>

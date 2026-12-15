@@ -29,18 +29,18 @@ En tant qu'animateur, je veux choisir la douzaine de jeux connus qui servent de 
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F19-S01 | Nominal | animateur · PUT 12 jeux · un membre lit les 12, dans l'ordre | F | |
-| F19-S02 | Droits | membre · PUT · 403 | F | |
-| F19-S03 | Nominal | liste vide, jeux possédés par ≥ 3 membres · GET · un jeu par famille au plus | F | |
-| F19-S04 | Limites | moins de 3 membres possesseurs · GET · liste vide | F | |
-| F19-S05 | Limites | 0 jeu · PUT · liste vidée ; 24 · accepté ; 25 · 422 | F | |
-| F19-S06 | Erreurs | extension, doublon, identifiant inconnu · PUT · 422, état inchangé | F | |
-| F19-S07 | Données | GET · aucun compte de possesseurs ni identifiant de membre | F | |
-| F19-S08 | États | jeu possédé et aimé · GET · `owned` et `liked` vrais pour lui seul | F | |
-| F19-S09 | Rejeu | PUT identique deux fois · même liste | F | |
-| F19-S10 | Abus | 121 PUT dans l'heure · 429 | F | |
-| F19-S11 | Intégrité | suppression d'un jeu · ligne supprimée ; doublon de `position` refusé en SQL | B | |
-| F19-S12 | Interface | écran d'édition · ajout, retrait, ordre au clavier, 390 px | UI | |
+| F19-S01 | Nominal | animateur · PUT 12 jeux · un membre lit les 12, dans l'ordre | F | `ReferenceGamesTest::testAnimateurEnregistreDouzeJeuxEtMembreLitDansLOrdre` |
+| F19-S02 | Droits | membre · PUT · 403 | F | `ReferenceGamesTest::testMembreSimpleRecoit403` |
+| F19-S03 | Nominal | liste vide, jeux possédés par ≥ 3 membres · GET · un jeu par famille au plus | F | `ReferenceGamesTest::testLeRepliRendUnJeuParFamilleSansExtension` |
+| F19-S04 | Limites | moins de 3 membres possesseurs · GET · liste vide | F | `ReferenceGamesTest::testSousLeSeuilLaListeEstVide` |
+| F19-S05 | Limites | 0 jeu · PUT · liste vidée ; 24 · accepté ; 25 · 422 | F | `ReferenceGamesTest::testZeroVingtQuatreEtVingtCinq` |
+| F19-S06 | Erreurs | extension, doublon, identifiant inconnu · PUT · 422, état inchangé | F | `ReferenceGamesTest::testExtensionDoublonEtInconnuRefuses` |
+| F19-S07 | Données | GET · aucun compte de possesseurs ni identifiant de membre | F | `ReferenceGamesTest::testLaReponseNeContientQueLesClesPrevues` |
+| F19-S08 | États | jeu possédé et aimé · GET · `owned` et `liked` vrais pour lui seul | F | `ReferenceGamesTest::testOwnedEtLikedSontCeuxDuMembreConnecte` |
+| F19-S09 | Rejeu | PUT identique deux fois · même liste | F | `ReferenceGamesTest::testRejouerLeMemePutDonneLeMemeEtat` |
+| F19-S10 | Abus | 121 PUT dans l'heure · 429 | F | `ReferenceGamesTest::testLa121eEcritureEstRefusee` |
+| F19-S11 | Intégrité | suppression d'un jeu · ligne supprimée ; doublon de `position` refusé en SQL | B | `ReferenceGamesTest::testCascadeEtPositionUniqueEnBase` |
+| F19-S12 | Interface | écran d'édition · ajout, retrait, ordre au clavier, 390 px | UI | `ReferenceGamesPage.test.jsx` (4 tests) ; 390 px non vérifié au navigateur |
 
 ## Hors périmètre
 - Le questionnaire côté membre (F20), le mode groupe (F24).
