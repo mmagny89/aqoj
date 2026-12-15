@@ -53,18 +53,21 @@ Reste, avant la mise en service :
 ### Vidéos de règles LudoChrono (Ludovox)
 La playlist compte 3 886 vidéos de 2 à 10 minutes, avec environ une nouveauté par jour. Les titres suivent le format « Ludochrono - <titre FR> ».
 
-- [ ] **Clé d'API YouTube Data** (Google Cloud, gratuite), à créer par Mylène et à ranger dans les secrets.
-- [ ] **Tâche planifiée** : premier passage complet (≈ 80 unités sur un quota de 10 000 par jour), puis une passe par semaine. Jamais pendant la requête d'un joueur.
-- [ ] **Rapprochement** du titre avec `Game.name` (sans accents ni casse) et exclusion des extensions. Les cas douteux partent dans une file admin à départager, comme pour MyLudo.
-- [ ] **Sur la fiche** : miniature et bouton lecture. La vidéo YouTube ne se charge qu'au clic (RGPD).
-- [ ] **CSP** : autoriser `youtube-nocookie.com` (frame) et `i.ytimg.com` (images).
-- [ ] **Page de confidentialité** : la mettre à jour, avec sa date.
+Fiches F16 et F17 livrées (`docs/pilotage/backlog-comprendre.md`). Essai réel du 2026-12-15 : 3 886 vidéos vues, 2 010 rattachées automatiquement, 1 851 en attente dans la file admin ; un second passage ne crée rien (idempotent).
+- [x] **Clé d'API YouTube Data** et identifiant de playlist : posés dans `.env.local` ; `make up` les exporte vers le seul `worker` (Compose ne lit pas `.env.local`).
+- [x] **Tâche planifiée** (F16) : premier passage complet, puis une passe par semaine (`VIDEOS_SYNC_CRON`). Lancement manuel : `docker compose exec worker php bin/console app:videos:sync` (pas `php`, qui n'a pas les clés, voulu).
+- [x] **Rapprochement** du titre avec `Game.name` et file admin pour les cas douteux (F16, F17).
+- [x] **Sur la fiche** : miniature et bouton lecture, vidéo chargée au clic (F17).
+- [x] **CSP** : `youtube-nocookie.com` et `i.ytimg.com` dans `docker/php/Caddyfile`.
+- [x] **Page de confidentialité** mise à jour.
+- [ ] **Vider la file des 1 851 vidéos en attente** (rattachement à la main, ou amélioration du rapprochement si l'écart vient des noms de jeux).
+- [ ] **Poser en préproduction et en production** `YOUTUBE_API_KEY`, `LUDOCHRONO_PLAYLIST_ID`, `VIDEOS_SYNC_CRON` ; `docker compose restart worker` après déploiement.
 
 ### Résumé en 30 secondes, généré
 - [x] **Fiche résumée générée** (F14, livrée) à partir des données en base, par exemple :
   > *Coopératif · 2 à 4 joueurs (idéal à 3) · 45 min · dès 10 ans · niveau intermédiaire. On y pose des tuiles et on gère ses ressources. Ça plaira si vous avez aimé Azul.*
 - [x] **« Mot de l'asso »** (F15 et rôle animateur F13, livrés ; `app:user:animator <e-mail>` pour nommer un animateur) facultatif, écrit à la main seulement pour les coups de cœur.
-- [ ] **« Qui peut m'expliquer ? »** : les membres qui possèdent le jeu ou y ont joué.
+- [x] **« Qui peut m'expliquer ? »** (F18, livrée) : volontaires qui cochent « Je veux bien expliquer ce jeu », liste sur la fiche, nom affiché saisi au clic.
 
 ## 4. « Parfait pour toi » — *fiche*
 
