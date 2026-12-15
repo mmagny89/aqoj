@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\EventSubscriber;
+
+use App\Entity\User;
+use App\Membership\RegistrationMode;
+use App\Membership\RegistrationPolicy;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+
+/**
+ * Obligation d'adhésion pour les comptes existants (F11) : en mode `adhesion`, un compte `member` sans numéro
+ * rattaché ni dispense reçoit 403 `adhesion_requise` sur toute l'API, sauf `/api/auth/*` (connexion, session,
+ * `/api/auth/me`) et `POST /api/account/membership`, par où il se met en règle. Rien n'est supprimé. Les rôles
+ * `vip` et l'administration ne sont jamais bloqués.
+ *
+ * S'exécute juste après le pare-feu (priorité 8), qui a posé l'utilisateur. Un visiteur anonyme n'est pas concerné :
+ * `access_control` répond déjà 401.
+ */
+final class MembershipRequiredSubscriber implements EventSubscriberInterface
+{
+    public const CODE = 'adhesion_requise';
+
+    public function __construct(
+        private readonly RegistrationPolicy $policy,
+        private readonly TokenStorageInterface $tokenStorage,
+    ) {
+    }
+
+    public static function getSubscribedEvents(): array
+    {
+        return [KernelEvents::REQUEST => ['onRequest', 7]];
+    }
+
+    public function onRequest(RequestEvent $event): void
+    {
+        $request = $event->getRequest();
+        $path = $request->getPathInfo();
+        if (!$event->isMainRequest() || !str_starts_with($path, '/api/') || str_starts_with($path, '/api/auth/')) {
+            return;
+        }
+        if ('/api/account/membership' === $path && $request->isMethod('POST')) {
+            return;
+        }
+        if (RegistrationMode::Adhesion !== $this->policy->mode()) {
+            return;
+        }
+
+        $user = $this->tokenStorage->getToken()?->getUser();
+        if (!$user instanceof User || !$user->requiresMembership()) {
+            return;
+        }
+
+        $event->setResponse(new JsonResponse([
+            'error' => "Votre adhésion à l'association doit être rattachée à votre compte pour continuer.",
+            'code' => self::CODE,
+        ], 403));
+    }
+}

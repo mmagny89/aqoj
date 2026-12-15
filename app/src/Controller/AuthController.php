@@ -6,14 +6,19 @@ namespace App\Controller;
 
 use App\Entity\InvitationCode;
 use App\Entity\User;
+use App\Membership\AdhesionThrottledException;
+use App\Membership\AdhesionUnavailableException;
+use App\Membership\MembershipVerifier;
+use App\Membership\RegistrationMode;
+use App\Membership\RegistrationPolicy;
 use App\Repository\InvitationCodeRepository;
 use App\Repository\UserRepository;
 use App\Service\AccountMailer;
 use App\Service\JwtService;
 use App\Service\UserTokens;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\RateLimiter\RateLimit;
@@ -26,11 +31,11 @@ class AuthController extends AbstractController
 
     private const INVALID_CODE = "Code d'invitation invalide ou expiré.";
 
-    /** Dit au formulaire d'inscription s'il doit réclamer un code d'invitation. */
+    /** Dit au formulaire d'inscription par quelle voie on entre : `adhesion`, `code` ou `libre`. */
     #[Route('/api/auth/registration', name: 'api_auth_registration', methods: ['GET'])]
-    public function registration(#[Autowire(env: 'bool:REGISTRATION_REQUIRES_CODE')] bool $requiresCode): JsonResponse
+    public function registration(RegistrationPolicy $policy): JsonResponse
     {
-        return $this->json(['requiresCode' => $requiresCode]);
+        return $this->json(['mode' => $policy->mode()->value]);
     }
 
     #[Route('/api/auth/register', name: 'api_auth_register', methods: ['POST'])]
@@ -42,17 +47,19 @@ class AuthController extends AbstractController
         InvitationCodeRepository $invitations,
         UserTokens $tokens,
         AccountMailer $mailer,
-        #[Autowire(env: 'bool:REGISTRATION_REQUIRES_CODE')]
-        bool $requiresCode,
+        RegistrationPolicy $policy,
+        MembershipVerifier $verifier,
     ): JsonResponse {
-        $limit = $registerLimiter->create($request->getClientIp() ?? 'inconnue')->consume();
+        $ip = $request->getClientIp() ?? 'inconnue';
+        $limit = $registerLimiter->create($ip)->consume();
         if (!$limit->isAccepted()) {
             return $this->tooManyAttempts($limit);
         }
 
         $data = json_decode($request->getContent(), true);
-        $email = trim(strtolower($data['email'] ?? ''));
-        $password = $data['password'] ?? '';
+        $data = \is_array($data) ? $data : [];
+        $email = trim(strtolower((string) ($data['email'] ?? '')));
+        $password = (string) ($data['password'] ?? '');
 
         if ('' === $email || !filter_var($email, \FILTER_VALIDATE_EMAIL)) {
             return $this->json(['error' => 'Adresse e-mail invalide.'], 422);
@@ -66,31 +73,82 @@ class AuthController extends AbstractController
             return $this->json(['error' => 'Un compte existe déjà avec cet e-mail.'], 409);
         }
 
-        // Un code est exigé selon l'environnement, et vérifié dès qu'il est fourni. L'erreur est la même
-        // dans tous les cas : elle ne dit pas si le code existe, ni s'il était obligatoire.
+        // Un code est exigé selon le mode, et vérifié dès qu'il est fourni. L'erreur est la même dans tous
+        // les cas : elle ne dit pas si le code existe, ni s'il était obligatoire.
+        $mode = $policy->mode();
         $code = trim((string) ($data['code'] ?? ''));
-        if ('' === $code && $requiresCode) {
+        $dispensed = false;
+        if ('' !== $code) {
+            $usable = $invitations->usable($code);
+            if (null === $usable) {
+                return $this->json(['error' => self::INVALID_CODE], 422);
+            }
+            $dispensed = $usable['dispense'];
+        } elseif (RegistrationMode::Code === $mode) {
             return $this->json(['error' => self::INVALID_CODE], 422);
+        }
+
+        // Adhésion : seul appel externe de l'inscription, fait avant toute écriture pour qu'une panne d'edj ne
+        // crée rien et ne consomme aucun code. L'e-mail d'adhésion sert à cet appel et nulle part ailleurs.
+        $membership = null;
+        if (RegistrationMode::Adhesion === $mode && !$dispensed) {
+            try {
+                $membership = $verifier->verify(
+                    (string) ($data['membershipNumber'] ?? ''),
+                    (string) ($data['membershipEmail'] ?? ''),
+                    $ip,
+                );
+            } catch (AdhesionThrottledException $e) {
+                return $this->tooManyAttemptsFor($e->retryAfter);
+            } catch (AdhesionUnavailableException) {
+                return $this->json(['error' => MembershipVerifier::UNAVAILABLE_MESSAGE], 503);
+            }
+            if (null === $membership) {
+                return $this->json(['error' => MembershipVerifier::REFUSED_MESSAGE], 422);
+            }
         }
 
         $user = (new User())
             ->setEmail($email)
             ->setPasswordHash(password_hash($password, \PASSWORD_BCRYPT, ['cost' => 12]));
+        if (null !== $membership) {
+            $user->attachMembership($membership->number, $membership->validUntil);
+        }
 
         // Usage consommé et compte créé dans la même transaction : un échec n'use pas le code.
-        $accepted = $em->wrapInTransaction(static function () use ($code, $invitations, $user, $em): bool {
-            if ('' !== $code) {
-                $used = $invitations->consume($code);
-                if (null === $used) {
-                    return false;
+        try {
+            $accepted = $em->wrapInTransaction(static function () use ($code, $invitations, $user, $em, $mode, $membership): bool {
+                if ('' !== $code) {
+                    $used = $invitations->consume($code);
+                    if (null === $used) {
+                        return false;
+                    }
+                    // Le code a pu perdre sa dispense entre la lecture et l'usage : sans adhésion, on s'arrête.
+                    if (RegistrationMode::Adhesion === $mode && !$used['dispense'] && null === $membership) {
+                        // Exception, pas « false » : la transaction doit annuler l'usage déjà consommé.
+                        throw new \DomainException('Adhésion requise.');
+                    }
+                    $user->setRole($used['role'])
+                        ->setMembershipExempt($used['dispense'])
+                        ->setInvitationCode($em->getReference(InvitationCode::class, $used['id']));
                 }
-                $user->setRole($used['role'])->setInvitationCode($em->getReference(InvitationCode::class, $used['id']));
-            }
-            $em->persist($user);
-            $em->flush();
+                $em->persist($user);
+                $em->flush();
 
-            return true;
-        });
+                return true;
+            });
+        } catch (\DomainException) {
+            return $this->json(['error' => MembershipVerifier::REFUSED_MESSAGE], 422);
+        } catch (UniqueConstraintViolationException) {
+            // Concurrence : le numéro (ou l'adresse) vient d'être pris entre le contrôle et l'écriture.
+            if (null !== $membership) {
+                $verifier->recordFailure($membership->number, $ip);
+
+                return $this->json(['error' => MembershipVerifier::REFUSED_MESSAGE], 422);
+            }
+
+            return $this->json(['error' => 'Un compte existe déjà avec cet e-mail.'], 409);
+        }
         if (!$accepted) {
             return $this->json(['error' => self::INVALID_CODE], 422);
         }
@@ -214,12 +272,15 @@ class AuthController extends AbstractController
 
     private function tooManyAttempts(RateLimit $limit): JsonResponse
     {
-        $wait = max(1, $limit->getRetryAfter()->getTimestamp() - time());
+        return $this->tooManyAttemptsFor($limit->getRetryAfter()->getTimestamp() - time());
+    }
 
+    private function tooManyAttemptsFor(int $seconds): JsonResponse
+    {
         return $this->json(
             ['error' => 'Trop de tentatives. Réessayez dans quelques minutes.'],
             429,
-            ['Retry-After' => (string) $wait],
+            ['Retry-After' => (string) max(1, $seconds)],
         );
     }
 
