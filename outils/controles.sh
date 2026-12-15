@@ -2,11 +2,12 @@
 # controles.sh — niveaux de contrôle avant de fusionner et de pousser (rules/tests.md).
 #
 #   outils/controles.sh complet            contrôle complet (make avant-merge, sinon ci-local + e2e), puis empreinte
+#   outils/controles.sh integration        fusion dans develop quand main existe : portes de la CI + Playwright ciblé
 #   outils/controles.sh leger              contrôle léger du push (make controle-leger, sinon ci-local)
-#   outils/controles.sh verifier [arbre]   code 0 si cet arbre (HEAD par défaut) a déjà passé le contrôle complet
-#   outils/controles.sh exiger             verifier, sinon complet : utilisé par le hook pre-merge-commit
+#   outils/controles.sh verifier [arbre] [integration|complet]  code 0 si cet arbre a déjà passé ce niveau (défaut : complet)
+#   outils/controles.sh exiger             verifier, sinon le niveau de la branche courante : utilisé par le hook pre-merge-commit
 #   outils/controles.sh marquer complet    écrit l'empreinte de l'arbre courant (appelé par `make avant-merge`)
-#   outils/controles.sh merger <branche>   fusionne <branche> dans develop ou main, contrôle complet AVANT le commit de fusion
+#   outils/controles.sh merger <branche>   fusionne <branche> dans develop ou main, contrôle AVANT le commit de fusion
 #
 # L'empreinte est le hash de l'ARBRE (le contenu du commit, pas son historique), écrit dans .git/ : elle ne
 # se partage pas et ne prouve rien à un tiers. Elle sert à ne pas rejouer au push ce qui vient de passer
@@ -20,7 +21,7 @@ cd "$(dirname "$0")/.."
 
 # Les niveaux qui lancent des contrôles s'annoncent ; verifier et marquer, instantanés, se taisent.
 case "${1:-}" in
-	complet | leger | merger)
+	complet | integration | leger | merger)
 		signal debut outil controles.sh
 		trap 'rc=$?; if [ "$rc" -eq 0 ]; then signal fin outil controles.sh; else signal fin outil controles.sh echec; fi' EXIT
 		;;
@@ -48,8 +49,9 @@ marquer() {
 }
 
 verifier() {
-	local arbre=${1:-$(arbre_courant)}
-	[ -f "$estampille" ] && grep -q "^$arbre complet " "$estampille"
+	local arbre=${1:-$(arbre_courant)} niveaux=complet
+	[ "${2:-complet}" = integration ] && niveaux='(integration|complet)'
+	[ -f "$estampille" ] && grep -qE "^$arbre $niveaux " "$estampille"
 }
 
 complet() {
@@ -60,6 +62,26 @@ complet() {
 		if [ -d e2e ] || [ -d app/tests/E2E ]; then outils/e2e.sh; fi
 	fi
 	marquer complet
+}
+
+# Fusion dans develop : les parcours complets attendent la fusion dans main. Les deux viewports restent joués.
+integration() {
+	if cible_make avant-integration; then
+		make avant-integration
+	else
+		if cible_make check; then make check; else outils/ci-local.sh; fi
+		if [ -d e2e ] || [ -d app/tests/E2E ]; then E2E_PROJET=tous outils/e2e.sh --cible; fi
+	fi
+	marquer integration
+}
+
+# Dépôt à une seule branche protégée : elle reçoit le contrôle complet.
+niveau_pour() {
+	if [ "$1" = develop ] && git rev-parse --verify -q main > /dev/null; then
+		echo integration
+	else
+		echo complet
+	fi
 }
 
 leger() {
@@ -81,16 +103,18 @@ branche_protegee() {
 case "${1:-}" in
 	complet) complet ;;
 	leger) leger ;;
-	verifier) verifier "${2:-}" ;;
+	integration) integration ;;
+	verifier) verifier "${2:-}" "${3:-complet}" ;;
 	exiger)
 		# Appelé par pre-merge-commit : seulement une fusion dans develop ou main.
 		courante=$(git rev-parse --abbrev-ref HEAD)
 		branche_protegee "$courante" || exit 0
-		if verifier; then
-			echo "controles : cet arbre a déjà passé le contrôle complet."
+		niveau=$(niveau_pour "$courante")
+		if verifier "" "$niveau"; then
+			echo "controles : cet arbre a déjà passé le contrôle ($niveau)."
 		else
-			echo "controles : fusion dans $courante, contrôle complet (Playwright compris)…"
-			complet
+			echo "controles : fusion dans $courante, contrôle $niveau…"
+			"$niveau"
 		fi
 		;;
 	marquer) marquer "${2:-complet}" ;;
@@ -100,9 +124,9 @@ case "${1:-}" in
 		branche_protegee "$courante" || { echo "controles : on ne fusionne que dans develop ou main (branche courante : $courante)." >&2; exit 1; }
 		[ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "controles : arbre de travail non propre, committer d'abord." >&2; exit 1; }
 		git merge --no-ff --no-commit "$branche" || { echo "controles : conflit, le résoudre puis relancer \`git commit\` (le hook fera le contrôle)." >&2; exit 1; }
-		complet
+		"$(niveau_pour "$courante")"
 		git commit --no-edit
 		echo "controles : fusion de $branche dans $courante faite, rien n'est poussé."
 		;;
-	*) echo "usage : controles.sh complet|leger|verifier|exiger|marquer|merger <branche>" >&2; exit 2 ;;
+	*) echo "usage : controles.sh complet|integration|leger|verifier|exiger|marquer|merger <branche>" >&2; exit 2 ;;
 esac
