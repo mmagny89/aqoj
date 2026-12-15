@@ -737,7 +737,8 @@ class GameRepository extends ServiceEntityRepository
         $orderParams = [];
         // Les jeux qui partagent le plus de familles passent d'abord (puis la note) : classés par la seule note,
         // le lot se remplissait de grands classiques à peine apparentés.
-        $shared = '0';
+        // `0::int` et non `0` : un entier nu dans ORDER BY désigne une colonne par sa position (erreur 42P10).
+        $shared = '0::int';
 
         if (!empty($families)) {
             $jsonClauses = array_map(static fn ($k) => 'g.action_verbs::jsonb @> ?::jsonb', $families);

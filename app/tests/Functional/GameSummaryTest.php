@@ -85,6 +85,19 @@ final class GameSummaryTest extends ApiTestCase
         self::assertNull($this->call($client, 'GET', '/api/games/'.$vide, token: $token)['summary']);
     }
 
+    // Régression : une fiche sans verbe d'action mais avec des mécaniques répondait 500 (ORDER BY 0)
+    public function testUneFicheSansVerbeRepondEtSansVoisin(): void
+    {
+        $client = static::createClient();
+        $token = $this->register($client, 'resume-sansverbe@example.test');
+        $sansVerbe = $this->jeu('Zzres Sans Verbe', [], null);
+
+        $fiche = $this->call($client, 'GET', '/api/games/'.$sansVerbe, token: $token);
+
+        self::assertResponseIsSuccessful();
+        self::assertNull($fiche['summary']['similarTo']);
+    }
+
     private function jeu(string $nom, array $verbes, ?int $rang, bool $vide = false): int
     {
         $conn = static::getContainer()->get(Connection::class);
