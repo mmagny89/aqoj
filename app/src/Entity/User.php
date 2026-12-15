@@ -64,6 +64,13 @@ class User implements \JsonSerializable, UserInterface
     #[ORM\Column(options: ['default' => false])]
     private bool $membershipExempt = false;
 
+    /**
+     * Adhésion non renouvelée (F12) : posée par la revérification nocturne, levée par un nouveau rattachement.
+     * Le compte, la ludothèque et les goûts restent intacts ; seul l'accès à l'API est fermé.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $membershipExpired = false;
+
     /** Date de confirmation de l'adresse par le lien reçu par e-mail ; null tant qu'elle n'est pas confirmée. */
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $emailVerifiedAt = null;
@@ -107,6 +114,7 @@ class User implements \JsonSerializable, UserInterface
             'memberNumber' => $this->memberNumber,
             'membershipNumber' => $this->membershipNumber,
             'membershipValidUntil' => $this->membershipValidUntil?->format('Y-m-d'),
+            'membershipExpired' => $this->membershipExpired,
             'emailVerified' => null !== $this->emailVerifiedAt,
             'createdAt' => $this->createdAt->format('c'),
         ];
@@ -194,6 +202,20 @@ class User implements \JsonSerializable, UserInterface
     {
         $this->membershipNumber = $number;
         $this->membershipValidUntil = $validUntil;
+        $this->membershipExpired = false;
+
+        return $this;
+    }
+
+    public function isMembershipExpired(): bool
+    {
+        return $this->membershipExpired;
+    }
+
+    /** Adhésion non renouvelée : l'accès se ferme (403 `adhesion_requise`) jusqu'à un nouveau rattachement. */
+    public function expireMembership(): static
+    {
+        $this->membershipExpired = true;
 
         return $this;
     }
@@ -211,12 +233,13 @@ class User implements \JsonSerializable, UserInterface
     }
 
     /**
-     * Vrai pour un compte `member` qui n'a ni adhésion rattachée ni dispense : en mode `adhesion`, l'API lui
-     * est fermée hors rattachement. Les rôles `vip` et l'administration en sont exemptés.
+     * Vrai pour un compte `member` qui n'a ni adhésion rattachée ni dispense, ou dont l'adhésion a expiré (F12) :
+     * en mode `adhesion`, l'API lui est fermée hors rattachement. Les rôles `vip` et l'administration en sont exemptés.
      */
     public function requiresMembership(): bool
     {
-        return UserRole::Member === $this->role && !$this->isAdmin && null === $this->membershipNumber && !$this->membershipExempt;
+        return UserRole::Member === $this->role && !$this->isAdmin && !$this->membershipExempt
+            && (null === $this->membershipNumber || $this->membershipExpired);
     }
 
     public function getBggUsername(): ?string

@@ -9,10 +9,10 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Client de la vérification d'adhésion d'edj (F10), de serveur à serveur. Seul l'appel d'inscription ou de
- * rattachement passe ici, jamais une lecture.
+ * Client de la vérification d'adhésion d'edj (F10), de serveur à serveur. Deux appels : `verify` (inscription ou
+ * rattachement : numéro et e-mail) et `status` (revérification nocturne, F12 : numéro seul).
  *
- * Contrat : POST {EDJ_URL}/api/aqoj/adhesion/verifier, corps JSON `{numero, email}`, en-têtes
+ * Contrat : POST {EDJ_URL}/api/aqoj/adhesion/{verifier|statut}, corps JSON `{numero, email}` ou `{numero}`, en-têtes
  * `X-Aqoj-Horodatage` (secondes) et `X-Aqoj-Signature` = HMAC-SHA256 de « horodatage, saut de ligne, corps »
  * avec AQOJ_PARTAGE_SECRET. Réponse 200 `{actif, jusqu_au}`.
  *
@@ -22,7 +22,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 class AdhesionClient
 {
-    private const PATH = '/api/aqoj/adhesion/verifier';
+    private const PATH_VERIFY = '/api/aqoj/adhesion/verifier';
+    private const PATH_STATUS = '/api/aqoj/adhesion/statut';
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
@@ -41,17 +42,39 @@ class AdhesionClient
      */
     public function verify(string $number, string $email, ?\DateTimeImmutable $today = null): ?\DateTimeImmutable
     {
+        return $this->call(self::PATH_VERIFY, ['numero' => $number, 'email' => $email], $today);
+    }
+
+    /**
+     * Statut d'une adhésion connue, par son numéro seul (revérification nocturne).
+     *
+     * @return \DateTimeImmutable|null fin de la saison couverte (jour inclus), ou null si l'adhésion n'est pas à jour
+     *
+     * @throws AdhesionUnavailableException
+     */
+    public function status(string $number, ?\DateTimeImmutable $today = null): ?\DateTimeImmutable
+    {
+        return $this->call(self::PATH_STATUS, ['numero' => $number], $today);
+    }
+
+    /**
+     * @param array<string, string> $payload
+     *
+     * @throws AdhesionUnavailableException
+     */
+    private function call(string $path, array $payload, ?\DateTimeImmutable $today): ?\DateTimeImmutable
+    {
         if ('' === trim($this->baseUrl) || '' === $this->secret) {
             $this->logger->error("Vérification d'adhésion non configurée (EDJ_URL ou AQOJ_PARTAGE_SECRET vide).");
 
             throw new AdhesionUnavailableException('Vérification non configurée.');
         }
 
-        $body = json_encode(['numero' => $number, 'email' => $email], \JSON_THROW_ON_ERROR);
+        $body = json_encode($payload, \JSON_THROW_ON_ERROR);
         $timestamp = (string) time();
 
         try {
-            $response = $this->httpClient->request('POST', rtrim($this->baseUrl, '/').self::PATH, [
+            $response = $this->httpClient->request('POST', rtrim($this->baseUrl, '/').$path, [
                 'body' => $body,
                 'headers' => [
                     'Content-Type' => 'application/json',

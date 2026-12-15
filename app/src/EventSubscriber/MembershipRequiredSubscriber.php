@@ -17,7 +17,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
  * Obligation d'adhésion pour les comptes existants (F11) : en mode `adhesion`, un compte `member` sans numéro
  * rattaché ni dispense reçoit 403 `adhesion_requise` sur toute l'API, sauf `/api/auth/*` (connexion, session,
  * `/api/auth/me`) et `POST /api/account/membership`, par où il se met en règle. Rien n'est supprimé. Les rôles
- * `vip` et l'administration ne sont jamais bloqués.
+ * `vip` et l'administration ne sont jamais bloqués. Un compte dont l'adhésion a expiré (F12) est traité de même.
  *
  * S'exécute juste après le pare-feu (priorité 8), qui a posé l'utilisateur. Un visiteur anonyme n'est pas concerné :
  * `access_control` répond déjà 401.
@@ -56,9 +56,13 @@ final class MembershipRequiredSubscriber implements EventSubscriberInterface
             return;
         }
 
+        // Adhésion non renouvelée (F12) : même code, message propre ; le formulaire de rattachement réactive le compte.
         $event->setResponse(new JsonResponse([
-            'error' => "Votre adhésion à l'association doit être rattachée à votre compte pour continuer.",
+            'error' => $user->isMembershipExpired()
+                ? "Votre adhésion n'est plus à jour. Renouvelez-la auprès de l'association, puis rattachez-la à nouveau."
+                : "Votre adhésion à l'association doit être rattachée à votre compte pour continuer.",
             'code' => self::CODE,
+            'expired' => $user->isMembershipExpired(),
         ], 403));
     }
 }
