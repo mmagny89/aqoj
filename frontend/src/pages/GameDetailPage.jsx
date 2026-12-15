@@ -4,7 +4,7 @@ import { getGame, createSession, getSimilarGames } from '../api'
 import GameCard, { coverColor, initials } from '../components/GameCard'
 import { AddPlayIcon } from '../components/icons'
 import { ErrorMessage, inputClass } from '../components/forms'
-import { familyLabel } from '../utils/verbes'
+import { familyLabel, attributeLabels } from '../utils/verbes'
 import { frenchEditionLabel, gameImage, originalEditionLabel } from '../utils/game'
 
 /* ── Complexité visuelle ─────────────────────────────────────────────── */
@@ -227,6 +227,7 @@ export default function GameDetailPage() {
   // Familles grand public et univers : les verbes d'action n'apparaissent ni ici ni sur la fiche (filtres avancés seulement).
   const families  = game.audienceFamilies ?? []
   const universes = game.universes ?? []
+  const tags      = attributeLabels(game)
   const bggMechanics = game.mechanics ?? []
 
   // game.name = nom d'affichage FR si dispo, sinon EN original
@@ -390,10 +391,10 @@ export default function GameDetailPage() {
       )}
 
       {/* ── Fiche technique : familles grand public et univers ; les mécaniques précises restent repliées ─ */}
-      {(families.length > 0 || universes.length > 0 || bggMechanics.length > 0) && (
+      {(families.length > 0 || universes.length > 0 || tags.length > 0 || bggMechanics.length > 0) && (
         <section aria-labelledby="titre-technique" className="panel p-4">
           <h2 id="titre-technique" className="mb-2 text-xl">Fiche technique</h2>
-          {(families.length > 0 || universes.length > 0) && (
+          {(families.length > 0 || universes.length > 0 || tags.length > 0) && (
             <dl className="m-0 grid gap-y-1.5 text-xs sm:grid-cols-[5.5rem_1fr]">
               {families.length > 0 && (
                 <div className="contents">
@@ -401,6 +402,16 @@ export default function GameDetailPage() {
                   <dd className="m-0 flex flex-wrap gap-1">
                     {families.map(key => (
                       <span key={key} className="rounded-full border border-ink/40 bg-cream px-2 py-0.5 font-medium">{familyLabel(key)}</span>
+                    ))}
+                  </dd>
+                </div>
+              )}
+              {tags.length > 0 && (
+                <div className="contents">
+                  <dt className="pt-0.5 font-bold uppercase text-stone-600">Format</dt>
+                  <dd className="m-0 flex flex-wrap gap-1">
+                    {tags.map(label => (
+                      <span key={label} className="rounded-full border border-ink/40 bg-cream px-2 py-0.5 font-medium">{label}</span>
                     ))}
                   </dd>
                 </div>

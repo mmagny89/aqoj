@@ -87,7 +87,7 @@ class GameRepository extends ServiceEntityRepository
 
     /**
      * Pool pour les recommandations : uniquement les jeux de la collection de l'utilisateur.
-     * Les moteurs/joueurs/durée sont des filtres durs — le scoring gère le reste.
+     * Les familles et verbes/joueurs/durée sont des filtres durs — le scoring gère le reste.
      *
      * @param string[] $familyKeys filtre sur familles grand public et verbes d'action si non vide
      */

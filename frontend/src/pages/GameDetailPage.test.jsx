@@ -123,6 +123,20 @@ describe('GameDetailPage : extensions et fiche technique', () => {
     expect(detail).toHaveTextContent('Hand Management')
   })
 
+  it('affiche les étiquettes solo et campagne de la fiche', async () => {
+    renderPage({ audienceFamilies: [], universes: [], isSolo: true, isCampaign: true, mechanics: [] })
+
+    expect(await screen.findByText('Jouable en solo')).toBeInTheDocument()
+    expect(screen.getByText('Campagne')).toBeInTheDocument()
+  })
+
+  it('n’affiche aucune étiquette de format pour un jeu ni solo ni en campagne', async () => {
+    renderPage({ audienceFamilies: ['duo'], universes: [], isSolo: false, isCampaign: false, mechanics: [] })
+
+    await screen.findByText('Duo')
+    expect(screen.queryByText(/Jouable en solo|Campagne/)).not.toBeInTheDocument()
+  })
+
   it('n’affiche aucun libellé de période historique ni « inconnu » pour un jeu sans famille', async () => {
     renderPage({ audienceFamilies: [], universes: [], categories: ['Korean War'], mechanics: [] })
 

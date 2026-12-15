@@ -33,11 +33,12 @@ const GENRES = [
 ]
 
 const SIMILARITY = [
-  ['Mécaniques', '40 %'],
+  ['Façons de jouer', '30 %'],
   ['Catégories', '20 %'],
-  ['Joueurs', '15 %'],
+  ['Mécaniques BGG', '15 %'],
   ['Complexité', '15 %'],
-  ['Âge', '10 %'],
+  ['Joueurs', '10 %'],
+  ['Durée', '10 %'],
 ]
 
 export default function HelpPage() {
@@ -132,7 +133,7 @@ export default function HelpPage() {
       <Section id="h-meca" title="Genres, univers et filtres avancés">
         <p>
           Chaque jeu porte au plus trois <strong>genres</strong>, calculés à partir de ses informations (âge, durée, complexité,
-          catégories). Un jeu pas encore enrichi n'en affiche aucun : il reste proposé.
+          catégories). Un jeu pas encore enrichi n'en affiche aucun : il reste proposé. La fiche ajoute, quand ils s'appliquent, les étiquettes <strong>Jouable en solo</strong> et <strong>Campagne</strong>.
         </p>
         <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2">
           {GENRES.map(([label, desc]) => (
@@ -154,7 +155,7 @@ export default function HelpPage() {
           Sur chaque fiche, cinq jeux similaires sont proposés avec un <strong>pourcentage de ressemblance</strong>,
           calculé ainsi :
         </p>
-        <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 text-center sm:grid-cols-5">
+        <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 text-center sm:grid-cols-3">
           {SIMILARITY.map(([label, pct]) => (
             <li key={label} className="rounded-xl border-[3px] border-ink bg-brand-yellow px-3 py-2">
               <span className="block font-display text-2xl leading-none">{pct}</span>
@@ -162,7 +163,7 @@ export default function HelpPage() {
             </li>
           ))}
         </ul>
-        <p className="text-sm text-stone-600">L'indice de Jaccard compare les ensembles (mécaniques, catégories).</p>
+        <p className="text-sm text-stone-600">L'indice de Jaccard compare les ensembles (façons de jouer, catégories, mécaniques) ; une façon de jouer structurante (ouvriers, paquet, moteur, territoires, cartes, enchères) pèse trois fois plus. Une mesure sans donnée est écartée et les autres se partagent le total. Sous 25 %, aucun jeu n'est proposé.</p>
       </Section>
 
       <Section id="h-prefs" title="Vos préférences">
@@ -172,9 +173,9 @@ export default function HelpPage() {
         </p>
         <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
           <li>genres que vous avez déclarés dans « Mon compte » : ils passent avant les autres ;</li>
-          <li>jeux bien notés sur BGG (6/10 ou plus) : poids × 3 ;</li>
-          <li>parties jouées et aimées : poids × 2 ;</li>
-          <li>jeux simplement possédés : poids × 1.</li>
+          <li>jeux bien notés (6/10 ou plus, sur BGG ou MyLudo) : plus la note est haute, plus le jeu compte ;</li>
+          <li>parties jouées et aimées : 2 points ;</li>
+          <li>jeux simplement possédés (sans note ou notés 5 ou plus) : 1 point.</li>
         </ul>
         <p>
           Ces préférences sont recalculées à chaque import BGG et à chaque partie aimée. Elles servent aussi à
