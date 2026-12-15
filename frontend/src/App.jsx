@@ -21,6 +21,7 @@ import {
   AdminCataloguePage, AdminCommunityPage, AdminExplorerPage, AdminJobsPage, AdminMappingsPage, AdminMembersPage, AdminOverviewPage,
 } from './pages/AdminPages'
 import ReferenceGamesPage from './pages/ReferenceGamesPage'
+import SentRecommendationsPage from './pages/SentRecommendationsPage'
 import AdminThemesPage from './pages/AdminThemesPage'
 import AdminVideosPage from './pages/AdminVideosPage'
 import HelpPage from './pages/HelpPage'
@@ -68,6 +69,7 @@ export default function App() {
           <Route path="/verifier-adresse" element={<VerifyEmailPage />} />
           <Route path="/reinitialiser-mot-de-passe" element={<ResetPasswordPage />} />
           <Route path="/animation/jeux-reperes" element={<ProtectedRoute><ReferenceGamesPage /></ProtectedRoute>} />
+          <Route path="/animation/mes-envois" element={<ProtectedRoute><SentRecommendationsPage /></ProtectedRoute>} />
           <Route path="/importer" element={
             <ProtectedRoute><ImportPage /></ProtectedRoute>
           } />

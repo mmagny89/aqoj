@@ -35,6 +35,14 @@ export default function PrivacyPage() {
             volontaires par membre. Vous retirez ce consentement en un clic, en décochant la case ; il disparaît aussi quand vous
             retirez le jeu de votre ludothèque et quand vous supprimez votre compte.
           </li>
+          <li>
+            Les recommandations signées que vous recevez d'un animateur de l'association : le jeu, le nom dont il signe et son
+            mot, sans autre donnée sur lui. Elles ne sont visibles que de vous (ou de tous les membres, si l'animateur les
+            adresse à tous), et sont supprimées au bout de 60 jours ou avec votre compte. L'adresse e-mail saisie par
+            l'animateur ne sert qu'à retrouver votre compte : elle n'est ni enregistrée ni écrite dans nos journaux, et
+            l'animateur ne sait pas si elle correspond à un compte. Si vous êtes animateur, vos envois (jeu, signature, mot,
+            date) sont conservés 60 jours et vous ne voyez jamais qui les a reçus.
+          </li>
           <li>Vos préférences, calculées à partir de votre ludothèque pour les recommandations.</li>
           <li>Vos retours sur les propositions (« pas intéressé », « déjà joué, bof », « j’aimerais jouer », « j’ai joué, et j’aime ») : le jeu concerné et votre choix, pour affiner vos suggestions ; vous pouvez les annuler, et ils disparaissent avec votre compte.</li>
           <li>
