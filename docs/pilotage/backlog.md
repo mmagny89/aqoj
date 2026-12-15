@@ -20,7 +20,7 @@ F04 et F02 touchent des tables et fichiers distincts (`mechanic_mapping` / `them
 ## Lot 2 — Recommandations
 | Fiche | Taille | Dépend de | En parallèle avec | Statut |
 |---|---|---|---|---|
-| F06 Similarité, recos, goûts | M | F05, F01 | — | validée |
+| F06 Similarité, recos, goûts | M | F05, F01 | — | livrée (develop) ; recalage des 10 jeux à faire avec Mylène |
 
 Contient le recalage des poids sur 10 jeux de référence (revue de Mylène).
 

@@ -1,6 +1,6 @@
 # F06 — Similarité, recommandations et goûts sur les verbes
 
-Statut : validée · Taille : M · Dépend de : F05, F01
+Statut : livrée (develop), recalage des poids restant · Taille : M · Dépend de : F05, F01
 
 ## Récit
 En tant que membre, je veux des recommandations, des « jeux qui ressemblent » et un « Pourquoi ce jeu ? » de qualité équivalente afin que la simplification ne dégrade pas les conseils.
