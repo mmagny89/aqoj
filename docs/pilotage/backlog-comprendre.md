@@ -14,8 +14,8 @@ F13 (table `user`, sécurité) et F14 (service et fiche) touchent des fichiers d
 ## Lot 2 — Vidéos de règles
 | Fiche | Taille | Dépend de | En parallèle avec | Statut |
 |---|---|---|---|---|
-| F16 Import et rapprochement | M | F00 | — | validée |
-| F17 Affichage et file admin | M | F16, F14 | — | validée |
+| F16 Import et rapprochement | M | F00 | — | livrée |
+| F17 Affichage et file admin | M | F16, F14 | — | livrée |
 
 Préalables : clé d'API YouTube (Mylène) et identifiant de la playlist. F16 puis F17 se suivent (même table, migration et planificateur).
 

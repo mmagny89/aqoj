@@ -1,6 +1,6 @@
 # F16 — Vidéos de règles : import et rapprochement
 
-Statut : validée · Taille : M · Dépend de : F00
+Statut : livrée · Taille : M · Dépend de : F00
 
 ## Récit
 En tant qu'association, je veux que les vidéos LudoChrono soient importées et rattachées aux jeux sans intervention, afin que la fiche propose la règle en vidéo.

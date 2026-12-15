@@ -1,6 +1,6 @@
 # F17 — Vidéos de règles : affichage et file admin
 
-Statut : validée · Taille : M · Dépend de : F16, F14
+Statut : livrée · Taille : M · Dépend de : F16, F14
 
 ## Récit
 En tant que membre, je veux lancer la vidéo de règle depuis la fiche, afin de comprendre le jeu en quelques minutes ; en tant qu'admin, je veux départager les rapprochements douteux.
