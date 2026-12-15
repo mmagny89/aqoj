@@ -57,7 +57,7 @@ final class GameSummary
     {
         $parts = [];
 
-        $families = array_slice(array_values(array_filter(
+        $families = \array_slice(array_values(array_filter(
             array_map(static fn (string $key): ?string => AudienceFamilies::LABELS[$key] ?? null, $game->getAudienceFamilies()),
         )), 0, AudienceFamilies::MAX);
         if ([] !== $families) {

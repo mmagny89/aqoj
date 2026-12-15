@@ -6,6 +6,7 @@ namespace App\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\DriverException;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
 /** F15 : mot de l'asso. */
 final class AssociationNoteTest extends ApiTestCase
@@ -15,7 +16,7 @@ final class AssociationNoteTest extends ApiTestCase
         return static::getContainer()->get(Connection::class);
     }
 
-    private function animateur($client, string $email = 'anim-note@example.test'): string
+    private function animateur(KernelBrowser $client, string $email = 'anim-note@example.test'): string
     {
         $token = $this->register($client, $email);
         $this->conn()->executeStatement('UPDATE app_user SET is_animator = TRUE WHERE email = ?', [$email]);
