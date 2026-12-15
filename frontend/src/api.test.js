@@ -45,9 +45,9 @@ describe('api', () => {
       assign.mockReturnValue(loc)
       fetch.mockResolvedValue(reponse(403, REQUISE))
 
-      await getMe()
-
-      expect(loc.href).toBe('/compte/adhesion')
+      // La page se recharge : l'appel ne rend jamais la main, on attend seulement la redirection.
+      getMe()
+      await vi.waitFor(() => expect(loc.href).toBe('/compte/adhesion'))
       assign.mockRestore()
     })
 
