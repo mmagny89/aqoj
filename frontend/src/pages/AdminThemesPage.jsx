@@ -2,21 +2,19 @@ import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import {
-  getThemeMappings,
+  getAdminThemeMappings,
   getUnmappedBggCategories,
   createThemeMapping,
   updateThemeMapping,
   deleteThemeMapping,
 } from '../api'
-import { GROUP_META, GROUP_ORDER, invalidateThemeCache } from '../hooks/useThemeMappings'
+import { invalidateThemeCache } from '../hooks/useThemeMappings'
 import { ErrorMessage, Field, SelectField } from '../components/forms'
 
 /* ── Fenêtre d'ajout / édition ───────────────────────────────────────── */
-function MappingModal({ initial, onSave, onClose }) {
+function MappingModal({ initial, universes, onSave, onClose }) {
   const [bggCategory, setBggCategory] = useState(initial?.bggCategory ?? '')
-  const [themeGroup,  setThemeGroup]  = useState(initial?.themeGroup  ?? 'universe')
-  const [themeLabel,  setThemeLabel]  = useState(initial?.themeLabel  ?? '')
-  const [themeEmoji,  setThemeEmoji]  = useState(initial?.themeEmoji  ?? '🏷️')
+  const [themeGroup,  setThemeGroup]  = useState(initial?.themeGroup  ?? universes[0]?.key ?? 'hidden')
   const [saving, setSaving] = useState(false)
   const [error,  setError]  = useState(null)
 
@@ -29,11 +27,11 @@ function MappingModal({ initial, onSave, onClose }) {
 
   const handleSave = async (e) => {
     e.preventDefault()
-    if (!bggCategory.trim() || !themeLabel.trim()) return
+    if (!bggCategory.trim()) return
     setSaving(true)
     setError(null)
     try {
-      await onSave({ bggCategory: bggCategory.trim(), themeGroup, themeLabel: themeLabel.trim(), themeEmoji: themeEmoji.trim() || '🏷️' })
+      await onSave({ bggCategory: bggCategory.trim(), themeGroup })
       onClose()
     } catch (err) {
       setError(err.message)
@@ -51,7 +49,7 @@ function MappingModal({ initial, onSave, onClose }) {
         onClick={e => e.stopPropagation()}
         className="panel flex max-h-full w-full max-w-md flex-col gap-4 overflow-y-auto p-6 shadow-token-lg"
       >
-        <h2 id="titre-modal" className="text-3xl">{initial && !initial._new ? 'Modifier le mapping' : 'Ajouter un mapping'}</h2>
+        <h2 id="titre-modal" className="text-3xl">{initial && !initial._new ? 'Déplacer une catégorie' : 'Rattacher une catégorie'}</h2>
 
         <Field
           label="Catégorie BGG"
@@ -62,23 +60,11 @@ function MappingModal({ initial, onSave, onClose }) {
           autoFocus={!initial}
         />
 
-        <SelectField label="Groupe" value={themeGroup} onChange={e => setThemeGroup(e.target.value)}>
-          {GROUP_ORDER.map(key => (
-            <option key={key} value={key}>{GROUP_META[key].emoji} {GROUP_META[key].label}</option>
+        <SelectField label="Univers" value={themeGroup} onChange={e => setThemeGroup(e.target.value)}>
+          {universes.map(u => (
+            <option key={u.key} value={u.key}>{u.label}</option>
           ))}
         </SelectField>
-
-        <div className="flex gap-3">
-          <Field
-            className="flex-1"
-            label="Label français"
-            value={themeLabel}
-            onChange={e => setThemeLabel(e.target.value)}
-            placeholder="Ex : Science-fiction"
-            autoFocus={!!initial}
-          />
-          <Field className="w-24" label="Emoji" value={themeEmoji} onChange={e => setThemeEmoji(e.target.value)} placeholder="🏷️" />
-        </div>
 
         <ErrorMessage>{error}</ErrorMessage>
 
@@ -107,16 +93,17 @@ export default function AdminThemesPage() {
   const navigate   = useNavigate()
 
   const [mappings,  setMappings]  = useState([])
+  const [universes, setUniverses] = useState([])
   const [unmapped,  setUnmapped]  = useState([])
   const [loading,   setLoading]   = useState(true)
-  const [activeTab, setActiveTab] = useState('universe')
+  const [activeTab, setActiveTab] = useState('fantastique')
   const [modal,     setModal]     = useState(null)   // null | 'new' | ThemeMapping
   const [search,    setSearch]    = useState('')
 
   useEffect(() => {
     if (!user?.isAdmin) { navigate('/'); return }
-    Promise.all([getThemeMappings(), getUnmappedBggCategories()])
-      .then(([m, u]) => { setMappings(m); setUnmapped(u) })
+    Promise.all([getAdminThemeMappings(), getUnmappedBggCategories()])
+      .then(([m, u]) => { setMappings(m.items); setUniverses(m.universes); setUnmapped(u) })
       .finally(() => setLoading(false))
   }, [user, navigate])
 
@@ -127,8 +114,8 @@ export default function AdminThemesPage() {
   const reload = () => {
     invalidateThemeCache()
     setLoading(true)
-    Promise.all([getThemeMappings(), getUnmappedBggCategories()])
-      .then(([m, u]) => { setMappings(m); setUnmapped(u) })
+    Promise.all([getAdminThemeMappings(), getUnmappedBggCategories()])
+      .then(([m, u]) => { setMappings(m.items); setUniverses(m.universes); setUnmapped(u) })
       .finally(() => setLoading(false))
   }
 
@@ -140,15 +127,15 @@ export default function AdminThemesPage() {
     reload()
   }
 
-  // Groupes avec compteurs
+  // Univers (et « masqué ») avec compteurs
   const byGroup = {}
-  for (const g of GROUP_ORDER) byGroup[g] = mappings.filter(m => m.themeGroup === g)
+  for (const u of universes) byGroup[u.key] = mappings.filter(m => m.themeGroup === u.key)
 
   const visibleMappings = (activeTab === 'unmapped' ? [] : (byGroup[activeTab] ?? []))
-    .filter(m => !search || m.bggCategory.toLowerCase().includes(search.toLowerCase()) || m.themeLabel.toLowerCase().includes(search.toLowerCase()))
+    .filter(m => !search || m.bggCategory.toLowerCase().includes(search.toLowerCase()))
 
   const TABS = [
-    ...GROUP_ORDER.map(key => ({ key, ...GROUP_META[key], count: byGroup[key]?.length ?? 0 })),
+    ...universes.map(u => ({ ...u, count: byGroup[u.key]?.length ?? 0 })),
     { key: 'unmapped', label: 'Non mappées', count: unmapped.length },
   ]
 
@@ -157,13 +144,13 @@ export default function AdminThemesPage() {
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl leading-tight sm:text-4xl">Taxonomie thématique</h1>
-          <p className="mt-1 text-lg text-stone-600">{mappings.length} mappings · inspiré de la taxonomie LudoExplorer</p>
+          <h1 className="text-3xl leading-tight sm:text-4xl">Univers</h1>
+          <p className="mt-1 text-lg text-stone-600">{mappings.length} catégories BGG rattachées à un univers ou masquées</p>
         </div>
-        <button type="button" onClick={() => setModal('new')} className="btn btn-primary">Ajouter un mapping</button>
+        <button type="button" onClick={() => setModal('new')} className="btn btn-primary">Rattacher une catégorie</button>
       </div>
 
-      <div role="tablist" aria-label="Groupes" className="tab-list">
+      <div role="tablist" aria-label="Univers" className="tab-list">
         {TABS.map(tab => (
           <button
             key={tab.key}
@@ -190,7 +177,7 @@ export default function AdminThemesPage() {
               type="search"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Catégorie BGG ou label français"
+              placeholder="Catégorie BGG"
             />
           </form>
         )}
@@ -208,13 +195,11 @@ export default function AdminThemesPage() {
           ) : (
             <TableBox>
               <table className="w-full min-w-[34rem] border-collapse">
-                <caption className="sr-only">Mappings du groupe sélectionné</caption>
+                <caption className="sr-only">Catégories BGG de l'univers sélectionné</caption>
                 <thead className="border-b-[3px] border-ink bg-cream">
                   <tr>
                     <th scope="col" className={TH}>Catégorie BGG</th>
-                    <th scope="col" className={TH}>Emoji</th>
-                    <th scope="col" className={TH}>Label français</th>
-                    <th scope="col" className={TH}>Groupe</th>
+                    <th scope="col" className={TH}>Univers</th>
                     <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
@@ -222,14 +207,12 @@ export default function AdminThemesPage() {
                   {visibleMappings.map(m => (
                     <tr key={m.id}>
                       <th scope="row" className="px-4 py-2 text-left font-bold">{m.bggCategory}</th>
-                      <td className="px-4 py-2 text-xl">{m.themeEmoji}</td>
-                      <td className="px-4 py-2 text-stone-700">{m.themeLabel}</td>
                       <td className="px-4 py-2">
-                        <span className="badge bg-cream">{GROUP_META[m.themeGroup]?.label ?? m.themeGroup}</span>
+                        <span className="badge bg-cream">{m.themeEmoji && <span aria-hidden="true" className="mr-1">{m.themeEmoji}</span>}{m.themeLabel}</span>
                       </td>
                       <td className="px-4 py-1">
                         <div className="flex justify-end">
-                          <button type="button" onClick={() => setModal(m)} className={`${LINK} text-brand-blue`}>Modifier</button>
+                          <button type="button" onClick={() => setModal(m)} className={`${LINK} text-brand-blue`}>Déplacer</button>
                           <button type="button" onClick={() => handleDelete(m.id)} className={`${LINK} text-amber-600`}>Supprimer</button>
                         </div>
                       </td>
@@ -243,7 +226,7 @@ export default function AdminThemesPage() {
 
         {!loading && activeTab === 'unmapped' && (
           unmapped.length === 0 ? (
-            <p className="panel mx-auto max-w-xl p-6 text-center font-bold">Toutes les catégories BGG sont mappées.</p>
+            <p className="panel mx-auto max-w-xl p-6 text-center font-bold">Toutes les catégories BGG sont classées.</p>
           ) : (
             <TableBox>
               <table className="w-full min-w-[22rem] border-collapse">
@@ -263,7 +246,7 @@ export default function AdminThemesPage() {
                       <td className="px-4 py-1 text-right">
                         <button
                           type="button"
-                          onClick={() => setModal({ bggCategory: bgg_category, themeGroup: 'universe', themeLabel: '', themeEmoji: '🏷️', _new: true })}
+                          onClick={() => setModal({ bggCategory: bgg_category, themeGroup: 'hidden', _new: true })}
                           className={`${LINK} text-brand-blue`}
                         >
                           Mapper
@@ -280,6 +263,7 @@ export default function AdminThemesPage() {
 
       {modal && (
         <MappingModal
+          universes={universes}
           initial={modal === 'new' ? null : (modal._new ? { ...modal, id: undefined } : modal)}
           onSave={modal === 'new' || modal._new ? handleCreate : handleUpdate(modal.id)}
           onClose={closeModal}

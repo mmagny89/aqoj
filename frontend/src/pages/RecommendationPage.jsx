@@ -181,7 +181,8 @@ export default function RecommendationPage() {
   const [activeTab,          setActiveTab]          = useState('collection')
   const [ready,              setReady]              = useState(false)
   const [filtersOpen,        setFiltersOpen]        = useState(false)
-  const [themeGroups,        setThemeGroups]        = useState({ themes: [], types: [] })
+  // Les dix univers, chacun avec ses catégories BGG (le filtre retient un jeu dont une catégorie y est rattachée)
+  const [universes,           setUniverses]          = useState([])
   // Map label → liste de bggCategories (pour l'expansion lors de la soumission)
   const [themeLabelToCats,   setThemeLabelToCats]   = useState({})
 
@@ -197,31 +198,11 @@ export default function RecommendationPage() {
         setSelectedFamilies(favorites)
       }).catch(() => {}).finally(() => setReady(true))
     }
-    getThemeMappings().then(mappings => {
-      // Construire label → [bggCategories] + deux listes triées
-      const labelMap   = {}   // label → { group, emoji, bggCategories[] }
-      for (const m of mappings) {
-        if (!labelMap[m.themeLabel]) {
-          labelMap[m.themeLabel] = { group: m.themeGroup, emoji: m.themeEmoji, bggCategories: [] }
-        }
-        if (!labelMap[m.themeLabel].bggCategories.includes(m.bggCategory)) {
-          labelMap[m.themeLabel].bggCategories.push(m.bggCategory)
-        }
-      }
-      const themes = []
-      const types  = []
-      for (const [label, data] of Object.entries(labelMap)) {
-        const item = { label, emoji: data.emoji, bggCategories: data.bggCategories }
-        if (data.group === 'game_type') types.push(item)
-        else themes.push(item)
-      }
-      themes.sort((a, b) => a.label.localeCompare(b.label, 'fr'))
-      types.sort((a, b) => a.label.localeCompare(b.label, 'fr'))
-      setThemeGroups({ themes, types })
-      // Mémorise le mapping label → bggCategories pour la soumission
-      const catMap = {}
-      for (const [label, data] of Object.entries(labelMap)) catMap[label] = data.bggCategories
-      setThemeLabelToCats(catMap)
+    getThemeMappings().then(list => {
+      const open = list.filter(u => u.bggCategories?.length > 0)
+      setUniverses(open)
+      // Mémorise le libellé → bggCategories pour la soumission
+      setThemeLabelToCats(Object.fromEntries(open.map(u => [u.label, u.bggCategories])))
     }).catch(() => {})
   }, [user, fromUrl, setContextRaw])
 
@@ -430,30 +411,14 @@ export default function RecommendationPage() {
               </div>
             </FilterSection>
 
-            {/* Thèmes & univers (mappés en admin) */}
-            {themeGroups.themes.length > 0 && (
-              <FilterSection title="Thèmes & univers" active={hasAny(selectedCategories, themeGroups.themes.map(t => t.label))}>
+            {/* Univers (regroupement de catégories BGG, géré en admin) */}
+            {universes.length > 0 && (
+              <FilterSection title="Univers" active={hasAny(selectedCategories, universes.map(u => u.label))}>
                 <div className="flex flex-wrap gap-1.5">
-                  {themeGroups.themes.map(item => (
+                  {universes.map(item => (
                     <Chip
-                      key={item.label}
-                      active={selectedCategories.includes(item.label)}
-                      onClick={() => toggleCat(item.label)}
-                      icon={item.emoji}
-                      label={item.label}
-                    />
-                  ))}
-                </div>
-              </FilterSection>
-            )}
-
-            {/* Types de jeu (mappés en admin) */}
-            {themeGroups.types.length > 0 && (
-              <FilterSection title="Types de jeu" active={hasAny(selectedCategories, themeGroups.types.map(t => t.label))}>
-                <div className="flex flex-wrap gap-1.5">
-                  {themeGroups.types.map(item => (
-                    <Chip
-                      key={item.label}
+                      key={item.key}
+                      small={false}
                       active={selectedCategories.includes(item.label)}
                       onClick={() => toggleCat(item.label)}
                       icon={item.emoji}

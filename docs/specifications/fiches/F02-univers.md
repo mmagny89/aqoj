@@ -23,11 +23,11 @@ En tant que membre, je veux choisir un univers parmi une dizaine (Fantastique, S
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F02-S01 | Nominal | jeu *Korean War* · filtre Histoire · jeu trouvé | F | |
-| F02-S02 | Limites | jeu avec 3 catégories du même univers · fiche · un seul libellé | U | |
-| F02-S03 | Erreurs | catégorie absente de `theme_mapping` · fiche · ignorée | U | |
-| F02-S04 | Droits | `PUT` admin sur un mapping · joueur 403, anonyme 401 | F | |
-| F02-S05 | Intégrité | migration · aucune ligne sans univers ni `hidden` | B | |
+| F02-S01 | Nominal | jeu *Korean War* · filtre Histoire · jeu trouvé | F | UniversTest::testLeFiltreHistoireRetrouveUnJeuKoreanWar ; RecommendationPage.test (filtre par univers) |
+| F02-S02 | Limites | jeu avec 3 catégories du même univers · fiche · un seul libellé | U | UniversTest::testTroisCategoriesDuMemeUniversDonnentUnSeulLibelle |
+| F02-S03 | Erreurs | catégorie absente de `theme_mapping` · fiche · ignorée | U | UniversTest::testUneCategorieInconnueOuMasqueeEstIgnoree |
+| F02-S04 | Droits | `PUT` admin sur un mapping · joueur 403, anonyme 401 | F | UniversTest::testLaTableAdminEstReserveeAUnAdmin |
+| F02-S05 | Intégrité | migration · aucune ligne sans univers ni `hidden` | B | UniversTest::testChaqueCategorieAUnUniversOuEstMasquee, testUnGroupeHorsListeEstRefuseParLaBase |
 | F02-S06 | Interface | 390 px et bureau · filtres d'univers sans débordement, cibles ≥ 44 px | UI | |
 
 ## Hors périmètre
