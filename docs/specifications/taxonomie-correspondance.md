@@ -133,4 +133,4 @@ Ajouté : Engelstein supprimé, remplacé par les 13 verbes (§4), qu'on reclass
 
 ## 6. Reste à relire
 - Le rattachement des mécaniques du §4, surtout `Roll / Spin and Move` (8 732 jeux, rangé dans déplacer), `Voting` et `Trading`.
-- Poids de la similarité après bascule : à recaler sur 10 jeux connus (F06).
+- Poids de la similarité après bascule : recalage sur 10 jeux connus reporté, les poids actuels restent (F06).

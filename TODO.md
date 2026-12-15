@@ -25,7 +25,7 @@ Fait (lots 0 à 3, `docs/pilotage/backlog.md`) :
 - [x] **10 univers au lieu de 56 thèmes.**
 - [x] **Modèle Engelstein supprimé** (décision du 2026-12-15) : remplacé par 13 verbes d'action, visibles seulement dans les filtres avancés, repliés.
 - [x] **Dictionnaire en langage courant** : chaque verbe a son libellé (« poser des tuiles », « gérer ses ressources »). Il sert aussi au résumé en 30 secondes (§3).
-- [ ] **Recalage des poids de la similarité** sur 10 jeux de référence choisis avec Mylène (fiche F06).
+- [ ] **Recalage des poids de la similarité** (facultatif, reporté) : sur 10 jeux de référence choisis avec Mylène (fiche F06). Les poids actuels (30/20/15/15/10/10) restent en service.
 
 ## 2. Inscription réservée aux adhérents — authentification, *fiche*, accord requis avant de commencer
 

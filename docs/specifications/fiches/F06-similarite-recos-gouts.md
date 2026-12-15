@@ -1,6 +1,6 @@
 # F06 — Similarité, recommandations et goûts sur les verbes
 
-Statut : livrée (develop), recalage des poids restant · Taille : M · Dépend de : F05, F01
+Statut : livrée (develop), recalage des poids reporté (poids actuels conservés) · Taille : M · Dépend de : F05, F01
 
 ## Récit
 En tant que membre, je veux des recommandations, des « jeux qui ressemblent » et un « Pourquoi ce jeu ? » de qualité équivalente afin que la simplification ne dégrade pas les conseils.
@@ -16,7 +16,7 @@ En tant que membre, je veux des recommandations, des « jeux qui ressemblent » 
 ## Critères d'acceptation
 - [ ] Les colonnes `mechanic_families`, `detected_engines`, `primary_engine` n'apparaissent plus dans le code ni la base (retrait reporté de F05) ; ni `HomeRecommendationTest` ni les tests qui les insèrent en SQL ne les utilisent plus
 - [ ] Aucun test ni code ne cite une clé Engelstein
-- [ ] Sur les 10 jeux de référence, le rapport avant/après est écrit dans la fiche et relu par Mylène
+- [ ] ~~Sur les 10 jeux de référence, le rapport avant/après est écrit dans la fiche et relu par Mylène~~ : reporté (décision du 2026-12-15), poids actuels conservés
 - [ ] Un membre avec goûts remis à zéro voit le démarrage à froid, puis le rappel « déclarer vos goûts »
 - [ ] Un goût hors liste blanche est refusé (400)
 - [ ] Une famille évitée par trois jeux `played_meh` partageant un verbe est retirée du profil déduit (règle actuelle, transposée)

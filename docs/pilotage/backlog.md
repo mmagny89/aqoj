@@ -20,9 +20,9 @@ F04 et F02 touchent des tables et fichiers distincts (`mechanic_mapping` / `them
 ## Lot 2 — Recommandations
 | Fiche | Taille | Dépend de | En parallèle avec | Statut |
 |---|---|---|---|---|
-| F06 Similarité, recos, goûts | M | F05, F01 | — | livrée (develop) ; recalage des 10 jeux à faire avec Mylène |
+| F06 Similarité, recos, goûts | M | F05, F01 | — | livrée (develop) ; recalage des poids reporté, poids actuels conservés |
 
-Contient le recalage des poids sur 10 jeux de référence (revue de Mylène).
+Le recalage des poids sur 10 jeux de référence (revue de Mylène) est reporté à plus tard : l'outil `app:similarity:compare` est prêt.
 
 ## Lot 3 — Interface
 | Fiche | Taille | Dépend de | En parallèle avec | Statut |
