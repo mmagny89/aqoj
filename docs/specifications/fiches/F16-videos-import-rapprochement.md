@@ -27,17 +27,17 @@ En tant qu'association, je veux que les vidéos LudoChrono soient importées et 
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F16-S01 | Nominal | playlist de 3 vidéos · sync · 3 lignes | F | |
-| F16-S02 | Rejeu | sync deux fois · pas de doublon | F | |
-| F16-S03 | Nominal | titre « Ludochrono - Azul » · rapprochement · jeu Azul `auto` | U/F | |
-| F16-S04 | Limites | accents, casse, ponctuation · mêmes candidats | U | |
-| F16-S05 | Limites | deux jeux de même nom · `pending` | F | |
-| F16-S06 | Limites | homonyme extension · ignoré | F | |
-| F16-S07 | États | deux vidéos, un jeu · la plus récente rattachée | F | |
-| F16-S08 | États | `manual` puis nouvelle passe · inchangé | F | |
-| F16-S09 | Erreurs | 403 quota · rien effacé, alerte | F | |
-| F16-S10 | Données | échec · journal et `job_run` sans clé | F | |
-| F16-S11 | Intégrité | `youtube_id` en double en SQL · refusé | B | |
+| F16-S01 | Nominal | playlist de 3 vidéos · sync · 3 lignes | F | `VideosSyncTest::testUnePlaylistDeTroisVideosCreeTroisLignes` |
+| F16-S02 | Rejeu | sync deux fois · pas de doublon | F | `VideosSyncTest::testRejouerLaPasseNeCreePasDeDoublon` |
+| F16-S03 | Nominal | titre « Ludochrono - Azul » · rapprochement · jeu Azul `auto` | U/F | `TitleNormalizerTest::testLePrefixeLudochronoEstRetire, VideosSyncTest::testUnTitreEgalAUnSeulJeuDeBaseEstRattacheEnAuto` |
+| F16-S04 | Limites | accents, casse, ponctuation · mêmes candidats | U | `TitleNormalizerTest::testLesVariantesDeGraphieDonnentLaMemeCle` |
+| F16-S05 | Limites | deux jeux de même nom · `pending` | F | `VideosSyncTest::testDeuxJeuxDeMemeNomLaissentLaVideoEnAttente` |
+| F16-S06 | Limites | homonyme extension · ignoré | F | `VideosSyncTest::testUneExtensionHomonymeEstIgnoree` |
+| F16-S07 | États | deux vidéos, un jeu · la plus récente rattachée | F | `VideosSyncTest::testLaPlusRecenteResteRattachee` |
+| F16-S08 | États | `manual` puis nouvelle passe · inchangé | F | `VideosSyncTest::testUnRattachementManuelOuDetacheSurvitALaPasseSuivante` |
+| F16-S09 | Erreurs | 403 quota · rien effacé, alerte | F | `VideosSyncTest::testUnQuotaDepasseNEffacePasLaTableEtAlerte` |
+| F16-S10 | Données | échec · journal et `job_run` sans clé | F | `VideosSyncTest::testAucuneTraceNePorteLaCle` |
+| F16-S11 | Intégrité | `youtube_id` en double en SQL · refusé | B | `VideosSyncTest::testUnYoutubeIdEnDoubleEstRefuseParLaBase` |
 
 ## Hors périmètre
 - Affichage et file admin (F17), vidéos hors LudoChrono, téléchargement, sous-titres.

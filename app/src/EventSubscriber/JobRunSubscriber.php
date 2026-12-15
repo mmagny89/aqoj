@@ -28,6 +28,7 @@ final class JobRunSubscriber implements EventSubscriberInterface
         'app:maintenance:purge',
         'app:membership:reverify',
         'app:translate:descriptions',
+        'app:videos:sync',
     ];
 
     private ?string $error = null;
