@@ -78,6 +78,11 @@ framework:
             policy: sliding_window
             limit: 120
             interval: '1 hour'
+        # Recommandation signée, réception (F23) : 120 écartements par heure et par membre.
+        recommendation_dismiss:
+            policy: sliding_window
+            limit: 120
+            interval: '1 hour'
         # Recommandation signée (F22) : 60 envois par heure et par animateur.
         recommendation_send:
             policy: sliding_window

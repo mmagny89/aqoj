@@ -16,6 +16,7 @@ use Doctrine\DBAL\Connection;
 class AssociationRecommendationRepository
 {
     public const VALIDITY_DAYS = 60;
+    public const RECEIVED_MAX = 5;
 
     public function __construct(
         private readonly Connection $conn,
@@ -84,6 +85,58 @@ class AssociationRecommendationRepository
             'createdAt' => (new \DateTimeImmutable((string) $r['created_at']))->format(\DATE_ATOM),
             'target' => $r['to_all'] ? 'all' : 'member',
         ], $rows);
+    }
+
+    /**
+     * Recommandations actives pour un membre : non expirées, adressées à lui ou à tous, hors les siennes, non écartées,
+     * dont le jeu n'est pas écarté par un de ses verdicts. Un jeu une fois (la plus récente l'emporte), cinq au plus,
+     * la plus récente d'abord. Ni auteur (identifiant), ni cible.
+     *
+     * @return list<array{id: int, gameId: int, authorName: string, note: string|null, createdAt: string}>
+     */
+    public function receivedBy(User $user): array
+    {
+        $rows = $this->conn->fetchAllAssociative(
+            "SELECT id, game_id, author_name, note, created_at FROM (
+                 SELECT DISTINCT ON (r.game_id) r.id, r.game_id, r.author_name, r.note, r.created_at
+                 FROM association_recommendation r
+                 WHERE r.expires_at > NOW()
+                   AND (r.recipient_id IS NULL OR r.recipient_id = :uid)
+                   AND r.author_id <> :uid
+                   AND NOT EXISTS (SELECT 1 FROM recommendation_dismissal d WHERE d.recommendation_id = r.id AND d.user_id = :uid)
+                   AND NOT EXISTS (SELECT 1 FROM game_feedback f WHERE f.game_id = r.game_id AND f.user_id = :uid
+                                   AND f.source = 'user' AND f.verdict IN ('not_interested', 'played_meh'))
+                 ORDER BY r.game_id, r.created_at DESC, r.id DESC
+             ) latest
+             ORDER BY created_at DESC, id DESC LIMIT ".self::RECEIVED_MAX,
+            ['uid' => $user->getId()],
+        );
+
+        return array_map(static fn (array $r): array => [
+            'id' => (int) $r['id'],
+            'gameId' => (int) $r['game_id'],
+            'authorName' => (string) $r['author_name'],
+            'note' => $r['note'],
+            'createdAt' => (new \DateTimeImmutable((string) $r['created_at']))->format(\DATE_ATOM),
+        ], $rows);
+    }
+
+    /** Écarte la recommandation pour ce membre (rejouable). Faux si elle ne le concerne pas : absente, expirée, d'un autre, ou la sienne. */
+    public function dismiss(int $id, User $user): bool
+    {
+        $concerned = $this->conn->fetchOne(
+            'SELECT 1 FROM association_recommendation WHERE id = :id AND expires_at > NOW() AND author_id <> :uid AND (recipient_id IS NULL OR recipient_id = :uid)',
+            ['id' => $id, 'uid' => $user->getId()],
+        );
+        if (false === $concerned) {
+            return false;
+        }
+        $this->conn->executeStatement(
+            'INSERT INTO recommendation_dismissal (recommendation_id, user_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
+            [$id, $user->getId()],
+        );
+
+        return true;
     }
 
     /** Retire l'envoi de l'auteur (ou de n'importe qui si `$any`). Faux si rien n'a été supprimé. */

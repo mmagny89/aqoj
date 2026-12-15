@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getForgottenGems, getHomeRecommendations, getTonightRecommendations, getWishlist, saveTable } from '../api'
 import GameCard from '../components/GameCard'
+import AssociationPicks, { useAssociationPicks } from '../components/AssociationPicks'
 import { FeedbackNotice } from '../components/GameFeedback'
 import { useGameFeedback } from '../hooks/useGameFeedback'
 import FilterRow from '../components/FilterRow'
@@ -287,6 +288,7 @@ const ENTRIES = [
 export default function HomePage() {
   const { user, loading: authLoading } = useAuth()
   const feedback = useGameFeedback()
+  const [picksAll, removePick] = useAssociationPicks(!authLoading && !!user)
 
   const [reco, setReco]               = useState(null)
   const [forgotten, setForgotten]     = useState([])
@@ -363,8 +365,11 @@ export default function HomePage() {
   // Un même jeu ne s'affiche qu'une fois : ce que jouent les membres d'abord, les nouveautés avant les « faciles ».
   // Un jeu écarté (« pas intéressé », « bof ») disparaît des listes sans attendre le rechargement.
   const kept       = (list) => list.filter(({ game }) => !feedback.isHidden(game.id))
-  const popular    = kept(tonight.popular)
-  const shown      = new Set(popular.map(({ game }) => game.id))
+  // « L'asso vous conseille » passe en premier ; « Pas intéressé » en retire aussi la recommandation.
+  const picks      = picksAll.filter(({ game }) => !feedback.isHidden(game.id))
+  const shown      = new Set(picks.map(({ game }) => game.id))
+  const popular    = kept(tonight.popular).filter(({ game }) => !shown.has(game.id))
+  popular.forEach(({ game }) => shown.add(game.id))
   const recentList = kept(reco?.recent ?? []).filter(({ game }) => !shown.has(game.id))
   recentList.forEach(({ game }) => shown.add(game.id))
   const tonightShown = { popular, easy: kept(tonight.easy).filter(({ game }) => !shown.has(game.id)) }
@@ -429,6 +434,8 @@ export default function HomePage() {
         scopeSwitch={!authLoading && user ? <ScopeSwitch scope={scope} onChange={changeScope} /> : null} />
 
       {!authLoading && user && noHistory && <HistoryInvite hasTastes={reco.declared?.length > 0} />}
+
+      {!authLoading && user && <AssociationPicks items={picks} feedback={feedback} onDismiss={removePick} />}
 
       {!authLoading && user && hasTonight && <TonightSection tonight={tonightShown} players={players} maxTime={maxTime} difficulty={difficulty} feedback={feedback} />}
 
