@@ -32,16 +32,18 @@ final class JwtAuthenticator extends AbstractAuthenticator implements Authentica
 
     public function supports(Request $request): bool
     {
-        $id = $this->userId($request);
+        $payload = $this->payload($request);
+        $id = $this->idFrom($payload);
         if (null === $id) {
             return false;
         }
 
-        // Un jeton révoqué (mot de passe changé depuis) ou d'un compte non confirmé se comporte comme un jeton expiré : la requête reste anonyme.
+        // Compte disparu (supprimé, base recréée), jeton révoqué (mot de passe changé depuis) ou compte non
+        // confirmé : la requête reste anonyme, comme avec un jeton expiré. Sinon un vieux jeton ferait répondre
+        // 401 jusque sur les routes publiques, connexion comprise.
         $user = $this->users->find($id);
-        $payload = $this->payload($request);
 
-        return !(null !== $user && null !== $payload && !$this->jwt->accepts($user, $payload));
+        return null !== $user && null !== $payload && $this->jwt->accepts($user, $payload);
     }
 
     public function authenticate(Request $request): Passport
@@ -73,7 +75,12 @@ final class JwtAuthenticator extends AbstractAuthenticator implements Authentica
 
     private function userId(Request $request): ?int
     {
-        $sub = $this->payload($request)->sub ?? null;
+        return $this->idFrom($this->payload($request));
+    }
+
+    private function idFrom(?\stdClass $payload): ?int
+    {
+        $sub = $payload->sub ?? null;
 
         return \is_int($sub) || ctype_digit((string) $sub) ? (int) $sub : null;
     }

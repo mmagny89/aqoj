@@ -42,6 +42,12 @@ class AccountController extends AbstractController
                  WHERE s.user_id = ? ORDER BY s.played_at DESC',
                 [$id],
             ),
+            'feedback' => $connection->fetchAllAssociative(
+                'SELECT g.bgg_id AS "bggId", g.name, f.verdict, f.source, f.created_at AS "createdAt"
+                 FROM game_feedback f JOIN game g ON g.id = f.game_id
+                 WHERE f.user_id = ? ORDER BY f.created_at DESC',
+                [$id],
+            ),
             'preferences' => $connection->fetchAssociative(
                 'SELECT top_engines AS "topEngines", top_support AS "topSupport", ranked_families AS "rankedFamilies", top_categories AS "topCategories",
                         declared_families AS "declaredFamilies", table_players AS "tablePlayers", table_max_time AS "tableMaxTime"
@@ -55,9 +61,19 @@ class AccountController extends AbstractController
     }
 
     #[Route('/api/user/account', name: 'api_user_account_delete', methods: ['DELETE'])]
-    public function delete(Request $request, Connection $connection): JsonResponse
+    public function delete(Request $request, Connection $connection, RateLimiterFactoryInterface $loginLimiter): JsonResponse
     {
         $user = $this->currentUser();
+
+        // Même plafond que le changement de mot de passe (clé commune) : un jeton volé ne sert pas à deviner le mot de passe.
+        $limit = $loginLimiter->create('mdp-'.$user->getId())->consume();
+        if (!$limit->isAccepted()) {
+            return $this->json(
+                ['error' => 'Trop de tentatives. Réessayez dans quelques minutes.'],
+                429,
+                ['Retry-After' => (string) max(1, $limit->getRetryAfter()->getTimestamp() - time())],
+            );
+        }
 
         $data = json_decode($request->getContent(), true);
         $password = \is_array($data) ? (string) ($data['password'] ?? '') : '';

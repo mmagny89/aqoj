@@ -53,6 +53,16 @@ framework:
             policy: sliding_window
             limit: 120
             interval: '1 hour'
+        # Saisie de parties : 120 par heure et par membre (une soirée en compte une poignée), contre le remplissage de la base.
+        session_write:
+            policy: sliding_window
+            limit: 120
+            interval: '1 hour'
+        # Repli de la recherche sur BGG : 20 textes nouveaux par jour et par membre ; au-delà, résultats locaux seuls.
+        bgg_search_fallback:
+            policy: sliding_window
+            limit: 20
+            interval: '1 day'
         # Mot de l'asso (F15) : 120 écritures par heure et par animateur, enregistrements et suppressions confondus.
         association_note_write:
             policy: sliding_window

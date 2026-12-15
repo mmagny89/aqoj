@@ -225,6 +225,7 @@ class GameController extends AbstractController
         GameEnrichmentService $enrichment,
         CacheInterface $cache,
         EntityManagerInterface $em,
+        RateLimiterFactoryInterface $bggSearchFallbackLimiter,
     ): JsonResponse {
         $query = trim($request->query->getString('q'));
         $players = $request->query->getInt('players') ?: null;
@@ -261,7 +262,14 @@ class GameController extends AbstractController
             if (!$localOnly && \count($localResults) < 3 && mb_strlen($query) >= 3) {
                 $imported = $cache->get(
                     'bgg_search_'.md5(mb_strtolower($query)),
-                    static function (ItemInterface $item) use ($query, $repository, $bggService, $enrichment, $em): int {
+                    function (ItemInterface $item) use ($query, $repository, $bggService, $enrichment, $em, $bggSearchFallbackLimiter, $user, $request): int {
+                        // Un texte nouveau coûte un appel à BGG : plafond par membre, pour que des textes uniques en boucle
+                        // ne bloquent pas les processus ni ne fassent bloquer l'adresse par BGG. Refusé = résultats locaux, réessayable.
+                        if (!$bggSearchFallbackLimiter->create((string) ($user?->getId() ?? $request->getClientIp()))->consume()->isAccepted()) {
+                            $item->expiresAfter(600);
+
+                            return 0;
+                        }
                         $item->expiresAfter(86400);
                         try {
                             $bggIds = $bggService->searchByQuery($query);
