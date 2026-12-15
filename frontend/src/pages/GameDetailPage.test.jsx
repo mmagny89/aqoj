@@ -4,8 +4,10 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import GameDetailPage from './GameDetailPage'
 
-vi.mock('../api', () => ({ getGame: vi.fn(), getSimilarGames: vi.fn(), createSession: vi.fn(), addToLibrary: vi.fn(), removeFromLibrary: vi.fn() }))
-import { getGame, getSimilarGames, createSession } from '../api'
+vi.mock('../api', () => ({ getGame: vi.fn(), getSimilarGames: vi.fn(), createSession: vi.fn(), addToLibrary: vi.fn(), removeFromLibrary: vi.fn(), putAssociationNote: vi.fn() }))
+vi.mock('../context/AuthContext', () => ({ useAuth: vi.fn() }))
+import { getGame, getSimilarGames, createSession, putAssociationNote } from '../api'
+import { useAuth } from '../context/AuthContext'
 
 const EN = 'Build a palace and score points with your tiles. '.repeat(10).trim()
 const FR = 'Construisez un palais et marquez des points avec vos tuiles. '.repeat(10).trim()
@@ -195,5 +197,64 @@ describe('GameDetailPage : résumé en 30 secondes', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Azul' })
     expect(screen.queryByText(/joueurs\./)).not.toBeInTheDocument()
+  })
+})
+
+describe('GameDetailPage : mot de l’asso', () => {
+  beforeEach(() => { vi.clearAllMocks(); useAuth.mockReturnValue({ user: { id: 1, isAnimator: false, isAdmin: false } }) })
+
+  // F15-S05 : le HTML reste du texte
+  it('affiche le mot échappé, avec sa mention', async () => {
+    renderPage({ associationNote: '<b>Top</b> à six' })
+
+    expect(await screen.findByText('<b>Top</b> à six')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Le mot de l’asso' })).toBeInTheDocument()
+    expect(document.querySelector('section[aria-label] b')).toBeNull()
+  })
+
+  // F15-S06 : sans mot, ni bloc ni mention pour un membre
+  it('ne rend ni bloc ni mention sans mot', async () => {
+    renderPage({ associationNote: null })
+
+    await screen.findByRole('heading', { level: 1, name: 'Azul' })
+    expect(screen.queryByText(/mot de l’asso/i)).not.toBeInTheDocument()
+  })
+
+  // F15-S08 : formulaire absent pour un membre, même avec un mot
+  it('ne propose aucun formulaire à un membre ordinaire', async () => {
+    renderPage({ associationNote: 'Un mot' })
+
+    await screen.findByText('Un mot')
+    expect(screen.queryByRole('button', { name: /mot de l’asso/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  })
+
+  // F15-S08 + S01 + S06 : animateur, enregistre puis supprime
+  it('laisse un animateur enregistrer puis supprimer le mot', async () => {
+    useAuth.mockReturnValue({ user: { id: 2, isAnimator: true, isAdmin: false } })
+    putAssociationNote.mockResolvedValueOnce({ associationNote: 'Notre coup de cœur' }).mockResolvedValueOnce({ associationNote: null })
+    renderPage({ associationNote: null })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter un mot de l’asso' }))
+    await userEvent.type(screen.getByRole('textbox', { name: /Mot de l’asso/ }), 'Notre coup de cœur')
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+    expect(putAssociationNote).toHaveBeenLastCalledWith(7, 'Notre coup de cœur')
+    expect(await screen.findByText('Notre coup de cœur')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Modifier le mot de l’asso' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }))
+
+    expect(putAssociationNote).toHaveBeenLastCalledWith(7, null)
+    await screen.findByRole('button', { name: 'Ajouter un mot de l’asso' })
+    expect(screen.queryByText('Notre coup de cœur')).not.toBeInTheDocument()
+  })
+
+  it('n’offre pas le formulaire sur une extension', async () => {
+    useAuth.mockReturnValue({ user: { id: 2, isAnimator: true, isAdmin: false } })
+    renderPage({ isExpansion: true, associationNote: null })
+
+    await screen.findByRole('heading', { level: 1, name: 'Azul' })
+    expect(screen.queryByRole('button', { name: /mot de l’asso/i })).not.toBeInTheDocument()
   })
 })

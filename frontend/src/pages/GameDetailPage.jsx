@@ -4,6 +4,8 @@ import { getGame, createSession, getSimilarGames } from '../api'
 import GameCard, { coverColor, initials } from '../components/GameCard'
 import { AddPlayIcon } from '../components/icons'
 import OwnedToggle from '../components/OwnedToggle'
+import AssociationNote from '../components/AssociationNote'
+import { useAuth } from '../context/AuthContext'
 import { ErrorMessage, inputClass } from '../components/forms'
 import { familyLabel, attributeLabels } from '../utils/verbes'
 import { frenchEditionLabel, gameImage, originalEditionLabel } from '../utils/game'
@@ -143,6 +145,7 @@ function ExpansionsPanel({ expansions }) {
 export default function GameDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const auth = useAuth()
   const [game, setGame] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -280,6 +283,12 @@ export default function GameDetailPage() {
               {game.summary?.text && (
                 <p className="mt-2 max-w-prose text-base text-stone-700 break-words">{game.summary.text}</p>
               )}
+              <AssociationNote
+                key={game.id}
+                gameId={game.id}
+                note={game.associationNote}
+                canEdit={Boolean(auth?.user?.isAnimator || auth?.user?.isAdmin) && !game.isExpansion}
+              />
               {hasFrName && (
                 <p className="text-sm text-stone-500 mt-0.5">{game.nameOriginal}</p>
               )}
