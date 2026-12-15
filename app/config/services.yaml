@@ -64,6 +64,7 @@ when@test:
         # Aucun appel réel à BGG pendant les tests : toute requête échoue comme une panne réseau.
         test.bgg_http_client:
             class: Symfony\Component\HttpClient\MockHttpClient
+            public: true
 
         # Lu directement par les tests du rapprochement.
         App\Catalogue\CatalogueImporter:

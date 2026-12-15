@@ -23,14 +23,14 @@ En tant qu'animateur, je veux écrire un mot court sur un jeu coup de cœur, afi
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F15-S01 | Nominal | animateur · PUT · mot visible sur la fiche | F | |
-| F15-S02 | Droits | membre · PUT · 403 | F | |
-| F15-S03 | Limites | 280 / 281 caractères · 200 / 422 | F | |
-| F15-S04 | Intégrité | INSERT de 281 caractères en SQL · refusé | B | |
-| F15-S05 | Abus | `<script>` dans le mot · rendu en texte | F/UI | |
-| F15-S06 | États | mot vidé · champ `null`, bloc absent | F | |
-| F15-S07 | Erreurs | extension · 422 | F | |
-| F15-S08 | Interface | animateur vs membre · formulaire présent / absent | UI | |
+| F15-S01 | Nominal | animateur · PUT · mot visible sur la fiche | F | AssociationNoteTest::testAnimateurEnregistreEtMembreLit |
+| F15-S02 | Droits | membre · PUT · 403 | F | AssociationNoteTest::testMembreOrdinaireRecoit403 |
+| F15-S03 | Limites | 280 / 281 caractères · 200 / 422 | F | AssociationNoteTest::testLimite280Et281 |
+| F15-S04 | Intégrité | INSERT de 281 caractères en SQL · refusé | B | AssociationNoteTest::testLaBaseRefuse281Caracteres |
+| F15-S05 | Abus | `<script>` dans le mot · rendu en texte | F/UI | AssociationNoteTest::testLeHtmlEstConserveCommeTexte ; GameDetailPage.test.jsx |
+| F15-S06 | États | mot vidé · champ `null`, bloc absent | F | AssociationNoteTest::testSuppressionParChaineVideOuNull ; GameDetailPage.test.jsx |
+| F15-S07 | Erreurs | extension · 422 | F | AssociationNoteTest::testRefuseSurUneExtension |
+| F15-S08 | Interface | animateur vs membre · formulaire présent / absent | UI | GameDetailPage.test.jsx (formulaire animateur / membre) |
 
 ## Hors périmètre
 - Historique des versions du mot, mot par plusieurs animateurs, mise en forme.

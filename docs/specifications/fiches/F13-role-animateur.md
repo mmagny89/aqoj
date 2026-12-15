@@ -22,13 +22,13 @@ En tant qu'administratrice, je veux désigner des animateurs qui peuvent écrire
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F13-S01 | Nominal | membre · commande · drapeau posé, rôle présent | F | |
-| F13-S02 | États | animateur · `--revoke` · rôle retiré | F | |
-| F13-S03 | Erreurs | e-mail inconnu · commande · échec, rien modifié | F | |
-| F13-S04 | Droits | animateur · `/api/admin/games` · 403 | F | |
-| F13-S05 | Droits | admin · garde animateur · accepté | F | |
-| F13-S06 | Données | membre · lecture du profil d'un autre · pas de `isAnimator` | F | |
-| F13-S07 | Intégrité | migration sur base peuplée · défaut `false` | B | |
+| F13-S01 | Nominal | membre · commande · drapeau posé, rôle présent | F | AnimatorRoleTest::testLaCommandePoseLeDrapeauEtLeRole |
+| F13-S02 | États | animateur · `--revoke` · rôle retiré | F | AnimatorRoleTest::testRevokeRetireLeRole |
+| F13-S03 | Erreurs | e-mail inconnu · commande · échec, rien modifié | F | AnimatorRoleTest::testEmailInconnuEchoueSansRienModifier |
+| F13-S04 | Droits | animateur · `/api/admin/games` · 403 | F | AnimatorRoleTest::testUnAnimateurNOuvrePasLAdministration |
+| F13-S05 | Droits | admin · garde animateur · accepté | F | AnimatorRoleTest::testUnAdminPasseLaGardeAnimateur |
+| F13-S06 | Données | membre · lecture du profil d'un autre · pas de `isAnimator` | F | AnimatorRoleTest::testIsAnimatorSeulementPourLeCompteLuiMeme |
+| F13-S07 | Intégrité | migration sur base peuplée · défaut `false` | B | AnimatorRoleTest::testLaColonneADefautFauxSurLesComptesExistants |
 
 ## Hors périmètre
 - Interface d'attribution dans `/admin` (commande seulement).

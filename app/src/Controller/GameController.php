@@ -14,6 +14,7 @@ use App\Service\AudienceFamilies;
 use App\Service\BggApiService;
 use App\Service\ContextFilters;
 use App\Service\GameEnrichmentService;
+use App\Service\GameSummary;
 use App\Service\RecommendationService;
 use App\Service\UniverseResolver;
 use App\Translation\DescriptionTranslator;
@@ -21,7 +22,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
@@ -309,6 +312,7 @@ class GameController extends AbstractController
         DescriptionTranslator $translator,
         AssociationGameRepository $associationGames,
         UniverseResolver $universeResolver,
+        GameSummary $summary,
     ): JsonResponse {
         $game = $repository->find($id);
 
@@ -425,8 +429,57 @@ class GameController extends AbstractController
         $data['baseGames'] = $baseGames;
         $data['siblingExpansions'] = $siblingExps;
         $data['universes'] = $universeResolver->forCategories($game->getCategories());
+        $data['summary'] = $summary->forUser($game, $user);
+        $data['associationNote'] = $game->getAssociationNote();
 
         return $this->json($data);
+    }
+
+    /**
+     * F15 : mot de l'asso, réservé aux animateurs (administrateurs inclus). Texte brut, jamais interprété ;
+     * chaîne vide ou null = suppression. Jeu de base seulement.
+     */
+    #[Route('/api/games/{id<\d+>}/association-note', name: 'api_game_association_note', methods: ['PUT'])]
+    #[IsGranted('ROLE_ANIMATOR')]
+    public function putAssociationNote(
+        int $id,
+        Request $request,
+        GameRepository $repository,
+        EntityManagerInterface $em,
+        RateLimiterFactoryInterface $associationNoteWriteLimiter,
+    ): JsonResponse {
+        $user = $this->appUser();
+        $limit = $associationNoteWriteLimiter->create((string) $user?->getId())->consume();
+        if (!$limit->isAccepted()) {
+            return $this->json(
+                ['error' => 'Trop de modifications en peu de temps. Réessayez dans quelques minutes.'],
+                429,
+                ['Retry-After' => (string) max(1, $limit->getRetryAfter()->getTimestamp() - time())],
+            );
+        }
+
+        $game = $repository->find($id);
+        if (null === $game) {
+            return $this->json(['error' => 'Jeu introuvable'], 404);
+        }
+        if ($game->isExpansion()) {
+            return $this->json(['error' => 'Le mot de l\'asso ne se pose que sur un jeu de base.'], 422);
+        }
+
+        $payload = json_decode($request->getContent(), true);
+        $note = \is_array($payload) ? ($payload['note'] ?? null) : false;
+        if (false === $note || (null !== $note && !\is_string($note))) {
+            return $this->json(['error' => 'Le champ « note » doit être un texte ou null.'], 422);
+        }
+        $note = null === $note ? '' : trim($note);
+        if (mb_strlen($note) > 280) {
+            return $this->json(['error' => 'Le mot de l\'asso ne peut pas dépasser 280 caractères.'], 422);
+        }
+
+        $game->setAssociationNote('' === $note ? null : $note);
+        $em->flush();
+
+        return $this->json(['associationNote' => $game->getAssociationNote()]);
     }
 
     #[Route('/api/games/{id}/similar', name: 'api_game_similar', methods: ['GET'])]

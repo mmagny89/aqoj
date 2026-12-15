@@ -105,6 +105,10 @@ export const searchGames = (params = {}) => {
 }
 
 export const getGame = (id) => request(`/games/${id}`)
+// F15 : mot de l'asso (animateurs) ; `note` vide ou null = suppression.
+export const putAssociationNote = (id, note) =>
+  request(`/games/${id}/association-note`, { method: 'PUT', body: JSON.stringify({ note }) })
+
 // « Je l'ai » / « Je ne l'ai plus » : idempotents ; 429 au-delà de 120 écritures par heure (le message vient de l'API).
 export const addToLibrary = (id) => request(`/library/${id}`, { method: 'PUT' })
 export const removeFromLibrary = (id) => request(`/library/${id}`, { method: 'DELETE' })

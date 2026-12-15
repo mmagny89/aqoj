@@ -116,6 +116,10 @@ class Game implements \JsonSerializable
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $descriptionFrAttemptAt = null;
 
+    // F15 : mot de l'asso (texte brut, 280 caractères au plus, contrainte CHECK en base) ; propre à ce site
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $associationNote = null;
+
     // Éditeur de l'édition d'origine (l'année d'origine est yearPublished) : propre à ce site, hors du groupe publié à BG-TCG
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $publisherOriginal = null;
@@ -424,6 +428,18 @@ class Game implements \JsonSerializable
     public function hasFreshTranslation(): bool
     {
         return null !== $this->descriptionFr && null !== $this->description && $this->descriptionFrHash === md5($this->description);
+    }
+
+    public function getAssociationNote(): ?string
+    {
+        return $this->associationNote;
+    }
+
+    public function setAssociationNote(?string $note): static
+    {
+        $this->associationNote = $note;
+
+        return $this;
     }
 
     public function getDescriptionFr(): ?string
