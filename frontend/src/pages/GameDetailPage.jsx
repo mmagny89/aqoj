@@ -6,6 +6,7 @@ import { AddPlayIcon } from '../components/icons'
 import OwnedToggle from '../components/OwnedToggle'
 import AssociationNote from '../components/AssociationNote'
 import RuleVideo from '../components/RuleVideo'
+import RecommendGame from '../components/RecommendGame'
 import Explainers from '../components/Explainers'
 import { useAuth } from '../context/AuthContext'
 import { ErrorMessage, inputClass } from '../components/forms'
@@ -292,6 +293,9 @@ export default function GameDetailPage() {
                 note={game.associationNote}
                 canEdit={Boolean(auth?.user?.isAnimator || auth?.user?.isAdmin) && !game.isExpansion}
               />
+              {Boolean(auth?.user?.isAnimator || auth?.user?.isAdmin) && !game.isExpansion && (
+                <RecommendGame key={game.id} gameId={game.id} />
+              )}
               <RuleVideo key={game.id} video={game.ruleVideo} />
               <Explainers
                 key={`${game.id}-${owned ?? game.owned}`}

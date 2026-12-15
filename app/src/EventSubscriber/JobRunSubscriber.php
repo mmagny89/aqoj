@@ -26,6 +26,7 @@ final class JobRunSubscriber implements EventSubscriberInterface
         'app:bgg:sync-new',
         'app:bgg:relink-expansions',
         'app:maintenance:purge',
+        'app:recommendations:purge',
         'app:membership:reverify',
         'app:translate:descriptions',
         'app:videos:sync',

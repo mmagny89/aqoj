@@ -114,6 +114,12 @@ export const getReferenceGames = () => request('/reference-games')
 export const putReferenceGames = (gameIds) =>
   request('/reference-games', { method: 'PUT', body: JSON.stringify({ gameIds }) })
 
+// F22 : recommandation signée (animateurs). `recipient` : { email } ou 'all' ; réponse 204 identique que l'adresse
+// corresponde ou non à un membre actif. `sent` : { items, lastAuthorName }, sans identité de destinataire.
+export const sendRecommendation = (body) => request('/recommendations', { method: 'POST', body: JSON.stringify(body) })
+export const getSentRecommendations = () => request('/recommendations/sent')
+export const deleteRecommendation = (id) => request(`/recommendations/${id}`, { method: 'DELETE' })
+
 // F18 : volontaires pour expliquer un jeu ; PUT idempotent (le nom se corrige par un nouveau PUT), DELETE retire le volontariat.
 export const putExplain = (id, displayName) =>
   request(`/games/${id}/explain`, { method: 'PUT', body: JSON.stringify({ displayName }) })

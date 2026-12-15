@@ -38,6 +38,7 @@ final class MainScheduleTest extends TestCase
             'app:translate:descriptions --limit=60 --time-budget=180',
             'app:videos:sync',
             'app:membership:reverify',
+            'app:recommendations:purge',
             'app:maintenance:purge',
         ], $commands);
     }

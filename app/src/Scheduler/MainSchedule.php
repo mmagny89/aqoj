@@ -64,6 +64,8 @@ final readonly class MainSchedule implements ScheduleProviderInterface
                 RecurringMessage::cron($this->videosSyncCron, $this->command('app:videos:sync'), self::TIMEZONE),
                 // Revérification des adhésions auprès d'edj (F12) : pas d'appel à BGG, donc pas de BggJobLock.
                 RecurringMessage::cron('30 0 * * *', $this->command('app:membership:reverify'), self::TIMEZONE),
+                // Recommandations signées expirées (F22), chaque nuit.
+                RecurringMessage::cron('15 3 * * *', $this->command('app:recommendations:purge'), self::TIMEZONE),
                 // Ménage du dimanche : journal des tâches ancien, jetons périmés. Pas d'appel à BGG : l'horaire est fixe.
                 RecurringMessage::cron('0 5 * * 0', $this->command('app:maintenance:purge'), self::TIMEZONE),
             )
