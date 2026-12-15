@@ -389,6 +389,8 @@ Commité, sans secret. En préproduction et production, il est **remplacé** (pa
 | `AQOJ_PARTAGE_SECRET` | Secret partagé avec edj (même valeur que côté edj), jamais committé ; absent ou `EDJ_URL` vide : vérification « momentanément impossible » | *(vide)* | `.env.prod.local` |
 | `BGG_*_CRON` | Horaires des quatre tâches BGG (heure de Paris) | 1 h, 2 h, 3 h, 4 h | décalés en préproduction |
 | `TRANSLATE_CRON` | Horaire de la traduction des descriptions | toutes les 10 min | idem |
+| `VIDEOS_SYNC_CRON` | Horaire de la synchronisation des vidéos LudoChrono (F16) | lundi 6 h | idem |
+| `YOUTUBE_API_KEY`, `LUDOCHRONO_PLAYLIST_ID` | Clé YouTube Data API et playlist LudoChrono, jamais committées ; vides, `app:videos:sync` s'arrête sans appel | *(vides)* | `.env.prod.local` |
 | `LIBRETRANSLATE_VERSION` | Version de l'image LibreTranslate | `1.9.6` | idem |
 | `APP_SECRET`, `JWT_SECRET`, `BGG_TOKEN` | Secrets applicatifs | `app/.env.local` | `.env.prod.local` |
 
