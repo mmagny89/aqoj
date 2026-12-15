@@ -4,7 +4,7 @@ import { publisher, host, mailer } from '../legal'
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Politique de confidentialité" updated="15 décembre 2026">
+    <LegalPage title="Politique de confidentialité" updated="16 décembre 2026">
       <LegalSection title="Qui est responsable">
         <p>
           {publisher.name}, {publisher.form}, éditrice du site (siège : {publisher.address}). Contact pour toute question
@@ -66,6 +66,13 @@ export default function PrivacyPage() {
             <strong>BoardGameGeek</strong> : notre serveur lui envoie votre nom d'utilisateur BoardGameGeek, à votre
             demande, pour lire votre collection publique. Il fournit aussi les images des jeux : votre navigateur les
             charge directement chez lui, ce qui lui révèle votre adresse IP.
+          </li>
+          <li>
+            <strong>YouTube (Google)</strong> : la vidéo de règle d'une fiche n'est chargée qu'au moment où vous cliquez sur
+            « Voir la règle en vidéo ». Avant ce clic, votre navigateur ne contacte pas YouTube. Après le clic, YouTube reçoit
+            votre adresse IP et lit la vidéo en mode « sans cookie » (youtube-nocookie.com). Notre serveur, lui, interroge
+            YouTube de son côté, périodiquement (une fois par semaine) et sans aucune donnée vous concernant, pour tenir à jour la liste des
+            vidéos de la chaîne LudoChrono.
           </li>
           <li>
             <strong>{mailer.name}</strong> (sous-traitant) : il envoie nos e-mails de service (confirmation d'adresse,
