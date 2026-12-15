@@ -114,7 +114,7 @@ class UserGameRepository
      *
      * @param array<int, float|null> $ratingsByGameId gameId => note (null = pas de note)
      *
-     * Un jeu déjà présent garde son origine : un import ne requalifie jamais une ligne.
+     * Un jeu déjà présent garde son origine : un import ne requalifie jamais une ligne
      *
      * @return array{added: int, existing: int}
      */
