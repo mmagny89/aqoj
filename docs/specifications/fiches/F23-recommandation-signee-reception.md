@@ -28,16 +28,16 @@ En tant que membre, je veux voir sur mon accueil les jeux que l'asso me conseill
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F23-S01 | Nominal | envoi à A · A lit · 1 recommandation | F | |
-| F23-S02 | Droits | envoi à A · B lit · aucune ; B écarte l'id · 404 | F | |
-| F23-S03 | Nominal | envoi « tous » · A et B lisent · présente ; l'auteur · absente | F | |
-| F23-S04 | États | A écarte · relit · absente ; rejeu · 204 | F | |
-| F23-S05 | États | expirée ; jeu `not_interested` · absente | F | |
-| F23-S06 | Limites | 7 envois · 5 rendus, dernier d'abord ; deux envois du même jeu · un seul | F | |
-| F23-S07 | Données | réponse JSON · ni auteur ni cible | F | |
-| F23-S08 | Abus | 121 écartements · 429 | F | |
-| F23-S09 | Intégrité | suppression du compte ou de l'envoi · lignes d'écartement supprimées | B | |
-| F23-S10 | Interface | accueil · rangée, mot, « Écarter » au clavier, 390 px | UI | |
+| F23-S01 | Nominal | envoi à A · A lit · 1 recommandation | F | ReceivedRecommendationTest::testUneRecommandationAdresseeAuMembreApparaitAvecSonMot |
+| F23-S02 | Droits | envoi à A · B lit · aucune ; B écarte l'id · 404 | F | ReceivedRecommendationTest::testUneRecommandationPourUnAutreMembreNeSVoitPasEtSonDismissRend404 |
+| F23-S03 | Nominal | envoi « tous » · A et B lisent · présente ; l'auteur · absente | F | ReceivedRecommendationTest::testToutesLesRecommandationsTousApparaissentSaufChezLAuteur |
+| F23-S04 | États | A écarte · relit · absente ; rejeu · 204 | F | ReceivedRecommendationTest::testEcarteeElleDisparaitEtLeRejeuRend204 |
+| F23-S05 | États | expirée ; jeu `not_interested` · absente | F | ReceivedRecommendationTest::testExpireeOuJeuPasInteresseAbsente |
+| F23-S06 | Limites | 7 envois · 5 rendus, dernier d'abord ; deux envois du même jeu · un seul | F | ReceivedRecommendationTest::testCinqAuPlusLePlusRecentDAbordEtUnSeulParJeu |
+| F23-S07 | Données | réponse JSON · ni auteur ni cible | F | ReceivedRecommendationTest::testLaReponseNePorteNiAuteurNiCible |
+| F23-S08 | Abus | 121 écartements · 429 | F | ReceivedRecommendationTest::testLe121eEcartementDeLHeureRecoitUn429 |
+| F23-S09 | Intégrité | suppression du compte ou de l'envoi · lignes d'écartement supprimées | B | ReceivedRecommendationTest::testLaSuppressionDuCompteOuDeLEnvoiSupprimeLesEcartements |
+| F23-S10 | Interface | accueil · rangée, mot, « Écarter » au clavier, 390 px | UI | HomePage.test.jsx « L’asso vous conseille (F23) » |
 
 ## Hors périmètre
 - Liste « toutes mes recommandations reçues », réponse ou remerciement, notification.

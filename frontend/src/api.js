@@ -118,6 +118,9 @@ export const putReferenceGames = (gameIds) =>
 // corresponde ou non à un membre actif. `sent` : { items, lastAuthorName }, sans identité de destinataire.
 export const sendRecommendation = (body) => request('/recommendations', { method: 'POST', body: JSON.stringify(body) })
 export const getSentRecommendations = () => request('/recommendations/sent')
+// Recommandations signées reçues ([{ id, game, authorName, note, createdAt }]) ; ni auteur ni cible.
+export const getReceivedRecommendations = () => request('/user/recommendations')
+export const dismissRecommendation = (id) => request(`/user/recommendations/${id}/dismiss`, { method: 'PUT' })
 export const deleteRecommendation = (id) => request(`/recommendations/${id}`, { method: 'DELETE' })
 
 // F18 : volontaires pour expliquer un jeu ; PUT idempotent (le nom se corrige par un nouveau PUT), DELETE retire le volontariat.
