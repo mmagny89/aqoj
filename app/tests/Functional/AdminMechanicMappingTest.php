@@ -102,6 +102,18 @@ final class AdminMechanicMappingTest extends ApiTestCase
         self::assertSame(1, (int) static::getContainer()->get(Connection::class)->fetchOne("SELECT COUNT(*) FROM mechanic_mapping WHERE bgg_mechanic = 'Zz Test'"));
     }
 
+    public function testUnPutSansClassementLaisseLeVerbeIntact(): void
+    {
+        $client = static::createClient();
+        $token = $this->adminToken($client);
+        $id = $this->call($client, 'POST', '/api/admin/mechanic-mappings', ['bggMechanic' => 'Zz Intact', 'action' => 'chance'], $token)['id'];
+
+        $reponse = $this->call($client, 'PUT', '/api/admin/mechanic-mappings/'.$id, ['description' => 'note'], $token);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('chance', $reponse['action']);
+    }
+
     // F04-S04 : droits sur PUT (le garde générique est AdminRoutesGuardTest)
     public function testLePutAdminRefuseLAnonymeEtLeJoueur(): void
     {

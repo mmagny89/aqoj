@@ -115,9 +115,12 @@ class AdminMechanicMappingController extends AbstractController
             $mapping->setBggMechanic(trim($data['bggMechanic']));
         }
 
-        $mapping
-            ->setAction($data['action'] ?? null)
-            ->setAttribute($data['attribute'] ?? null);
+        // Le classement ne change que si le corps le porte : un PUT sur la seule description le laisse intact.
+        if (\array_key_exists('action', $data) || \array_key_exists('attribute', $data)) {
+            $mapping
+                ->setAction($data['action'] ?? null)
+                ->setAttribute($data['attribute'] ?? null);
+        }
         if (\array_key_exists('description', $data)) {
             $mapping->setDescription(null === $data['description'] ? null : trim($data['description']));
         }
