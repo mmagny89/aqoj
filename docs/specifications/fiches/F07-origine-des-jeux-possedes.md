@@ -24,15 +24,15 @@ En tant que membre, je veux que les jeux que j'ai ajoutés moi-même ne disparai
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F07-S01 | Nominal | import MyLudo de 3 jeux · lignes créées · origine `myludo` | F | |
-| F07-S02 | Nominal | import BGG · lignes créées · origine `bgg` | F | |
-| F07-S03 | Rejeu | jeu `manual` · réimport MyLudo du même jeu · origine reste `manual`, une seule ligne | F | |
-| F07-S04 | États | 2 jeux `bgg` et 1 `manual` · détachement avec `clearLibrary` · seul le `manual` reste, `removed`=2, `kept`=1 | F | |
-| F07-S05 | Intégrité | insertion avec origine `inconnue` · la base refuse (CHECK) | B | |
-| F07-S06 | Intégrité | migration sur base existante · aucune origine nulle, défaut `bgg` | B | |
-| F07-S07 | Droits | membre A détache · ludothèque du membre B inchangée | F | |
-| F07-S08 | Données | `catalogue:read` · aucun champ nouveau | F | |
-| F07-S09 | Interface | détachement · message « N jeux saisis à la main conservés », 390 px et bureau | UI | |
+| F07-S01 | Nominal | import MyLudo de 3 jeux · lignes créées · origine `myludo` | F | UserGameOriginTest::testUnImportMyLudoPoseLOrigineMyludo |
+| F07-S02 | Nominal | import BGG · lignes créées · origine `bgg` | F | UserGameOriginTest::testUnImportBggPoseLOrigineBgg |
+| F07-S03 | Rejeu | jeu `manual` · réimport MyLudo du même jeu · origine reste `manual`, une seule ligne | F | UserGameOriginTest::testUnReimportNeRequalifiePasUneSaisieAlaMain |
+| F07-S04 | États | 2 jeux `bgg` et 1 `manual` · détachement avec `clearLibrary` · seul le `manual` reste, `removed`=2, `kept`=1 | F | UserGameOriginTest::testLeDetachementAvecViderLaLudothequeGardeLesSaisies |
+| F07-S05 | Intégrité | insertion avec origine `inconnue` · la base refuse (CHECK) | B | UserGameOriginTest::testLaBaseRefuseUneOrigineInconnue |
+| F07-S06 | Intégrité | migration sur base existante · aucune origine nulle, défaut `bgg` | B | UserGameOriginTest::testLaColonneEstNonNulleAvecBggPourDefaut |
+| F07-S07 | Droits | membre A détache · ludothèque du membre B inchangée | F | UserGameOriginTest::testLeDetachementNeTouchePasLaLudothequeDUnAutreMembre |
+| F07-S08 | Données | `catalogue:read` · aucun champ nouveau | F | UserGameOriginTest::testLaLudothequeExposeLesOriginesEtLeCatalogueNon |
+| F07-S09 | Interface | détachement · message « N jeux saisis à la main conservés », 390 px et bureau | UI | ImportBggTab.test.jsx « annonce les jeux saisis à la main conservés au détachement » (390 px et bureau : à vérifier à la main) |
 
 ## Hors périmètre
 - Ajout et retrait manuels (F08) ; page de construction (F09).
