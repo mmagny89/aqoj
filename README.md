@@ -18,7 +18,7 @@ Plateforme de découverte et de recommandation de jeux de société pour les mem
 
 | Couche | Technologie |
 |---|---|
-| Backend | Symfony 8.1 — API JSON (PHP 8.5, FrankenPHP) |
+| Backend | Symfony 8.2 — API JSON (PHP 8.5, FrankenPHP) |
 | Frontend | React 19 + Vite 8 + TailwindCSS v4 |
 | Base de données | PostgreSQL 18 |
 | Serveur web | FrankenPHP (Caddy intégré), Traefik en frontal en staging et production |
@@ -305,7 +305,7 @@ aqoj/
 │   ├── php/                        # Dockerfile FrankenPHP (stages dev, prod, staging), Caddyfile
 │   └── node/Dockerfile             # Serveur de développement du front
 │
-├── app/                            # Symfony 8.1 — API JSON
+├── app/                            # Symfony 8.2 — API JSON
 │   ├── src/
 │   │   ├── Command/                # Commandes CLI (import et enrichissement BGG, comptes, ménage…)
 │   │   │   ├── ImportCatalogueCommand.php  # app:import:catalogue <fichier> --source=bgg

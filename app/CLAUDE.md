@@ -1,6 +1,6 @@
 # Règles du back — À quoi on joue
 
-Symfony 8.1, PHP 8.5 (FrankenPHP en mode worker), Doctrine, PostgreSQL 18. Pas de Flex : configuration manuelle (`config/bundles.php`, `config/services.yaml`), pas de Twig (API JSON seulement).
+Symfony 8.2, PHP 8.5 (FrankenPHP en mode worker), Doctrine, PostgreSQL 18. Pas de Flex : configuration manuelle (`config/bundles.php`, `config/services.yaml`), pas de Twig (API JSON seulement).
 
 ## BGG
 - `BggApiService` est le seul client : `request()` règle la cadence (5 s en CLI, 1 s en web), les nouvelles tentatives (202, 429, 5xx, réseau ; une seule tentative en web) et lève `BggApiException` (code = statut HTTP).
