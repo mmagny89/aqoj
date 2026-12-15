@@ -53,14 +53,26 @@ describe('LibraryPage : vos styles de jeu', () => {
     expect(await screen.findByRole('note')).toHaveTextContent('0 jeu sur 8 analysé')
   })
 
-  it('invite à renseigner BGG, importer des parties MyLudo ou en saisir quand aucun jeu n’est joué', async () => {
+  it('invite à renseigner BGG, importer des parties MyLudo ou en saisir quand la ludothèque est vide', async () => {
     getUserPreferences.mockResolvedValue(null)
     render(<MemoryRouter><LibraryPage /></MemoryRouter>)
 
-    expect(await screen.findByRole('heading', { name: 'Aucun jeu joué pour l’instant.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Votre ludothèque est vide pour l’instant.' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Renseigner mon compte BGG' })).toHaveAttribute('href', '/importer?onglet=bgg')
     expect(screen.getByRole('link', { name: 'Importer mes parties MyLudo' })).toHaveAttribute('href', '/importer?onglet=parties')
     expect(screen.getByRole('link', { name: 'Enregistrer des parties' })).toHaveAttribute('href', '/parties')
+  })
+
+  // Un jeu ajouté par « Je l'ai » n'est ni noté ni joué : il doit se voir dès l'ouverture, pas seulement dans « Pas encore joués ».
+  it('s’ouvre sur tous les jeux, y compris ceux ajoutés à la main et jamais joués', async () => {
+    getUserPreferences.mockResolvedValue(null)
+    getLibrary.mockResolvedValue({ games: [{ id: 303, name: 'Azul', isExpansion: false }], total: 1, hasMore: false, userRatings: {}, bggUsername: null })
+    render(<MemoryRouter><LibraryPage /></MemoryRouter>)
+
+    expect(await screen.findByText('Azul')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /Tous/, selected: true })).toBeInTheDocument()
+    expect(getLibrary).toHaveBeenCalledWith(1, null, false)
+    expect(getLibrary).not.toHaveBeenCalledWith(1, true, false)
   })
 
   it('accorde « jeux » au pluriel, sans « jeus »', async () => {

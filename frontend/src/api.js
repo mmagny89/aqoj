@@ -144,7 +144,7 @@ export const recomputeUserPreferences = () => request('/user/preferences/recompu
 export const getLibrary = (page = 1, played = undefined, isExpansion = undefined) => {
   const qs = new URLSearchParams()
   if (page > 1) qs.set('page', page)
-  if (played !== undefined) qs.set('played', played ? '1' : '0')
+  if (played != null) qs.set('played', played ? '1' : '0')
   if (isExpansion !== undefined) qs.set('isExpansion', isExpansion ? '1' : '0')
   const q = qs.toString()
   return request('/library' + (q ? '?' + q : ''))
