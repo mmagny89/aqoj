@@ -71,6 +71,7 @@ final class ReferenceGamesTest extends ApiTestCase
 
         $this->call($client, 'PUT', '/api/reference-games', ['gameIds' => $ordre], $anim);
         self::assertResponseStatusCodeSame(200);
+        /** @var list<array<string, mixed>> $lue */
         $lue = $this->call($client, 'GET', '/api/reference-games', token: $membre);
 
         self::assertResponseStatusCodeSame(200);
@@ -105,6 +106,7 @@ final class ReferenceGamesTest extends ApiTestCase
         }
         $membre = $this->register($client, 'lecteur-s03@example.test');
 
+        /** @var list<array<string, mixed>> $lue */
         $lue = $this->call($client, 'GET', '/api/reference-games', token: $membre);
 
         // enfants -> Enfants ; duo -> DuoAmbiance ; ambiance -> Ambiance (DuoAmbiance déjà pris) : jamais deux fois le même jeu
@@ -175,6 +177,7 @@ final class ReferenceGamesTest extends ApiTestCase
         $this->possesseurs($jeu, 4, 'rep-s07-');
         $this->call($client, 'PUT', '/api/reference-games', ['gameIds' => [$jeu]], $anim);
 
+        /** @var list<array<string, mixed>> $lue */
         $lue = $this->call($client, 'GET', '/api/reference-games', token: $anim);
 
         self::assertCount(1, $lue);
@@ -203,7 +206,9 @@ final class ReferenceGamesTest extends ApiTestCase
         $this->conn()->executeStatement('INSERT INTO user_game (user_id, game_id) VALUES (?, ?)', [$uid, $jeu]);
         $this->conn()->executeStatement("INSERT INTO game_feedback (user_id, game_id, verdict) VALUES (?, ?, 'played_liked')", [$uid, $jeu]);
 
+        /** @var list<array<string, mixed>> $miens */
         $miens = $this->call($client, 'GET', '/api/reference-games', token: $moi);
+        /** @var list<array<string, mixed>> $siens */
         $siens = $this->call($client, 'GET', '/api/reference-games', token: $autre);
 
         self::assertTrue($miens[0]['owned']);
@@ -275,6 +280,7 @@ final class ReferenceGamesTest extends ApiTestCase
         $this->call($client, 'PUT', '/api/reference-games', ['gameIds' => [$a, $b]], $anim);
         $this->conn()->executeStatement('UPDATE game SET is_expansion = TRUE WHERE id = ?', [$a]);
 
+        /** @var list<array<string, mixed>> $lue */
         $lue = $this->call($client, 'GET', '/api/reference-games', token: $anim);
 
         self::assertResponseStatusCodeSame(200);
