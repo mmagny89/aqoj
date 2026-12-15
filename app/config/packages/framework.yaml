@@ -53,6 +53,11 @@ framework:
             policy: sliding_window
             limit: 120
             interval: '1 hour'
+        # « Je veux bien expliquer ce jeu » (F18) : 120 écritures par heure et par membre, volontariats et retraits confondus.
+        explain_write:
+            policy: sliding_window
+            limit: 120
+            interval: '1 hour'
         # Saisie de parties : 120 par heure et par membre (une soirée en compte une poignée), contre le remplissage de la base.
         session_write:
             policy: sliding_window
