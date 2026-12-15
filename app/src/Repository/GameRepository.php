@@ -644,7 +644,7 @@ class GameRepository extends ServiceEntityRepository
      *
      * @param string[] $verbKeys ex: ['ouvriers', 'paquet']
      */
-    public function findByVerbs(array $verbKeys, ?int $players, ?int $maxTime, int $page = 1, int $limit = 50): array
+    public function findByVerbs(array $verbKeys, ?int $players, ?int $maxTime, int $page = 1, int $limit = 50, array $categories = []): array
     {
         $conn = $this->getEntityManager()->getConnection();
         $conditions = ['is_expansion = false'];
@@ -657,6 +657,16 @@ class GameRepository extends ServiceEntityRepository
                 $params[] = json_encode([$key]);
             }
             $conditions[] = '('.implode(' OR ', $jsonClauses).')';
+        }
+
+        // Un univers regroupe des catégories BGG : OU entre elles, ET avec les verbes.
+        if (!empty($categories)) {
+            $catClauses = [];
+            foreach ($categories as $category) {
+                $catClauses[] = 'categories::jsonb @> ?::jsonb';
+                $params[] = json_encode([$category]);
+            }
+            $conditions[] = '('.implode(' OR ', $catClauses).')';
         }
 
         if (null !== $players) {

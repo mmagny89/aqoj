@@ -226,7 +226,10 @@ class GameController extends AbstractController
         $query = trim($request->query->getString('q'));
         $players = $request->query->getInt('players') ?: null;
         $maxTime = $request->query->getInt('maxTime') ?: null;
-        $category = $request->query->getString('category') ?: null;
+        $categories = array_values(array_filter(
+            [...$request->query->all('categories'), $request->query->getString('category')],
+            static fn ($c) => \is_string($c) && '' !== $c,
+        ));
         $verbs = array_values(array_filter($request->query->all('verbs'), static fn ($v) => ActionVerbs::isVerb(\is_string($v) ? $v : null)));
         $page = max(1, $request->query->getInt('page', 1));
         // `local=1` : choisir un jeu dans la base (saisie semi-automatique) ne doit jamais appeler BGG.
@@ -287,17 +290,11 @@ class GameController extends AbstractController
             return $this->json($withOwned($localResults));
         }
 
-        // Recherche par filtres (sans texte) — verbes d'action prioritaires
-        if (!empty($verbs)) {
-            $games = $repository->findByVerbs($verbs, $players, $maxTime, $page);
+        // Recherche par filtres (sans texte) : verbes d'action et catégories (univers)
+        if (!empty($verbs) || !empty($categories)) {
+            $games = $repository->findByVerbs($verbs, $players, $maxTime, $page, 50, $categories);
         } else {
-            $games = $repository->findByCriteria(
-                $players,
-                $maxTime,
-                $category ? [$category] : [],
-                [],
-                $page,
-            );
+            $games = $repository->findByCriteria($players, $maxTime, [], [], $page);
         }
 
         return $this->json($withOwned($games));

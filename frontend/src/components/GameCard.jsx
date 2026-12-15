@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { familyLabel, familyColor, SUPPORT_COLOR, isEngine } from '../utils/engelstein'
+import { familyLabel } from '../utils/verbes'
 import { AddPlayIcon } from './icons'
 import { gameImage } from '../utils/game'
 import { fitBadge, unknownFields } from '../utils/contexte'
@@ -32,12 +32,8 @@ export default function GameCard({ game, rank, onAddSession, userRating, owned, 
       ? game.minPlayers
       : `${game.minPlayers}–${game.maxPlayers}`
 
-  /* Badges mécaniques */
-  const engines  = game.displayEngines ?? []
-  const fallback = engines.length === 0
-    ? (game.mechanicFamilies ?? []).filter(f => !isEngine(f)).slice(0, 2)
-    : []
-  const badges = engines.length > 0 ? engines : fallback
+  /* Familles grand public (trois au plus, ordre de l'API) ; un jeu sans famille n'affiche rien. */
+  const families = game.audienceFamilies ?? []
   const fit = context ? fitBadge(game, context) : null
   const unknown = context ? unknownFields(game, context) : []
 
@@ -115,19 +111,10 @@ export default function GameCard({ game, rank, onAddSession, userRating, owned, 
           </p>
         )}
 
-        {badges.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {badges.map(f => (
-              <span
-                key={f}
-                className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
-                  engines.length > 0 ? familyColor(f) : SUPPORT_COLOR
-                }`}
-              >
-                {familyLabel(f)}
-              </span>
-            ))}
-          </div>
+        {families.length > 0 && (
+          <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
+            {families.map(f => <li key={f} className="badge bg-cream">{familyLabel(f)}</li>)}
+          </ul>
         )}
 
         <WhyLine why={why} />

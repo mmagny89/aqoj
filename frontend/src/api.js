@@ -82,16 +82,16 @@ export const searchGames = (params = {}) => {
   if (params.local) qs.set('local', '1')
   if (params.players) qs.set('players', params.players)
   if (params.maxTime) qs.set('maxTime', params.maxTime)
-  if (params.category) qs.set('category', params.category)
+  ;(params.categories ?? []).forEach(c => qs.append('categories[]', c))
   if (params.page && params.page > 1) qs.set('page', params.page)
-  ;(params.engines ?? []).forEach(e => qs.append('engines[]', e))
+  ;(params.verbs ?? []).forEach(v => qs.append('verbs[]', v))
   return request('/games/search' + (qs.toString() ? '?' + qs : ''))
 }
 
 export const getGame = (id) => request(`/games/${id}`)
 
 export const getRecommendations = (params = {}) => {
-  const { families = [], categories = [], scope = 'collection', difficulty, page = 1, type } = params
+  const { families = [], verbs = [], categories = [], scope = 'collection', difficulty, page = 1, type } = params
   const qs = new URLSearchParams()
   setContext(qs, params)
   if (scope !== 'collection') qs.set('scope', scope)
@@ -99,6 +99,7 @@ export const getRecommendations = (params = {}) => {
   if (page > 1) qs.set('page', page)
   if (type === 'expansion') qs.set('type', type)
   families.forEach(f => qs.append('families[]', f))
+  verbs.forEach(v => qs.append('verbs[]', v))
   categories.forEach(c => qs.append('categories[]', c))
   return request('/games/recommendation?' + qs)
 }
@@ -174,7 +175,7 @@ export const updateMechanicMapping = (id, data) =>
 export const deleteMechanicMapping = (id) =>
   request(`/admin/mechanic-mappings/${id}`, { method: 'DELETE' }).catch(() => {})
 
-export const recomputeMechanicFamilies = () =>
+export const recomputeActionVerbs = () =>
   request('/admin/mechanic-mappings/recompute', { method: 'POST' })
 
 export const getUnmappedMechanics = () =>

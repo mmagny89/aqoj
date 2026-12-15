@@ -106,28 +106,51 @@ describe('AccountPage', () => {
 
   describe('mes goûts', () => {
     it('reprend les goûts déjà enregistrés et enregistre les changements', async () => {
-      getUserPreferences.mockResolvedValue({ declaredFamilies: ['cooperation'] })
-      saveTaste.mockResolvedValue({ declaredFamilies: ['cooperation', 'auction'] })
+      getUserPreferences.mockResolvedValue({ declaredFamilies: ['cooperatif'] })
+      saveTaste.mockResolvedValue({ declaredFamilies: ['cooperatif', 'duo'] })
       renderPage()
     await ouvrir('Mes goûts')
       const gouts = section('Mes goûts')
 
-      expect(await gouts.findByRole('button', { name: 'Coopération' })).toHaveAttribute('aria-pressed', 'true')
-      await userEvent.click(gouts.getByRole('button', { name: 'Enchères' }))
+      expect(await gouts.findByRole('button', { name: 'Coopératif' })).toHaveAttribute('aria-pressed', 'true')
+      await userEvent.click(gouts.getByRole('button', { name: 'Duo' }))
       await userEvent.click(gouts.getByRole('button', { name: 'Enregistrer mes goûts' }))
 
-      expect(saveTaste).toHaveBeenCalledWith(['cooperation', 'auction'])
+      expect(saveTaste).toHaveBeenCalledWith(['cooperatif', 'duo'])
       expect(await gouts.findByText('Goûts enregistrés.')).toBeInTheDocument()
     })
 
+    // F03-S03 : un septième choix est refusé avec un message clair
+    it('refuse un septième goût avec un message', async () => {
+      getUserPreferences.mockResolvedValue({ declaredFamilies: ['enfants', 'cooperatif', 'duo', 'enquete', 'ambiance', 'rapide'] })
+      renderPage()
+      await ouvrir('Mes goûts')
+      const gouts = section('Mes goûts')
+
+      await userEvent.click(await gouts.findByRole('button', { name: 'Familial' }))
+
+      expect(gouts.getByRole('button', { name: 'Familial' })).toHaveAttribute('aria-pressed', 'false')
+      expect(gouts.getByRole('alert')).toHaveTextContent('Six goûts au plus')
+    })
+
+    it('propose les huit familles grand public', async () => {
+      renderPage()
+      await ouvrir('Mes goûts')
+      const gouts = section('Mes goûts')
+
+      for (const nom of ['Enfants', 'Coopératif', 'Duo', 'Enquête', 'Ambiance', 'Rapide', 'Familial', 'Stratégie']) {
+        expect(await gouts.findByRole('button', { name: nom })).toBeInTheDocument()
+      }
+    })
+
     it('permet de tout décocher pour effacer ses goûts', async () => {
-      getUserPreferences.mockResolvedValue({ declaredFamilies: ['cooperation'] })
+      getUserPreferences.mockResolvedValue({ declaredFamilies: ['cooperatif'] })
       saveTaste.mockResolvedValue({ declaredFamilies: [] })
       renderPage()
     await ouvrir('Mes goûts')
       const gouts = section('Mes goûts')
 
-      await userEvent.click(await gouts.findByRole('button', { name: 'Coopération' }))
+      await userEvent.click(await gouts.findByRole('button', { name: 'Coopératif' }))
       await userEvent.click(gouts.getByRole('button', { name: 'Enregistrer mes goûts' }))
 
       expect(saveTaste).toHaveBeenCalledWith([])

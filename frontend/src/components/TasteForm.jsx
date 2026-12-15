@@ -1,23 +1,28 @@
 import { useState } from 'react'
 import { saveTaste } from '../api'
-import { ENGINES, familyLabel } from '../utils/engelstein'
+import { FAMILIES, TASTES_MAX, familyLabel, isFamily } from '../utils/verbes'
 
-// Moteurs centraux + les mécaniques de support qu'un joueur reconnaît sans vocabulaire de spécialiste.
-const TASTES = [...Object.keys(ENGINES), 'cooperation', 'card_play', 'spatial_placement', 'resource_management', 'uncertainty']
-export const TASTES_MAX = 6
+// Les huit familles grand public ; six au plus sont retenues (règle de l'API).
+const TASTES = Object.keys(FAMILIES)
+export { TASTES_MAX }
 
 /**
- * Questionnaire de goûts : jusqu'à six styles, enregistrés sur le compte.
+ * Questionnaire de goûts : jusqu'à six familles, enregistrés sur le compte.
  * `allowEmpty` permet de tout décocher pour effacer ses goûts (page du compte).
  */
 export default function TasteForm({ initial, onSaved, allowEmpty = false, labelledBy }) {
-  const [selected, setSelected] = useState(initial)
+  const [selected, setSelected] = useState(() => initial.filter(isFamily))
   const [saving, setSaving]     = useState(false)
   const [error, setError]       = useState(null)
   const [saved, setSaved]       = useState(false)
 
+  const [limit, setLimit]   = useState(false)
+
   const toggle = (key) => {
     setSaved(false)
+    // Un septième choix est refusé avec un message, pas en silence.
+    if (!selected.includes(key) && selected.length >= TASTES_MAX) { setLimit(true); return }
+    setLimit(false)
     setSelected(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key])
   }
 
@@ -38,13 +43,14 @@ export default function TasteForm({ initial, onSaved, allowEmpty = false, labell
           const on = selected.includes(key)
           return (
             <li key={key}>
-              <button type="button" className="chip" aria-pressed={on} disabled={!on && selected.length >= TASTES_MAX} onClick={() => toggle(key)}>
+              <button type="button" className="chip" aria-pressed={on} aria-disabled={!on && selected.length >= TASTES_MAX ? 'true' : undefined} onClick={() => toggle(key)}>
                 {familyLabel(key)}
               </button>
             </li>
           )
         })}
       </ul>
+      {limit && <p role="alert" className="font-bold text-brand-red">Six goûts au plus : retirez-en un pour en choisir un autre.</p>}
       {error && <p role="alert" className="font-bold text-brand-red">{error}</p>}
       {saved && <p role="status" className="font-bold text-brand-green">Goûts enregistrés.</p>}
       <div>

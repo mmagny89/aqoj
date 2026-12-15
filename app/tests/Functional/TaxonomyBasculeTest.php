@@ -175,6 +175,24 @@ final class TaxonomyBasculeTest extends ApiTestCase
         self::assertSame(['rapide'], $trouve[0]['audienceFamilies']);
     }
 
+    // F03 : un univers (catégories BGG) filtre côté serveur la recherche sans texte
+    public function testLaRechercheFiltreParCategories(): void
+    {
+        $client = static::createClient();
+        $token = $this->register($client, 'taxo-univers@example.test');
+        $ville = $this->inserer(990601, 'Zztaxo Ville', ['Economic'], [], duree: 20);
+        $this->inserer(990602, 'Zztaxo Fantasy', ['Fantasy'], [], duree: 20);
+
+        $liste = $this->call($client, 'GET', '/api/games/search?categories[]=Economic&categories[]=Trains&maxTime=20', token: $token);
+
+        self::assertResponseIsSuccessful();
+        $ids = array_map(static fn (array $g): int => $g['id'], $liste['games'] ?? $liste);
+        self::assertContains($ville, $ids);
+        foreach ($liste['games'] ?? $liste as $g) {
+            self::assertNotSame('Zztaxo Fantasy', $g['name']);
+        }
+    }
+
     // F01 : le filtre families= accepte les clés grand public, sans écarter un jeu non enrichi quand il n'y a pas de filtre
     public function testLeFiltreFamiliesAccepteLesNouvellesCles(): void
     {
