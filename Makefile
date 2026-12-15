@@ -5,6 +5,8 @@ export BASE_URL ?= http://localhost:5173
 
 # Les commandes passent par la clé de service (php, node, worker, database), jamais par le nom de conteneur.
 up:
+	@# Compose ne lit que le .env racine : les secrets YouTube (F16) viennent du .env.local, exportés pour le seul worker.
+	@set -a; [ ! -f .env.local ] || eval "$$(grep -E '^(YOUTUBE_API_KEY|LUDOCHRONO_PLAYLIST_ID)=' .env.local)"; set +a; \
 	docker compose --profile frontend up -d --wait
 
 down:
