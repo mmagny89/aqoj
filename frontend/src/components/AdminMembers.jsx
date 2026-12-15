@@ -193,7 +193,7 @@ function Accounts() {
                 <div className="min-w-0">
                   <p className="break-all font-bold">{a.email}</p>
                   <p className="text-sm text-stone-600">
-                    {a.memberNumber ? `${a.memberNumber} · ` : ''}Inscrit le {fmtDate(a.createdAt)}{a.invitationLabel ? ` · code « ${a.invitationLabel} »` : ''}
+                    {a.membershipNumber ? `${a.membershipNumber} · ` : ''}Inscrit le {fmtDate(a.createdAt)}{a.invitationLabel ? ` · code « ${a.invitationLabel} »` : ''}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

@@ -75,4 +75,25 @@ describe('MembershipPage (F11)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('30 septembre 2027')
     expect(screen.queryByRole('button', { name: 'Rattacher mon adhésion' })).not.toBeInTheDocument()
   })
+
+  it('F12-S06 : un compte à l’adhésion expirée voit le message et peut rattacher à nouveau', async () => {
+    currentUser = { email: 'a@example.test', membershipNumber: 'EDJ-0012', membershipValidUntil: '2026-09-30', membershipExpired: true }
+    attachMembership.mockResolvedValue({ email: 'a@example.test', membershipNumber: 'EDJ-0012', membershipExpired: false })
+    renderPage()
+
+    expect(screen.getByText(/Votre adhésion n'est plus à jour/)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText(/^Numéro d'adhérent/), 'EDJ-0012')
+    await userEvent.click(screen.getByRole('button', { name: 'Rattacher mon adhésion' }))
+
+    expect(attachMembership).toHaveBeenCalledWith('EDJ-0012', 'a@example.test')
+    expect(await screen.findByText('accueil')).toBeInTheDocument()
+  })
+
+  it('F12-S06 : une adhésion à jour affiche toujours le rattachement, sans message d’expiration', () => {
+    currentUser = { email: 'a@example.test', membershipNumber: 'EDJ-0012', membershipValidUntil: '2027-09-30', membershipExpired: false }
+    renderPage()
+
+    expect(screen.queryByText(/n'est plus à jour/)).not.toBeInTheDocument()
+    expect(screen.getByText('Adhésion rattachée', { selector: 'h1, h2' })).toBeInTheDocument()
+  })
 })

@@ -31,7 +31,10 @@ export default function MembershipPage() {
     }
   }
 
-  if (user?.membershipNumber) {
+  // Adhésion non renouvelée (F12) : le compte est conservé, on repasse par le formulaire pour le réactiver.
+  const expired = Boolean(user?.membershipExpired)
+
+  if (user?.membershipNumber && !expired) {
     return (
       <AuthCard title="Adhésion rattachée" footer={<Link to="/" className="inline-flex min-h-11 items-center px-1 font-bold text-brand-blue underline underline-offset-4">Retour à l'accueil</Link>}>
         <p role="status" className="leading-relaxed">
@@ -45,8 +48,14 @@ export default function MembershipPage() {
   const errorProps = error ? { 'aria-invalid': true, 'aria-describedby': 'erreur-adhesion' } : {}
 
   return (
-    <AuthCard title="Rattacher mon adhésion">
+    <AuthCard title={expired ? 'Renouveler mon adhésion' : 'Rattacher mon adhésion'}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {expired && (
+          <p role="status" className="font-bold leading-relaxed">
+            Votre adhésion n'est plus à jour. Vos données, votre ludothèque et vos goûts sont conservés : une fois votre adhésion
+            renouvelée auprès de l'association, rattachez-la ci-dessous pour retrouver l'accès.
+          </p>
+        )}
         <p className="leading-relaxed text-stone-700">
           L'accès est réservé aux adhérents d'Envie de jouer. Indiquez votre numéro d'adhérent et l'e-mail de votre adhésion :
           l'association confirme que l'adhésion est à jour, et on ne garde que le numéro et la date de fin.

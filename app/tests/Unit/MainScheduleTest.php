@@ -36,6 +36,7 @@ final class MainScheduleTest extends TestCase
             'app:bgg:sync-new',
             'app:bgg:import-csv',
             'app:translate:descriptions --limit=60 --time-budget=180',
+            'app:membership:reverify',
             'app:maintenance:purge',
         ], $commands);
     }

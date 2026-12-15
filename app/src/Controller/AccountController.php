@@ -119,39 +119,6 @@ class AccountController extends AbstractController
         return $this->json(['token' => $jwt->generateToken($user), 'user' => $user]);
     }
 
-    /** Numéro d'adhérent à l'association (EDJ-0001) : saisi par la personne, non vérifié auprès de l'association. */
-    #[Route('/api/user/member-number', name: 'api_user_member_number', methods: ['PATCH'])]
-    public function memberNumber(Request $request, EntityManagerInterface $em): JsonResponse
-    {
-        $user = $this->currentUser();
-
-        $data = json_decode($request->getContent(), true);
-        $raw = trim((string) (\is_array($data) ? ($data['memberNumber'] ?? '') : ''));
-
-        $number = null;
-        if ('' !== $raw) {
-            $number = self::normalizeMemberNumber($raw);
-            if (null === $number) {
-                return $this->json(['error' => "Numéro d'adhérent illisible : il ressemble à EDJ-0123."], 422);
-            }
-        }
-
-        $user->setMemberNumber($number);
-        $em->flush();
-
-        return $this->json($user);
-    }
-
-    /** « edj 123 », « EDJ-0123 » ou « 123 » donnent EDJ-0123 ; tout le reste est refusé. */
-    public static function normalizeMemberNumber(string $raw): ?string
-    {
-        $compact = strtoupper((string) preg_replace('/[\s\-]+/', '', $raw));
-
-        return 1 === preg_match('/^(?:EDJ)?(\d{1,12})$/', $compact, $m)
-            ? 'EDJ-'.str_pad($m[1], 4, '0', \STR_PAD_LEFT)
-            : null;
-    }
-
     private function currentUser(): User
     {
         $user = $this->getUser();

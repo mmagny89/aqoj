@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { changePassword, deleteAccount, exportAccount, getUserPreferences, updateMemberNumber } from '../api'
+import { changePassword, deleteAccount, exportAccount, getUserPreferences } from '../api'
 import TasteForm, { TASTES_MAX } from '../components/TasteForm'
-import { ErrorMessage, Field, PasswordField } from '../components/forms'
+import { ErrorMessage, PasswordField } from '../components/forms'
 import VoteHistory from '../components/VoteHistory'
 
 const TABS = [
@@ -22,10 +22,6 @@ export default function AccountPage() {
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
-  const [memberNumber, setMemberNumber] = useState(user?.memberNumber ?? '')
-  const [memberMessage, setMemberMessage] = useState(null)
-  const [memberError, setMemberError] = useState(null)
-
   const [passwords, setPasswords] = useState({ current: '', next: '', confirm: '' })
   const [passwordMessage, setPasswordMessage] = useState(null)
   const [passwordError, setPasswordError] = useState(null)
@@ -43,22 +39,6 @@ export default function AccountPage() {
       .then(prefs => setDeclared(prefs?.declaredFamilies ?? []))
       .catch(() => setDeclared([]))
   }, [])
-
-  const token = () => localStorage.getItem('aqoj_token')
-
-  const saveMemberNumber = async (e) => {
-    e.preventDefault()
-    setMemberError(null)
-    setMemberMessage(null)
-    try {
-      const updated = await updateMemberNumber(memberNumber)
-      login(token(), updated)
-      setMemberNumber(updated.memberNumber ?? '')
-      setMemberMessage(updated.memberNumber ? `Numéro enregistré : ${updated.memberNumber}.` : 'Numéro retiré.')
-    } catch (err) {
-      setMemberError(err.message)
-    }
-  }
 
   const savePassword = async (e) => {
     e.preventDefault()
@@ -183,16 +163,9 @@ export default function AccountPage() {
             {user.membershipValidUntil && `, valable jusqu'au ${new Date(`${user.membershipValidUntil}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`}.
           </p>
         )}
-        <p className="text-stone-600">
-          Votre numéro d'adhérent à l'association Envie de Jouer, s'il vous en a été remis (par exemple EDJ-0123).
-          Il aide l'association à vous reconnaître ; il n'ouvre aucun droit à lui seul.
-        </p>
-        <form onSubmit={saveMemberNumber} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <Field className="sm:w-72" label="Numéro d'adhérent" value={memberNumber} onChange={(e) => setMemberNumber(e.target.value)} placeholder="EDJ-0123" autoComplete="off" />
-          <button type="submit" className="btn btn-secondary">Enregistrer</button>
-        </form>
-        <ErrorMessage>{memberError}</ErrorMessage>
-        {memberMessage && <p role="status" className="font-bold text-brand-green">{memberMessage}</p>}
+        {!user?.membershipNumber && (
+          <p className="text-stone-600">Aucune adhésion n'est rattachée à ce compte.</p>
+        )}
       </section>
 
       <section className="panel flex flex-col gap-3 p-5 sm:p-6" aria-labelledby="titre-mdp">
