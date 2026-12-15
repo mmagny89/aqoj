@@ -135,4 +135,20 @@ describe('RecommendationPage', () => {
     expect(screen.getByRole('group', { name: 'Scénario' })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Joué' })).toBeInTheDocument()
   })
+
+  // F02-S01 (front) : un univers coché envoie toutes ses catégories BGG ; un univers sans catégorie n'est pas proposé
+  it('filtre par univers en envoyant ses catégories BGG', async () => {
+    getThemeMappings.mockResolvedValue([
+      { key: 'histoire', label: 'Histoire', emoji: '🏛️', bggCategories: ['Medieval', 'Korean War'] },
+      { key: 'horreur', label: 'Horreur', emoji: '👻', bggCategories: [] },
+    ])
+    render(<MemoryRouter><RecommendationPage /></MemoryRouter>)
+    await waitFor(() => expect(getRecommendations).toHaveBeenCalledTimes(3))
+
+    expect(screen.queryByRole('button', { name: /Horreur/ })).not.toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Univers' }))
+    await userEvent.click(screen.getByRole('button', { name: /Histoire/ }))
+
+    await waitFor(() => expect(getRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ categories: ['Medieval', 'Korean War'] })))
+  })
 })

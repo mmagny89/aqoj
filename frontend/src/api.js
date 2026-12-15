@@ -206,6 +206,7 @@ export const revokeInvitation = (id) => request(`/admin/invitations/${id}/revoke
 
 // Theme mappings
 export const getThemeMappings = () => request('/theme-mappings')
+export const getAdminThemeMappings = () => request('/admin/theme-mappings')
 export const getUnmappedBggCategories = () => request('/admin/theme-mappings/unmapped')
 export const createThemeMapping = (data) =>
   request('/admin/theme-mappings', { method: 'POST', body: JSON.stringify(data) })

@@ -27,6 +27,19 @@ class ThemeMappingRepository extends ServiceEntityRepository
     }
 
     /**
+     * Catégorie BGG => univers (ou `hidden`), en une lecture.
+     *
+     * @return array<string, string>
+     */
+    public function groupsByCategory(): array
+    {
+        /** @var array<string, string> $map */
+        $map = $this->conn->fetchAllKeyValue('SELECT bgg_category, theme_group FROM theme_mapping');
+
+        return $map;
+    }
+
+    /**
      * Catégories BGG présentes dans la table game.categories
      * qui n'ont pas encore de mapping.
      *

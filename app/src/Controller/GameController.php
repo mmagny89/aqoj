@@ -14,6 +14,7 @@ use App\Service\ContextFilters;
 use App\Service\GameEnrichmentService;
 use App\Service\MechanicFamilyResolver;
 use App\Service\RecommendationService;
+use App\Service\UniverseResolver;
 use App\Translation\DescriptionTranslator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -305,6 +306,7 @@ class GameController extends AbstractController
         GameEnrichmentService $enrichmentService,
         DescriptionTranslator $translator,
         AssociationGameRepository $associationGames,
+        UniverseResolver $universeResolver,
     ): JsonResponse {
         $game = $repository->find($id);
 
@@ -442,6 +444,7 @@ class GameController extends AbstractController
         $data['expansions'] = $expansions;
         $data['baseGames'] = $baseGames;
         $data['siblingExpansions'] = $siblingExps;
+        $data['universes'] = $universeResolver->forCategories($game->getCategories());
 
         return $this->json($data);
     }
