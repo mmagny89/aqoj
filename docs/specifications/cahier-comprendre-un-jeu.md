@@ -28,7 +28,7 @@ Trois lots, dans cet ordre (un lot livrable seul) :
 - **Phrase finale « Ça plaira si vous avez aimé X »** : X est un jeu **aimé du membre** et proche du jeu courant (similarité F06) ; sans match ou hors connexion, un jeu proche très connu. Seule cette phrase dépend du membre ; le reste du résumé est identique pour tous.
 - **Mot de l'asso** : animateurs et admins, texte brut, 280 caractères au plus, un par jeu, affiché sous le résumé avec la mention « Le mot de l'asso ». Absent = rien d'affiché.
 - **Vidéos** : rapprochement automatique si le titre normalisé (sans accents ni casse, sans le préfixe « Ludochrono - ») égale le nom d'**un seul** jeu de base (hors extension) ; zéro ou plusieurs candidats = file admin à départager, comme pour MyLudo. **Une vidéo par jeu, la plus récente** ; l'admin peut détacher ou corriger.
-- **Qui peut m'expliquer** : opt-in par jeu possédé, case décochée par défaut ; seuls les volontaires apparaissent, sous leur pseudo.
+- **Qui peut m'expliquer** : opt-in par jeu possédé, case décochée par défaut ; seuls les volontaires apparaissent, sous le nom qu'ils saisissent en cochant (le compte n'a pas de pseudo).
 
 ## Hors périmètre
 - Générer le résumé par un modèle de langage.
@@ -49,9 +49,9 @@ Trois lots, dans cet ordre (un lot livrable seul) :
 - Mode worker FrankenPHP : aucun état de requête dans une propriété de service.
 
 ## Données personnelles
-- Nouvelle : le **volontariat** (membre × jeu possédé), visible des autres membres sous le pseudo. Base légale : consentement, retirable en un clic ; supprimé avec la ludothèque ou le compte.
+- Nouvelle : le **volontariat** (membre × jeu possédé), visible des autres membres sous un nom saisi par le volontaire. Base légale : consentement, retirable en un clic ; supprimé avec la ludothèque ou le compte.
 - Le drapeau animateur est une donnée de gestion, non affichée aux membres.
-- Rien de nouveau dans les journaux : aucun pseudo ni titre de volontariat journalisé.
+- Rien de nouveau dans les journaux : aucun nom affiché ni titre de volontariat journalisé.
 - YouTube : tiers qui reçoit l'IP du membre **au clic** seulement (lecture en `youtube-nocookie.com`).
 
 ## Données manipulées
