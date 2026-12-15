@@ -27,8 +27,8 @@ export function weightDots(complexity) {
 }
 
 /* `context` : filtres de contexte actifs ; la carte dit si le jeu est idéal à ce nombre de joueurs et sur quoi on ne sait rien de lui.
-   `owned` (booléen, connu seulement d'un membre connecté) ajoute le badge et le bouton « Je l'ai » / « Je ne l'ai plus ». */
-export default function GameCard({ game, rank, onAddSession, userRating, owned, similarity, why, verdict, onFeedback, context }) {
+   `owned` (booléen, connu seulement d'un membre connecté) ajoute le badge et le bouton « Je l'ai » / « Je ne l'ai plus » ; `onOwnedChange(next)` prévient la page quand l'API a accepté. */
+export default function GameCard({ game, rank, onAddSession, userRating, owned, similarity, why, verdict, onFeedback, context, onOwnedChange }) {
   const [ownedNow, setOwnedNow] = useState(owned)
   const image = gameImage(game)
   const playerRange =
@@ -138,7 +138,7 @@ export default function GameCard({ game, rank, onAddSession, userRating, owned, 
           <OwnedToggle
             gameId={game.id}
             owned={owned}
-            onChange={setOwnedNow}
+            onChange={(next) => { setOwnedNow(next); onOwnedChange?.(next) }}
           />
         )}
 

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import AssociationLibraryPanel from '../components/AssociationLibraryPanel'
 import ImportBggTab from '../components/ImportBggTab'
@@ -58,6 +58,9 @@ export default function ImportPage() {
       <div>
         <h1 className="text-4xl leading-tight sm:text-5xl">Import</h1>
         <p className="mt-1 text-lg text-stone-600">Retrouvez votre ludothèque ici, d'où qu'elle vienne.</p>
+        <p className="mt-1 text-stone-600">
+          Pas de fichier ni de compte ? <Link to="/ludotheque/construire" className="font-bold text-brand-blue underline underline-offset-4">Cochez vos jeux un à un</Link>.
+        </p>
       </div>
 
       <div role="tablist" aria-label="Source de l'import" onKeyDown={onKeyDown} className="tab-list">

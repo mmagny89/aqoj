@@ -10,6 +10,12 @@ version devient le texte de sa release GitHub.
 
 ## [Non publié]
 
+### Ajouté
+
+- **Construire ma ludothèque** : une page de jeux à cocher (« Je l'ai ») avec compteur et recherche pour ajouter plusieurs jeux à la suite,
+  proposée depuis une ludothèque vide, l'import et Mon compte. Les jeux de l'association passent d'abord, puis les plus possédés par les membres
+  (le nombre n'est montré qu'à partir de 3 membres, jamais leurs noms). Aucun appel à BoardGameGeek.
+
 ### Modifié
 
 - **Un vocabulaire courant à la place d'une centaine d'étiquettes** : le joueur ne voit plus que **8 genres** (Enfants, Coopératif, Duo,

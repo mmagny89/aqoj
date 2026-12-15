@@ -223,11 +223,14 @@ export default function LibraryPage() {
             <p className="mt-1 text-lg text-stone-600">Collection BGG de <strong className="text-ink">{tab.bggUsername}</strong></p>
           )}
         </div>
-        {tab.total !== null && (
-          <p className="badge bg-cream !text-base tabular-nums" aria-live="polite">
-            {countLabel(tab.total)}
-          </p>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {tab.total !== null && (
+            <p className="badge bg-cream !text-base tabular-nums" aria-live="polite">
+              {countLabel(tab.total)}
+            </p>
+          )}
+          <Link to="/ludotheque/construire" className="btn btn-secondary">Ajouter des jeux</Link>
+        </div>
       </div>
 
       {prefsLoading ? (
@@ -292,7 +295,8 @@ export default function LibraryPage() {
             {subTab === 'base' && tabDef.emptyHint && <p className="text-stone-600">{tabDef.emptyHint}</p>}
             {activeTab === 'played' && subTab === 'base' && (
               <ul className="m-0 mt-2 flex w-full list-none flex-col gap-2 p-0 sm:flex-row sm:justify-center">
-                <li><Link to="/importer?onglet=bgg" className="btn btn-primary w-full">Renseigner mon compte BGG</Link></li>
+                <li><Link to="/ludotheque/construire" className="btn btn-primary w-full">Construire ma ludothèque</Link></li>
+                <li><Link to="/importer?onglet=bgg" className="btn btn-secondary w-full">Renseigner mon compte BGG</Link></li>
                 <li><Link to="/importer?onglet=parties" className="btn btn-secondary w-full">Importer mes parties MyLudo</Link></li>
                 <li><Link to="/parties" className="btn btn-secondary w-full">Enregistrer des parties</Link></li>
               </ul>

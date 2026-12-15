@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { changePassword, deleteAccount, exportAccount, getUserPreferences, updateMemberNumber } from '../api'
 import TasteForm, { TASTES_MAX } from '../components/TasteForm'
@@ -139,6 +139,9 @@ export default function AccountPage() {
                 {t.label}
               </button>
             ))}
+            <Link to="/ludotheque/construire" className="flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border-[3px] border-transparent px-3.5 font-bold text-brand-blue underline underline-offset-4 hover:border-ink hover:bg-brand-yellow">
+              Construire ma ludothèque
+            </Link>
           </div>
         </nav>
 
