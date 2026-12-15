@@ -12,6 +12,7 @@ use App\Service\JobRunRecorder;
 use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -39,6 +40,9 @@ final readonly class MembershipReverifyCommand
     /** Nuits d'indisponibilité d'edj, consécutives, à partir desquelles l'alerte part. */
     private const ALERT_AFTER_NIGHTS = 3;
 
+    /** 30 appels par minute côté edj : un appel toutes les 2,2 s reste sous le plafond. */
+    private const PAUSE_MS = 2200;
+
     public function __construct(
         private Connection $connection,
         private AdhesionClient $client,
@@ -49,8 +53,11 @@ final readonly class MembershipReverifyCommand
     ) {
     }
 
-    public function __invoke(SymfonyStyle $io): int
-    {
+    public function __invoke(
+        SymfonyStyle $io,
+        #[Option(description: 'Pause entre deux appels à edj, en millisecondes (edj plafonne à 30 appels par minute et par adresse)')]
+        int $pause = self::PAUSE_MS,
+    ): int {
         if (RegistrationMode::Adhesion !== $this->policy->mode()) {
             $this->recorder->note(['skipped' => true]);
             $io->note("Le mode d'inscription n'exige pas l'adhésion : rien à revérifier.");
@@ -74,6 +81,9 @@ final readonly class MembershipReverifyCommand
         foreach ($accounts as $index => $account) {
             // Le numéro n'est lu que pour l'appel : il ne sort jamais de cette boucle (ni journal, ni message).
             $number = (string) $this->connection->fetchOne('SELECT membership_number FROM app_user WHERE id = ?', [$account['id']]);
+            if ($pause > 0 && $index > 0) {
+                usleep($pause * 1000);
+            }
             try {
                 $until = $this->client->status($number, $today);
             } catch (AdhesionUnavailableException) {

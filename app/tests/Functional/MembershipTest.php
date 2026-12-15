@@ -359,6 +359,20 @@ final class MembershipTest extends ApiTestCase
 
     // --- F11-S06 : droits
 
+    public function testF11S06UnCompteBloqueGardeSesDroitsRgpd(): void
+    {
+        $client = static::createClient();
+        $token = $this->compteExistant($client, 'rgpd@example.test');
+
+        $this->call($client, 'GET', '/api/user/export', token: $token);
+        self::assertResponseIsSuccessful();
+        // Un mauvais mot de passe répond 403 « incorrect » : ce qui compte est que ce ne soit pas `adhesion_requise`.
+        $mdp = $this->call($client, 'PATCH', '/api/user/password', ['currentPassword' => 'faux', 'newPassword' => 'nouveau-solide-1'], $token);
+        self::assertNotSame('adhesion_requise', $mdp['code'] ?? null);
+        $suppression = $this->call($client, 'DELETE', '/api/user/account', ['password' => 'faux'], $token);
+        self::assertNotSame('adhesion_requise', $suppression['code'] ?? null);
+    }
+
     public function testF11S06UnMembreSansNumeroEstBloqueHorsDesRoutesDeRattachement(): void
     {
         $client = static::createClient();

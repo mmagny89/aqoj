@@ -111,7 +111,7 @@ final class MembershipReverifyTest extends ApiTestCase
         $application->setAutoExit(false);
         $testeur = new ApplicationTester($application);
 
-        return $testeur->run(['command' => self::COMMANDE]);
+        return $testeur->run(['command' => self::COMMANDE, '--pause' => '0']);
     }
 
     private function nettoyerJournal(): void

@@ -47,6 +47,11 @@ final class MembershipRequiredSubscriber implements EventSubscriberInterface
         if ('/api/account/membership' === $path && $request->isMethod('POST')) {
             return;
         }
+        // Droits sur ses propres données (RGPD) : l'export et la suppression du compte restent ouverts à un
+        // compte sans adhésion ou expiré, comme le changement de mot de passe.
+        if (\in_array($path, ['/api/user/export', '/api/user/account', '/api/user/password'], true)) {
+            return;
+        }
         if (RegistrationMode::Adhesion !== $this->policy->mode()) {
             return;
         }

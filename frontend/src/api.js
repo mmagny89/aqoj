@@ -24,7 +24,8 @@ async function request(path, options = {}) {
     const body = await res.clone().json().catch(() => null)
     if (body?.code === 'adhesion_requise') {
       window.location.href = MEMBERSHIP_PATH
-      return
+      // La page se recharge : l'appelant n'a rien à lire, on ne lui rend ni valeur ni erreur.
+      return new Promise(() => {})
     }
   }
 
