@@ -177,3 +177,23 @@ describe('GameDetailPage : « Je l’ai »', () => {
     expect(screen.queryByRole('button', { name: /Je l’ai|Je ne l’ai plus/ })).not.toBeInTheDocument()
   })
 })
+
+describe('GameDetailPage : résumé en 30 secondes', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  // F14-S09 (rendu du bloc ; la lecture à 390 px reste à vérifier dans un navigateur)
+  it('affiche le résumé sous le titre, en texte seul', async () => {
+    renderPage({ summary: { text: 'Familial. 2 à 4 joueurs. Ça plaira si vous avez aimé Carcassonne.', similarTo: { id: 3, name: 'Carcassonne' } } })
+
+    const resume = await screen.findByText(/Ça plaira si vous avez aimé Carcassonne/)
+    expect(resume.tagName).toBe('P')
+    expect(screen.queryByRole('link', { name: /Carcassonne/ })).not.toBeInTheDocument()
+  })
+
+  it('ne rend aucun bloc sans résumé', async () => {
+    renderPage({ summary: null })
+
+    await screen.findByRole('heading', { level: 1, name: 'Azul' })
+    expect(screen.queryByText(/joueurs\./)).not.toBeInTheDocument()
+  })
+})

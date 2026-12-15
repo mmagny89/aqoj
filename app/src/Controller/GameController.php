@@ -14,6 +14,7 @@ use App\Service\AudienceFamilies;
 use App\Service\BggApiService;
 use App\Service\ContextFilters;
 use App\Service\GameEnrichmentService;
+use App\Service\GameSummary;
 use App\Service\RecommendationService;
 use App\Service\UniverseResolver;
 use App\Translation\DescriptionTranslator;
@@ -309,6 +310,7 @@ class GameController extends AbstractController
         DescriptionTranslator $translator,
         AssociationGameRepository $associationGames,
         UniverseResolver $universeResolver,
+        GameSummary $summary,
     ): JsonResponse {
         $game = $repository->find($id);
 
@@ -425,6 +427,7 @@ class GameController extends AbstractController
         $data['baseGames'] = $baseGames;
         $data['siblingExpansions'] = $siblingExps;
         $data['universes'] = $universeResolver->forCategories($game->getCategories());
+        $data['summary'] = $summary->forUser($game, $user);
 
         return $this->json($data);
     }

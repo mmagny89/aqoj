@@ -277,6 +277,9 @@ export default function GameDetailPage() {
                 )}
               </div>
               <h1 className="text-4xl leading-[1.05] sm:text-5xl">{displayName}</h1>
+              {game.summary?.text && (
+                <p className="mt-2 max-w-prose text-base text-stone-700 break-words">{game.summary.text}</p>
+              )}
               {hasFrName && (
                 <p className="text-sm text-stone-500 mt-0.5">{game.nameOriginal}</p>
               )}
