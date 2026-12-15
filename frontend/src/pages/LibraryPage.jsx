@@ -65,7 +65,13 @@ function useLibraryTab(played, active, isExpansion = null) {
     if (hasMore && !loading) setPage(p => p + 1)
   }, [hasMore, loading])
 
-  return { games, userRatings, bggUsername, hasMore, total, loading, initialLoading, error, loadMore }
+  // « Je ne l'ai plus » depuis une carte : le jeu quitte la liste, le total suit.
+  const removeGame = useCallback((id) => {
+    setGames(prev => prev.filter(g => g.id !== id))
+    setTotal(t => (t === null ? t : Math.max(0, t - 1)))
+  }, [])
+
+  return { games, userRatings, bggUsername, hasMore, total, loading, initialLoading, error, loadMore, removeGame }
 }
 
 /* ── Sentinelle d'infinite scroll ─────────────────────────────────────── */
@@ -310,7 +316,12 @@ export default function LibraryPage() {
           <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 2xl:grid-cols-5">
             {tab.games.map(game => (
               <li key={game.id}>
-                <GameCard game={game} userRating={tab.userRatings[game.id] ?? null} />
+                <GameCard
+                  game={game}
+                  userRating={tab.userRatings[game.id] ?? null}
+                  owned
+                  onOwnedChange={(next) => { if (!next) tab.removeGame(game.id) }}
+                />
               </li>
             ))}
           </ul>

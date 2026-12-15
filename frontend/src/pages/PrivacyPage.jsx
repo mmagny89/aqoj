@@ -4,7 +4,7 @@ import { publisher, host, mailer } from '../legal'
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Politique de confidentialité" updated="novembre 2026">
+    <LegalPage title="Politique de confidentialité" updated="décembre 2026">
       <LegalSection title="Qui est responsable">
         <p>
           {publisher.name}, {publisher.form}, éditrice du site (siège : {publisher.address}). Contact pour toute question
@@ -69,7 +69,7 @@ export default function PrivacyPage() {
         <p>
           Vos données restent tant que votre compte existe. Si vous le supprimez, elles sont effacées immédiatement et
           définitivement. Pour limiter les tentatives abusives, votre adresse IP est retenue 15 minutes à la connexion et
-          une heure à l'inscription. Les jetons de confirmation et de réinitialisation sont supprimés au bout de 7 jours,
+          une heure à l'inscription ; lorsque vous cochez ou retirez des jeux de votre ludothèque, le numéro de votre compte est retenu une heure pour plafonner le nombre de modifications. Les jetons de confirmation et de réinitialisation sont supprimés au bout de 7 jours,
           les journaux des tâches automatiques au bout de 90 jours. Les journaux techniques du serveur (accès au site, adresse IP comprise) sont plafonnés en taille : les plus anciennes lignes
           sont écrasées au fil du trafic, et l'ensemble est supprimé à chaque mise à jour du site.
         </p>

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { addToLibrary, removeFromLibrary } from '../api'
 
-const IMPORTED_NOTICE = 'Ce jeu reviendra si tu réimportes ta collection BGG (ou ton export MyLudo).'
-const UNKNOWN_ORIGIN_NOTICE = 'S’il venait de BGG ou de MyLudo, il reviendra si tu réimportes ta collection.'
+const IMPORTED_NOTICE = 'Ce jeu reviendra si vous réimportez votre collection BGG (ou votre export MyLudo).'
+const UNKNOWN_ORIGIN_NOTICE = 'S’il venait de BGG ou de MyLudo, il reviendra si vous réimportez votre collection.'
 
 /* « Je l'ai » / « Je ne l'ai plus » : l'état change aussitôt, puis revient en arrière avec un message si l'API échoue.
    `origin` n'est connue que si ce jeu vient d'être saisi à la main ici (`manual`) ; sinon le retrait prévient d'un réimport possible. */

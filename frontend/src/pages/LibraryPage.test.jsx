@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import LibraryPage from './LibraryPage'
-import { getLibrary, getThemeMappings, getUserPreferences } from '../api'
+import { getLibrary, getThemeMappings, getUserPreferences, removeFromLibrary } from '../api'
 
 const auth = vi.hoisted(() => ({ value: { user: { id: 1 }, loading: false } }))
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth.value }))
-vi.mock('../api', () => ({ getLibrary: vi.fn(), getUserPreferences: vi.fn(), recomputeUserPreferences: vi.fn(), getThemeMappings: vi.fn() }))
+vi.mock('../api', () => ({ getLibrary: vi.fn(), getUserPreferences: vi.fn(), recomputeUserPreferences: vi.fn(), getThemeMappings: vi.fn(), addToLibrary: vi.fn(), removeFromLibrary: vi.fn() }))
 
 describe('LibraryPage : vos styles de jeu', () => {
   beforeEach(() => {
@@ -73,6 +74,18 @@ describe('LibraryPage : vos styles de jeu', () => {
     expect(screen.getByRole('tab', { name: /Tous/, selected: true })).toBeInTheDocument()
     expect(getLibrary).toHaveBeenCalledWith(1, null, false)
     expect(getLibrary).not.toHaveBeenCalledWith(1, true, false)
+  })
+
+  it('retire un jeu de la liste quand on clique « Je ne l’ai plus » sur sa carte', async () => {
+    getUserPreferences.mockResolvedValue(null)
+    getLibrary.mockResolvedValue({ games: [{ id: 303, name: 'Azul', isExpansion: false }], total: 1, hasMore: false, userRatings: {}, bggUsername: null })
+    removeFromLibrary.mockResolvedValue(undefined)
+    render(<MemoryRouter><LibraryPage /></MemoryRouter>)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Je ne l’ai plus' }))
+
+    await waitFor(() => expect(screen.queryByText('Azul')).not.toBeInTheDocument())
+    expect(removeFromLibrary).toHaveBeenCalledWith(303)
   })
 
   it('accorde « jeux » au pluriel, sans « jeus »', async () => {

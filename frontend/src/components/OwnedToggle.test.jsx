@@ -28,7 +28,7 @@ describe('OwnedToggle', () => {
 
   // F08-S11 : échec réseau -> retour arrière et message
   it('revient en arrière et explique l’échec quand l’API répond une erreur', async () => {
-    addToLibrary.mockRejectedValue(new Error('Trop de modifications de ta ludothèque en peu de temps.'))
+    addToLibrary.mockRejectedValue(new Error('Trop de modifications de votre ludothèque en peu de temps.'))
     render(<OwnedToggle gameId={7} owned={false} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Je l’ai' }))
@@ -44,7 +44,7 @@ describe('OwnedToggle', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Je ne l’ai plus' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Ce jeu reviendra si tu réimportes ta collection BGG (ou ton export MyLudo).')
+    expect(await screen.findByRole('status')).toHaveTextContent('Ce jeu reviendra si vous réimportez votre collection BGG (ou votre export MyLudo).')
     expect(screen.getByRole('button', { name: 'Je l’ai' })).toHaveAttribute('aria-pressed', 'false')
   })
 
