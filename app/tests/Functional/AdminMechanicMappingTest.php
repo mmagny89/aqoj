@@ -19,13 +19,18 @@ final class AdminMechanicMappingTest extends ApiTestCase
         $verbes = (int) $connection->fetchOne('SELECT COUNT(*) FROM mechanic_mapping WHERE action IS NOT NULL');
         $attributs = (int) $connection->fetchOne('SELECT COUNT(*) FROM mechanic_mapping WHERE attribute IS NOT NULL');
 
-        self::assertSame(212, $total);
+        self::assertSame(214, $total);
         self::assertGreaterThan(100, $verbes);
         self::assertSame(8, $attributs);
         self::assertSame('ouvriers', $connection->fetchOne("SELECT action FROM mechanic_mapping WHERE bgg_mechanic = 'Worker Placement'"));
         self::assertSame('solo', $connection->fetchOne("SELECT attribute FROM mechanic_mapping WHERE bgg_mechanic = 'Solo / Solitaire Game'"));
         self::assertNull($connection->fetchOne("SELECT action FROM mechanic_mapping WHERE bgg_mechanic = 'Semi-Cooperative Game'"));
         self::assertSame('encheres', $connection->fetchOne("SELECT action FROM mechanic_mapping WHERE bgg_mechanic = 'Turn Order: Auction'"));
+
+        // Neutres explicites : présentes dans la table, donc pas « à classer », et sans verbe.
+        foreach (['Force Commitment', 'Handicaps'] as $neutre) {
+            self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM mechanic_mapping WHERE bgg_mechanic = ? AND action IS NULL AND attribute IS NULL', [$neutre]));
+        }
     }
 
     // Critère : aucune clé Engelstein dans la table
