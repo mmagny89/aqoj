@@ -109,6 +109,11 @@ export const getGame = (id) => request(`/games/${id}`)
 export const putAssociationNote = (id, note) =>
   request(`/games/${id}/association-note`, { method: 'PUT', body: JSON.stringify({ note }) })
 
+// F18 : volontaires pour expliquer un jeu ; PUT idempotent (le nom se corrige par un nouveau PUT), DELETE retire le volontariat.
+export const putExplain = (id, displayName) =>
+  request(`/games/${id}/explain`, { method: 'PUT', body: JSON.stringify({ displayName }) })
+export const deleteExplain = (id) => request(`/games/${id}/explain`, { method: 'DELETE' })
+
 // F17 : file d'arbitrage des vidéos de règles (admin). Chaque geste est idempotent ; `replace` confirme le remplacement.
 export const getAdminVideos = () => request('/admin/videos')
 export const attachRuleVideo = (id, gameId, replace = false) =>

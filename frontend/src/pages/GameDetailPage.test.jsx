@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import GameDetailPage from './GameDetailPage'
 
-vi.mock('../api', () => ({ getGame: vi.fn(), getSimilarGames: vi.fn(), createSession: vi.fn(), addToLibrary: vi.fn(), removeFromLibrary: vi.fn(), putAssociationNote: vi.fn() }))
+vi.mock('../api', () => ({ getGame: vi.fn(), getSimilarGames: vi.fn(), createSession: vi.fn(), addToLibrary: vi.fn(), removeFromLibrary: vi.fn(), putAssociationNote: vi.fn(), putExplain: vi.fn(), deleteExplain: vi.fn() }))
 vi.mock('../context/AuthContext', () => ({ useAuth: vi.fn() }))
-import { getGame, getSimilarGames, createSession, putAssociationNote } from '../api'
+import { getGame, getSimilarGames, createSession, putAssociationNote, addToLibrary, removeFromLibrary } from '../api'
 import { useAuth } from '../context/AuthContext'
 
 const EN = 'Build a palace and score points with your tiles. '.repeat(10).trim()
@@ -279,5 +279,34 @@ describe('GameDetailPage : vidéo de règle (F17)', () => {
 
     await screen.findByRole('heading', { name: 'Azul' })
     expect(screen.queryByRole('button', { name: /règle en vidéo/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('GameDetailPage : qui peut m’expliquer (F18)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    useAuth.mockReturnValue({ user: { id: 1 } })
+    addToLibrary.mockResolvedValue({})
+    removeFromLibrary.mockResolvedValue(null)
+  })
+
+  // F18-S01
+  it('montre les volontaires aux autres membres, sans case pour un jeu non possédé', async () => {
+    renderPage({ owned: false, explainers: { names: ['Alice'], others: 0 }, explain: null })
+
+    expect(await screen.findByText('Alice')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /expliquer ce jeu/ })).not.toBeInTheDocument()
+  })
+
+  // F18-S04 : « Je ne l'ai plus » fait disparaître la case ; « Je l'ai » la fait apparaître, décochée
+  it('suit la possession : la case disparaît avec « Je ne l’ai plus »', async () => {
+    renderPage({ owned: true, explainers: { names: [], others: 0 }, explain: { volunteer: true, displayName: 'Alice' } })
+
+    expect(await screen.findByRole('checkbox', { name: /expliquer ce jeu/ })).toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: 'Je ne l’ai plus' }))
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: /expliquer ce jeu/ })).not.toBeInTheDocument())
+
+    await userEvent.click(screen.getByRole('button', { name: 'Je l’ai' }))
+    expect(await screen.findByRole('checkbox', { name: /expliquer ce jeu/ })).not.toBeChecked()
   })
 })
