@@ -89,8 +89,8 @@ class GameController extends AbstractController
             'maxTime' => $request->query->getInt('maxTime') ?: null,
             // `families=` : les huit familles grand public ; `verbs=` : les treize verbes. Une clé inconnue est ignorée.
             'families' => [
-                ...array_filter($request->query->all('families'), static fn ($k) => AudienceFamilies::isKey(\is_string($k) ? $k : null)),
-                ...array_filter($request->query->all('verbs'), static fn ($k) => ActionVerbs::isVerb(\is_string($k) ? $k : null)),
+                ...array_values(array_filter($request->query->all('families'), static fn ($k) => AudienceFamilies::isKey(\is_string($k) ? $k : null))),
+                ...array_values(array_filter($request->query->all('verbs'), static fn ($k) => ActionVerbs::isVerb(\is_string($k) ? $k : null))),
             ],
             'categories' => $request->query->all('categories'),
             'difficulty' => $request->query->getString('difficulty'),

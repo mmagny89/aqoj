@@ -46,7 +46,11 @@ class CompareNeighboursCommand extends Command
         $current = $this->snapshot->take(array_map('strval', $input->getArgument('bgg-ids')));
 
         if (null !== $save) {
-            file_put_contents($save, json_encode($current, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES));
+            if (false === @file_put_contents($save, json_encode($current, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES))) {
+                $io->error('Écriture impossible : '.$save);
+
+                return Command::FAILURE;
+            }
             $io->success(\sprintf('Photographie de %d jeux écrite dans %s.', \count($current), $save));
         }
 
