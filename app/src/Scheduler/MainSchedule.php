@@ -38,6 +38,8 @@ final readonly class MainSchedule implements ScheduleProviderInterface
         private string $importCsvCron,
         #[Autowire(env: 'TRANSLATE_CRON')]
         private string $translateCron,
+        #[Autowire(env: 'VIDEOS_SYNC_CRON')]
+        private string $videosSyncCron,
         private CacheInterface $cache,
         private LockFactory $lockFactory,
     ) {
@@ -58,6 +60,8 @@ final readonly class MainSchedule implements ScheduleProviderInterface
                 // Traduction automatique des descriptions (LibreTranslate local) : un petit lot, dans une limite de temps.
                 // Pas d'appel à BGG : l'horaire ne partage rien avec les tâches ci-dessus.
                 RecurringMessage::cron($this->translateCron, $this->command('app:translate:descriptions --limit=60 --time-budget=180'), self::TIMEZONE),
+                // Vidéos de règles LudoChrono (F16), une fois par semaine : API YouTube, pas de BggJobLock.
+                RecurringMessage::cron($this->videosSyncCron, $this->command('app:videos:sync'), self::TIMEZONE),
                 // Revérification des adhésions auprès d'edj (F12) : pas d'appel à BGG, donc pas de BggJobLock.
                 RecurringMessage::cron('30 0 * * *', $this->command('app:membership:reverify'), self::TIMEZONE),
                 // Ménage du dimanche : journal des tâches ancien, jetons périmés. Pas d'appel à BGG : l'horaire est fixe.

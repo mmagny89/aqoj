@@ -51,6 +51,10 @@ env:
   REGISTRATION_MODE: 'libre'
   EDJ_URL: 'http://edj.invalid'
   AQOJ_PARTAGE_SECRET: ''
+  # Vidéos LudoChrono (F16) : aucun appel réel, aucun secret en CI (les tests fournissent un faux client).
+  YOUTUBE_API_KEY: ''
+  LUDOCHRONO_PLAYLIST_ID: ''
+  VIDEOS_SYNC_CRON: '0 6 * * 1'
 
 jobs:
   # --- Porte 1 — rien en amont : c'est la moins chere, elle garde les autres.
