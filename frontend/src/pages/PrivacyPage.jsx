@@ -4,7 +4,7 @@ import { publisher, host, mailer } from '../legal'
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Politique de confidentialité" updated="17 décembre 2026">
+    <LegalPage title="Politique de confidentialité" updated="15 décembre 2026">
       <LegalSection title="Qui est responsable">
         <p>
           {publisher.name}, {publisher.form}, éditrice du site (siège : {publisher.address}). Contact pour toute question
