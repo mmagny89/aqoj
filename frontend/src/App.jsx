@@ -24,6 +24,7 @@ import HelpPage from './pages/HelpPage'
 import LegalNoticePage from './pages/LegalNoticePage'
 import PrivacyPage from './pages/PrivacyPage'
 import AccountPage from './pages/AccountPage'
+import MembershipPage from './pages/MembershipPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import VerifyEmailPage from './pages/VerifyEmailPage'
@@ -56,6 +57,7 @@ export default function App() {
           <Route path="/compte" element={
             <ProtectedRoute><AccountPage /></ProtectedRoute>
           } />
+          <Route path="/compte/adhesion" element={<ProtectedRoute><MembershipPage /></ProtectedRoute>} />
           <Route path="/connexion" element={<LoginPage />} />
           <Route path="/inscription" element={<RegisterPage />} />
           <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />

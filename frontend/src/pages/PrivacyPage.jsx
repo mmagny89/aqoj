@@ -4,7 +4,7 @@ import { publisher, host, mailer } from '../legal'
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Politique de confidentialité" updated="décembre 2026">
+    <LegalPage title="Politique de confidentialité" updated="15 décembre 2026">
       <LegalSection title="Qui est responsable">
         <p>
           {publisher.name}, {publisher.form}, éditrice du site (siège : {publisher.address}). Contact pour toute question
@@ -16,6 +16,10 @@ export default function PrivacyPage() {
         <ul className="list-disc pl-5 space-y-1">
           <li>Votre adresse e-mail et votre mot de passe (conservé uniquement sous forme chiffrée, irréversible).</li>
           <li>Votre numéro de membre et le code d'invitation utilisé pour vous inscrire.</li>
+          <li>
+            Votre numéro d'adhérent à l'association, vérifié à l'inscription, et la date de fin de votre saison d'adhésion.
+            L'e-mail de votre adhésion ne sert qu'à cette vérification : il n'est ni enregistré ni écrit dans nos journaux.
+          </li>
           <li>Votre nom d'utilisateur BoardGameGeek, si vous importez votre collection.</li>
           <li>Votre ludothèque : les jeux que vous possédez et vos notes personnelles, y compris les parties importées de MyLudo.</li>
           <li>Vos parties jouées : jeu, nombre de joueurs, note, commentaire, date.</li>
@@ -48,6 +52,13 @@ export default function PrivacyPage() {
       <LegalSection title="Services tiers">
         <ul className="list-disc pl-5 space-y-1">
           <li>
+            <strong>Le site de l'association {publisher.name}</strong> : à votre inscription, ou quand vous rattachez votre
+            adhésion à un compte existant, notre serveur lui envoie, de serveur à serveur et par un appel signé, le numéro
+            d'adhérent et l'e-mail d'adhésion que vous avez saisis, pour vérifier que votre adhésion est à jour. Il répond
+            seulement « à jour jusqu'au… » ou « non » : rien d'autre n'est échangé, et rien n'est demandé pendant
+            que vous utilisez le site. Si cette vérification est impossible, votre compte n'est pas créé.
+          </li>
+          <li>
             <strong>BoardGameGeek</strong> : notre serveur lui envoie votre nom d'utilisateur BoardGameGeek, à votre
             demande, pour lire votre collection publique. Il fournit aussi les images des jeux : votre navigateur les
             charge directement chez lui, ce qui lui révèle votre adresse IP.
@@ -67,9 +78,9 @@ export default function PrivacyPage() {
 
       <LegalSection title="Combien de temps">
         <p>
-          Vos données restent tant que votre compte existe. Si vous le supprimez, elles sont effacées immédiatement et
+          Vos données restent tant que votre compte existe, y compris votre numéro d'adhérent et la date de fin de saison. Si vous le supprimez, elles sont effacées immédiatement et
           définitivement. Pour limiter les tentatives abusives, votre adresse IP est retenue 15 minutes à la connexion et
-          une heure à l'inscription ; lorsque vous cochez ou retirez des jeux de votre ludothèque, le numéro de votre compte est retenu une heure pour plafonner le nombre de modifications. Les jetons de confirmation et de réinitialisation sont supprimés au bout de 7 jours,
+          une heure à l'inscription ; une vérification d'adhésion refusée garde, 10 minutes (une heure pour un même numéro), votre adresse IP et une empreinte du numéro saisi, sans l'e-mail d'adhésion ; lorsque vous cochez ou retirez des jeux de votre ludothèque, le numéro de votre compte est retenu une heure pour plafonner le nombre de modifications. Les jetons de confirmation et de réinitialisation sont supprimés au bout de 7 jours,
           les journaux des tâches automatiques au bout de 90 jours. Les journaux techniques du serveur (accès au site, adresse IP comprise) sont plafonnés en taille : les plus anciennes lignes
           sont écrasées au fil du trafic, et l'ensemble est supprimé à chaque mise à jour du site.
         </p>

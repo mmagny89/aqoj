@@ -63,8 +63,8 @@ export default function LandingPage() {
         <h2 id="titre-acces" className="text-2xl sm:text-3xl">Comment y accéder&nbsp;?</h2>
         <ol className="m-0 flex list-decimal flex-col gap-2 pl-6 text-stone-700">
           <li>Adhérez à l’association <strong>Envie de jouer</strong>.</li>
-          <li>Demandez à l’association votre code d’invitation.</li>
-          <li><Link to="/inscription" className="font-bold text-brand-blue underline underline-offset-4">Créez votre compte</Link> avec ce code et confirmez votre adresse e-mail.</li>
+          <li>Munissez-vous de votre numéro d’adhérent et de l’e-mail de votre adhésion.</li>
+          <li><Link to="/inscription" className="font-bold text-brand-blue underline underline-offset-4">Créez votre compte</Link> avec ces deux informations (ou un code d’invitation remis par l’association) et confirmez votre adresse e-mail.</li>
         </ol>
       </section>
     </div>
