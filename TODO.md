@@ -27,22 +27,26 @@ Fait (lots 0 à 3, `docs/pilotage/backlog.md`) :
 - [x] **Dictionnaire en langage courant** : chaque verbe a son libellé (« poser des tuiles », « gérer ses ressources »). Il sert aussi au résumé en 30 secondes (§3).
 - [ ] **Recalage des poids de la similarité** (facultatif, reporté) : sur 10 jeux de référence choisis avec Mylène (fiche F06). Les poids actuels (30/20/15/15/10/10) restent en service.
 
-## 2. Inscription réservée aux adhérents — fiches F10 à F12 livrées dans develop (rien de poussé ; secret et EDJ_URL à poser sur les serveurs)
+## 2. Inscription réservée aux adhérents — fiches F10 à F12 livrées dans `develop` (rien de poussé)
 
 Les adhérents sont dans le site de l'asso (dépôt `edj`, entité `Member` avec `number`, en production). Ils n'y ont pas de compte : pas de SSO à prévoir.
 
-Côté edj (dépôt public) :
-- [ ] **Vérification serveur à serveur** : on envoie numéro + e-mail d'adhésion, edj répond « à jour jusqu'au … » ou « non ».
-- [ ] **Échange signé** par un secret partagé, débit limité, aucune autre donnée renvoyée.
-- [ ] **Secret jamais committé** : le dépôt est public.
+Fait (`docs/pilotage/backlog-adhesion.md`) :
+- [x] **Côté edj (F10)** : vérification serveur à serveur signée (HMAC), `verifier` (numéro + e-mail) et `statut` (numéro seul), une seule réponse négative, débit limité (30/min par IP, 120/min global), secret jamais committé. Mergé dans `edj/develop`.
+- [x] **Côté aqoj (F11)** : inscription par numéro + e-mail d'adhésion, codes d'invitation conservés (dispense d'adhésion cochée par l'admin), rattachement des comptes existants (obligatoire : 403 `adhesion_requise` sinon), `REGISTRATION_MODE` (`adhesion` par défaut).
+- [x] **Ne stocker que** le numéro et la date de fin ; l'ancien numéro déclaré (`member_number`) est supprimé.
+- [x] **Revérification nocturne (F12)** : `app:membership:reverify` à 0 h 30, 7 jours de tolérance, compte conservé. Pas de relance par e-mail avant expiration.
+- [x] **Pages de confidentialité** d'aqoj et d'edj mises à jour.
+- [x] **Essai réel aqoj → edj en local** : signature acceptée, cas actif et inactifs conformes (TLS auto-signé contourné pour l'essai).
 
-Côté aqoj :
-- [ ] **Inscription par numéro + e-mail**, à la place des codes d'invitation. Un numéro seul se devine.
-- [ ] **Ne stocker que** le numéro et la date de fin d'adhésion.
-- [ ] **Revérification nocturne** et au renouvellement de saison. Un membre non renouvelé perd l'accès, son compte n'est pas supprimé.
-
-Dans les deux dépôts :
-- [ ] **Pages de confidentialité d'aqoj et d'edj** : décrire l'échange.
+Reste, avant la mise en service :
+- [ ] **Pousser** `edj/develop` et `aqoj/develop` (Mylène pousse).
+- [ ] **Poser sur les serveurs** `AQOJ_PARTAGE_SECRET` (identique des deux côtés, jamais committé) et `EDJ_URL` (aqoj) ; `docker compose restart worker` après déploiement.
+- [ ] **Vérifier sur le serveur d'edj** que Traefik et FrankenPHP routent `/api/aqoj/*` et transmettent l'IP cliente (sinon le plafond par IP porte sur celle du proxy).
+- [ ] **Faire relire** l'article de confidentialité d'edj par le bureau.
+- [ ] **Parcours complet par l'application** avec un vrai certificat (l'essai local a contourné le TLS).
+- [ ] **Membres sans e-mail** (famille, mineurs) : ils ne peuvent pas s'inscrire seuls ; prévoir la création de compte par un animateur (fiche à écrire si besoin).
+- [ ] **Facultatif** : le 429 d'edj est traité comme une panne ; verrou d'inscription d'un numéro après 30 échecs (un tiers peut le provoquer) ; course sur l'e-mail confondue avec un numéro pris.
 
 ## 3. Comprendre un jeu sans lire la règle — *fiche*
 
