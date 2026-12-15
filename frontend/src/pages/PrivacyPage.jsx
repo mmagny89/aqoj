@@ -4,7 +4,7 @@ import { publisher, host, mailer } from '../legal'
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Politique de confidentialité" updated="15 décembre 2026">
+    <LegalPage title="Politique de confidentialité" updated="17 décembre 2026">
       <LegalSection title="Qui est responsable">
         <p>
           {publisher.name}, {publisher.form}, éditrice du site (siège : {publisher.address}). Contact pour toute question
@@ -19,6 +19,10 @@ export default function PrivacyPage() {
           <li>
             Votre numéro d'adhérent à l'association, vérifié à l'inscription, et la date de fin de votre saison d'adhésion.
             L'e-mail de votre adhésion ne sert qu'à cette vérification : il n'est ni enregistré ni écrit dans nos journaux.
+            Chaque nuit, nous redemandons à l'association si les adhésions arrivées à échéance sont renouvelées, à partir du seul
+            numéro d'adhérent ; sans renouvellement, votre accès est fermé 7 jours après la fin de la saison et votre compte est
+            marqué « adhésion expirée ». Vos données, votre ludothèque et vos goûts sont conservés tels quels, et le
+            rattachement d'une adhésion à jour rouvre l'accès.
           </li>
           <li>Votre nom d'utilisateur BoardGameGeek, si vous importez votre collection.</li>
           <li>Votre ludothèque : les jeux que vous possédez et vos notes personnelles, y compris les parties importées de MyLudo.</li>
@@ -56,7 +60,7 @@ export default function PrivacyPage() {
             adhésion à un compte existant, notre serveur lui envoie, de serveur à serveur et par un appel signé, le numéro
             d'adhérent et l'e-mail d'adhésion que vous avez saisis, pour vérifier que votre adhésion est à jour. Il répond
             seulement « à jour jusqu'au… » ou « non » : rien d'autre n'est échangé, et rien n'est demandé pendant
-            que vous utilisez le site. Si cette vérification est impossible, votre compte n'est pas créé.
+            que vous utilisez le site (hormis la revérification nocturne, au seul numéro d'adhérent, pour les adhésions échues ou proches de l'échéance). Si cette vérification est impossible, votre compte n'est pas créé.
           </li>
           <li>
             <strong>BoardGameGeek</strong> : notre serveur lui envoie votre nom d'utilisateur BoardGameGeek, à votre
