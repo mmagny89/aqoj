@@ -32,6 +32,8 @@ Plateforme de découverte et de recommandation de jeux de société pour les mem
 ### Ludothèque personnelle
 - Import de la collection depuis **BoardGameGeek** (pseudo BGG) ou depuis l'**export CSV de MyLudo** (voir « Import »)
 - Notes personnelles (1–10) reprises de BGG ou de MyLudo
+- **« Je l'ai » / « Je ne l'ai plus »** sur la fiche et les cartes d'Explorer : on déclare soi-même ce qu'on possède, sans BGG ni MyLudo (120 modifications par heure et par membre)
+- **Construire ma ludothèque** (`/ludotheque/construire`) : une grille de 24 jeux de base à cocher (ceux de la ludothèque de l'association d'abord, puis les plus possédés par les membres ; `GET /api/library/suggestions?page=N`), un compteur « N jeux dans ma ludothèque » et une recherche pour ajouter en série. Un jeu possédé par moins de 3 autres membres n'est jamais classé d'après ce compte (`owners` nul) ; aucun nom ni identifiant de membre n'est exposé ; aucun appel à BGG pour la grille
 - Vue en deux onglets principaux :
   - **⭐ Déjà joués** — jeux notés sur BGG ou avec au moins une partie enregistrée, triés par note décroissante
   - **🎁 Pas encore joués** — les autres, triés alphabétiquement

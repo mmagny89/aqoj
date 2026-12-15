@@ -28,18 +28,18 @@ En tant que nouveau membre, je veux cocher rapidement les jeux que je possède p
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F09-S01 | Nominal | membre neuf · ouverture · 24 jeux, ceux de l'association en tête | F | |
-| F09-S02 | Limites | jeu possédé par 2 membres · `owners` nul, pas classé sur ce compte | F | |
-| F09-S03 | Limites | tous les jeux déjà possédés · grille vide avec message | F | |
-| F09-S04 | Nominal | jeu possédé par l'appelant · absent de la grille | F | |
-| F09-S05 | Nominal | extension possédée par des membres · absente de la grille | F | |
-| F09-S06 | Droits | anonyme · 401 ; réponse sans nom ni identifiant de membre | F | |
-| F09-S07 | Données | réponse · aucun champ permettant d'identifier un membre | F | |
-| F09-S08 | Limites | page au-delà de la dernière · liste vide, `hasMore` faux | F | |
-| F09-S09 | Rejeu | même jeu coché deux fois · une seule ligne, compteur exact | UI | |
-| F09-S10 | Interface | cocher 5 jeux en série · pas de rechargement, compteur à jour, 390 px et bureau | UI | |
-| F09-S11 | Interface | recherche puis ajout de 3 résultats · saisie conservée, clavier, cibles ≥ 44 px | UI | |
-| F09-S12 | Erreurs | échec de l'API à un ajout · la carte revient à l'état précédent avec un message | UI | |
+| F09-S01 | Nominal | membre neuf · ouverture · 24 jeux, ceux de l'association en tête | F | LibrarySuggestionsTest::testLaGrilleRend24JeuxEtCeuxDeLAssociationPassentEnPremierSelonLeNombreDeMembres ; BuildLibraryPage.test : « ajoute la page suivante… » |
+| F09-S02 | Limites | jeu possédé par 2 membres · `owners` nul, pas classé sur ce compte | F | LibrarySuggestionsTest::testUnJeuPossedeParDeuxMembresNEstPasClasseSurCeCompte |
+| F09-S03 | Limites | tous les jeux déjà possédés · grille vide avec message | F | LibrarySuggestionsTest::testQuandToutEstDejaPossedeLaGrilleEstVide ; BuildLibraryPage.test : « affiche un message quand il n’y a plus rien à cocher » |
+| F09-S04 | Nominal | jeu possédé par l'appelant · absent de la grille | F | LibrarySuggestionsTest::testUnJeuPossedeParLAppelantEstAbsent |
+| F09-S05 | Nominal | extension possédée par des membres · absente de la grille | F | LibrarySuggestionsTest::testUneExtensionNEstJamaisProposee |
+| F09-S06 | Droits | anonyme · 401 ; réponse sans nom ni identifiant de membre | F | LibrarySuggestionsTest::testAnonymeRecoit401 ; testLaReponseNeContientNiNomNiIdentifiantDeMembre |
+| F09-S07 | Données | réponse · aucun champ permettant d'identifier un membre | F | LibrarySuggestionsTest::testLaReponseNeContientNiNomNiIdentifiantDeMembre |
+| F09-S08 | Limites | page au-delà de la dernière · liste vide, `hasMore` faux | F | LibrarySuggestionsTest::testUnePageAuDelaDeLaDerniereEstVide |
+| F09-S09 | Rejeu | même jeu coché deux fois · une seule ligne, compteur exact | UI | BuildLibraryPage.test : « garde un compteur exact… » ; LibraryOwnershipTest (F08-S03) pour la ligne unique |
+| F09-S10 | Interface | cocher 5 jeux en série · pas de rechargement, compteur à jour, 390 px et bureau | UI | BuildLibraryPage.test : « coche cinq jeux de suite… » (390 px et bureau : à vérifier à la main) |
+| F09-S11 | Interface | recherche puis ajout de 3 résultats · saisie conservée, clavier, cibles ≥ 44 px | UI | BuildLibraryPage.test : « permet d’ajouter trois résultats… » (clavier, 44 px : à vérifier à la main) |
+| F09-S12 | Erreurs | échec de l'API à un ajout · la carte revient à l'état précédent avec un message | UI | BuildLibraryPage.test : « remet la carte dans son état… » |
 
 ## Hors périmètre
 - Scan du code-barres (§7) ; questionnaire par jeux repères (§4) ; statistiques de parties.

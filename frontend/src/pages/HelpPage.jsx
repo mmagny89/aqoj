@@ -67,7 +67,7 @@ export default function HelpPage() {
       <Section id="h-debut" title="Par où commencer ?">
         <ol className="m-0 flex list-none flex-col gap-4 p-0">
           <Step n={1} title="Créez un compte" desc="L'inscription se fait avec le code d'invitation de l'association, puis on confirme son adresse e-mail. Aucune donnée n'est partagée publiquement." />
-          <Step n={2} title="Importez votre collection" desc="Dans « Import », renseignez votre pseudo BoardGameGeek (l'application récupère vos jeux possédés, vos notes et vos extensions) ou déposez l'export CSV de MyLudo." />
+          <Step n={2} title="Importez votre collection" desc="Dans « Import », renseignez votre pseudo BoardGameGeek (l'application récupère vos jeux possédés, vos notes et vos extensions) ou déposez l'export CSV de MyLudo. Pas de compte ni de fichier ? Sur « Construire ma ludothèque », cochez « Je l'ai » sur les jeux que vous possédez (ceux de l'association d'abord) ou cherchez-les par leur nom." />
           <Step n={3} title="Explorez les recommandations" desc="Sur « À quoi on joue », les résultats arrivent d’eux-mêmes selon vos styles favoris et votre table ; choisissez un scénario ou réglez joueurs, durée, difficulté… et la liste se met à jour. Trois onglets : votre ludothèque, l’association (toutes les ludothèques) et tout le catalogue." />
           <Step n={4} title="Dites ce que vous en pensez" desc="Enregistrez vos parties et, sur les cartes, signalez les jeux qui ne vous intéressent pas ou que vous aimeriez jouer. Cela améliore vos recommandations futures." />
         </ol>

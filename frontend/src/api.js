@@ -92,6 +92,8 @@ export const getGame = (id) => request(`/games/${id}`)
 // « Je l'ai » / « Je ne l'ai plus » : idempotents ; 429 au-delà de 120 écritures par heure (le message vient de l'API).
 export const addToLibrary = (id) => request(`/library/${id}`, { method: 'PUT' })
 export const removeFromLibrary = (id) => request(`/library/${id}`, { method: 'DELETE' })
+// Grille « Construire ma ludothèque » (F09) : 24 jeux de base par page, `{ items, page, hasMore, ownedCount }`, jamais d'appel BGG.
+export const getLibrarySuggestions = (page = 1) => request('/library/suggestions' + (page > 1 ? `?page=${page}` : ''))
 
 export const getRecommendations = (params = {}) => {
   const { families = [], verbs = [], categories = [], scope = 'collection', difficulty, page = 1, type } = params
