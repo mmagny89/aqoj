@@ -6,7 +6,7 @@ import OwnedToggle from './OwnedToggle'
 const READY_AT = 3
 
 /* « Je l'ai aimé » : verdict `played_liked` (source `user`), indépendant de la possession. La bascule est optimiste
-   et revient en arrière avec un message si l'API échoue (dont le plafond d'écritures). */
+   et revient en arrière avec un message si l'API échoue. */
 function LikedToggle({ game, liked, onChange }) {
   const [state, setState] = useState(liked)
   const [pending, setPending] = useState(false)

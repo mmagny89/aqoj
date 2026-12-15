@@ -14,7 +14,7 @@ En tant que membre sans historique, je veux cocher parmi des jeux connus ceux qu
 - Si F19 rend une liste vide, la section n'est pas affichée (rien d'autre ne change).
 - Points d'entrée : `HistoryInvite` et `TasteInvite` de l'accueil gagnent un lien « Choisir parmi des jeux connus » ; « Ou choisir mes goûts » (familles) reste disponible.
 - Effet attendu : après un jeu aimé portant au moins une famille grand public, `home-reco` n'est plus en démarrage à froid.
-- Écritures soumises aux plafonds existants (120 par heure et par membre) ; message clair si atteint. Une bascule est optimiste et revient à l'état précédent en cas d'échec, avec message.
+- « Je l'ai » est soumis au plafond existant de `/api/library` (120 par heure et par membre) ; le retour de goût (`/feedback`) n'a pas de plafond (constaté, décision du 2026-12-15). Un message clair s'affiche si l'API refuse. Une bascule est optimiste et revient à l'état précédent en cas d'échec, avec message.
 - `PrivacyPage.jsx` : le questionnaire (« J'ai aimé ») est décrit comme donnée de goût supprimée avec le compte ; date `updated`.
 
 ## Critères d'acceptation

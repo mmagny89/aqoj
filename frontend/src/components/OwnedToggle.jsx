@@ -43,7 +43,7 @@ export default function OwnedToggle({ gameId, owned, onChange, origin, gameName 
         type="button"
         onClick={toggle}
         aria-pressed={state}
-        aria-label={gameName ? `${state ? 'Je ne l’ai plus' : 'Je l’ai'} — ${gameName}` : undefined}
+        aria-label={gameName ? `Je l’ai — ${gameName}` : undefined}
         aria-disabled={pending || undefined}
         className={`btn min-h-11 text-sm font-bold ${state ? 'bg-brand-green text-paper' : 'bg-paper'}`}
       >
