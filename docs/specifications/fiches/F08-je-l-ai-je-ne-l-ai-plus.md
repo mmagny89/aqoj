@@ -26,18 +26,18 @@ En tant que membre sans compte BGG ni MyLudo, je veux dire en un geste que je po
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F08-S01 | Nominal | jeu non possédé · `PUT` · ligne `manual`, `owned` vrai sur fiche et liste | F | |
-| F08-S02 | Nominal | jeu possédé · `DELETE` · ligne supprimée, `owned` faux | F | |
-| F08-S03 | Rejeu | `PUT` deux fois de suite · une seule ligne, origine inchangée | F | |
-| F08-S04 | Rejeu | `DELETE` d'un jeu absent · 204, rien ne casse | F | |
-| F08-S05 | États | jeu `bgg` · `DELETE` · supprimé ; le réimport le remet | F | |
-| F08-S06 | Erreurs | `gameId` inexistant · 404 | F | |
-| F08-S07 | Droits | anonyme · 401 ; membre A ne peut agir que sur sa ludothèque | F | |
-| F08-S08 | Abus | 121 écritures en une heure · la dernière reçoit 429 | F | |
-| F08-S09 | Intégrité | deux `PUT` simultanés · une seule ligne (clé unique) | B | |
-| F08-S10 | Nominal | ajout · préférences calculées recalculées | F | |
-| F08-S11 | Interface | bouton sur fiche et carte, 390 px et bureau, clavier, `aria-pressed`, cible ≥ 44 px, échec réseau → retour arrière | UI | |
-| F08-S12 | Limites | extension sans son jeu de base · ajout possible | F | |
+| F08-S01 | Nominal | jeu non possédé · `PUT` · ligne `manual`, `owned` vrai sur fiche et liste | F | `LibraryOwnershipTest::testJeLaiPoseUneLigneManualEtLeJeuEstPossede` |
+| F08-S02 | Nominal | jeu possédé · `DELETE` · ligne supprimée, `owned` faux | F | `LibraryOwnershipTest::testJeNeLaiPlusSupprimeLaLigne` |
+| F08-S03 | Rejeu | `PUT` deux fois de suite · une seule ligne, origine inchangée | F | `LibraryOwnershipTest::testJeLaiDeuxFoisNeDoublePasEtGardeLOrigine` |
+| F08-S04 | Rejeu | `DELETE` d'un jeu absent · 204, rien ne casse | F | `LibraryOwnershipTest::testJeNeLaiPlusSurUnJeuAbsentRepond204` |
+| F08-S05 | États | jeu `bgg` · `DELETE` · supprimé ; le réimport le remet | F | `LibraryOwnershipTest::testLeRetraitDUnJeuBggEstPossibleEtLeReimportLeRemet` |
+| F08-S06 | Erreurs | `gameId` inexistant · 404 | F | `LibraryOwnershipTest::testUnJeuInconnuRepond404` |
+| F08-S07 | Droits | anonyme · 401 ; membre A ne peut agir que sur sa ludothèque | F | `LibraryOwnershipTest::testAnonymeRefuseEtChaqueMembreNeToucheQueSaLudotheque` |
+| F08-S08 | Abus | 121 écritures en une heure · la dernière reçoit 429 | F | `LibraryOwnershipTest::testLe121eAppelDeLHeureRecoitUn429` |
+| F08-S09 | Intégrité | deux `PUT` simultanés · une seule ligne (clé unique) | B | `LibraryOwnershipTest::testDeuxAjoutsSimultanesNeLaissentQuUneLigne` |
+| F08-S10 | Nominal | ajout · préférences calculées recalculées | F | `LibraryOwnershipTest::testLesPreferencesSontRecalculeesApresChaqueEcriture` |
+| F08-S11 | Interface | bouton sur fiche et carte, 390 px et bureau, clavier, `aria-pressed`, cible ≥ 44 px, échec réseau → retour arrière | UI | `OwnedToggle.test.jsx` (4 tests), `GameCard et OwnedToggle` (2), `GameDetailPage : « Je l’ai »` ; rendu 390 px / bureau non vérifié |
+| F08-S12 | Limites | extension sans son jeu de base · ajout possible | F | `LibraryOwnershipTest::testUneExtensionSePossedeSansSonJeuDeBase` |
 
 ## Hors périmètre
 - Note personnelle à l'ajout (reste celle de la fiche) ; page de construction (F09).
