@@ -1,6 +1,6 @@
 # F04 — Verbes d'action (remplacent les familles Engelstein)
 
-Statut : validée · Taille : M · Dépend de : F00
+Statut : livrée (lot 1, mergée dans develop le 2026-12-15 ; recette de lot faite) · Taille : M · Dépend de : F00
 
 ## Récit
 En tant qu'administratrice, je veux classer chaque mécanique BGG brute dans un verbe d'action parmi treize (ou aucun) afin que tout le site parle le même langage simple, sans passer par un modèle de spécialistes.

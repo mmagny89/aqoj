@@ -1,6 +1,6 @@
 # F02 — Dix univers
 
-Statut : validée · Taille : S · Dépend de : F00
+Statut : livrée (lot 1, mergée dans develop le 2026-12-15 ; recette de lot faite) · Taille : S · Dépend de : F00
 
 ## Récit
 En tant que membre, je veux choisir un univers parmi une dizaine (Fantastique, SF, Histoire…) afin de ne pas parcourir 56 thèmes.

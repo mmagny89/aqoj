@@ -1,6 +1,6 @@
 # F05 — Bascule des données du jeu vers les verbes
 
-Statut : validée · Taille : M · Dépend de : F04 · Réalisée **avec F01** (une seule branche : mêmes colonnes, même migration, même résolveur)
+Statut : livrée (lot 1, mergée dans develop le 2026-12-15 ; recette de lot faite) · Taille : M · Dépend de : F04 · Réalisée **avec F01** (une seule branche : mêmes colonnes, même migration, même résolveur)
 
 ## Récit
 En tant que système, je veux porter sur chaque jeu ses verbes, ses attributs et ses familles grand public afin de ne plus dépendre des colonnes Engelstein.

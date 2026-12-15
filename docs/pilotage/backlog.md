@@ -8,10 +8,12 @@
 ## Lot 1 — Modèle de données (rien ne change côté joueur)
 | Fiche | Taille | Dépend de | En parallèle avec | Statut |
 |---|---|---|---|---|
-| F04 Verbes d'action | M | F00 | F02 | validée |
-| F02 Univers | S | F00 | F04 | validée |
-| F05 Bascule des données du jeu | M | F04 | — | validée |
-| F01 Familles grand public | M | F00, F04 | — | validée |
+| F04 Verbes d'action | M | F00 | F02 | livrée (develop) |
+| F02 Univers | S | F00 | F04 | livrée (develop) |
+| F05 Bascule des données du jeu | M | F04 | — | livrée (develop) |
+| F01 Familles grand public | M | F00, F04 | — | livrée (develop) |
+
+F05 et F01 ont été réalisées ensemble (une branche) ; les anciennes colonnes `mechanic_families`, `detected_engines`, `primary_engine` restent jusqu'à F06, qui les retire.
 
 F04 et F02 touchent des tables et fichiers distincts (`mechanic_mapping` / `theme_mapping`) : parallélisables, mais leurs migrations se jouent **l'une après l'autre**. F05 puis F01 se suivent : mêmes colonnes de `game`, même migration et même résolveur.
 

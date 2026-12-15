@@ -1,6 +1,6 @@
 # F01 — Familles grand public calculées
 
-Statut : validée · Taille : M · Dépend de : F00, F04
+Statut : livrée (lot 1, mergée dans develop le 2026-12-15 ; recette de lot faite) · Taille : M · Dépend de : F00, F04
 
 ## Récit
 En tant que membre, je veux voir sur chaque jeu une ou deux familles que je comprends (Ambiance, Coopératif, Duo…) afin de savoir en un coup d'œil s'il convient à ma soirée.
