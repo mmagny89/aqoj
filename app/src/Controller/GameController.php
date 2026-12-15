@@ -62,6 +62,7 @@ class GameController extends AbstractController
             'total' => $total,
             'hasMore' => 50 === \count($games),
             'userRatings' => $userRatings,
+            'origins' => (object) $userGameRepository->getOrigins($user),
         ]);
     }
 
