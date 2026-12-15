@@ -7,73 +7,75 @@ namespace App\Service;
 use App\Entity\Game;
 use App\Repository\MechanicMappingRepository;
 
+/**
+ * Classe les mécaniques BGG d'un jeu en verbes d'action et en attributs (F04).
+ * Le nom de la classe est conservé : le renommage suivra avec la bascule des données de `game` (F05).
+ */
 class MechanicFamilyResolver
 {
-    /**
-     * Les 6 familles qui peuvent être le moteur central d'un jeu.
-     * Cette liste est une constante du modèle Engelstein, pas une propriété de la base.
-     */
-    public const ENGINE_FAMILIES = [
-        'worker_placement',
-        'deck_building',
-        'engine_building',
-        'area_control',
-        'hand_management',
-        'auction',
-    ];
-
-    /**
-     * Familles supplémentaires hors taxonomie Engelstein.
-     * Elles ne peuvent jamais être un moteur central, mais sont utiles
-     * pour l'affichage et les filtres de recommandations.
-     */
-    public const EXTRA_FAMILIES = [
-        'solo',
-        'real_time',
-        'dexterity',
-        'legacy',
-    ];
-
-    private ?array $familyMap = null;
+    /** @var array<string, array{action: ?string, attribute: ?string}>|null */
+    private ?array $mappings = null;
 
     public function __construct(private readonly MechanicMappingRepository $repository)
     {
     }
 
     /**
-     * Retourne [families, detectedEngines] pour une liste de mécaniques BGG.
+     * - verbs      : verbes du jeu, du plus au moins représenté ; à égalité, les structurants d'abord
+     * - solo, campagne : attributs du jeu
+     * - unknown    : mécaniques absentes de la table (« à classer »), qui n'écartent rien
+     * - families, detectedEngines : alias transitoires (verbes ; verbes structurants) lus par les colonnes de `game`
+     *   jusqu'à F05
      *
-     * - families        : toutes les familles présentes (support + engines)
-     * - detectedEngines : familles dans ENGINE_FAMILIES ayant au moins une mécanique matchée,
-     *                     triées par nombre de mécaniques matchées (signal de densité)
+     * @param string[] $bggMechanics
      *
-     * @return array{families: string[], detectedEngines: string[]}
+     * @return array{verbs: string[], solo: bool, campagne: bool, unknown: string[], families: string[], detectedEngines: string[]}
      */
     public function resolve(array $bggMechanics): array
     {
-        $familyMap = $this->getFamilyMap();
+        $mappings = $this->getMappings();
 
-        $families = [];
-        $engineCounts = []; // famille => nombre de mécaniques matchées
+        $counts = [];
+        $attributes = [];
+        $unknown = [];
 
         foreach ($bggMechanics as $mechanic) {
-            if (!isset($familyMap[$mechanic])) {
+            if (!isset($mappings[$mechanic])) {
+                $unknown[$mechanic] = true;
                 continue;
             }
-            $family = $familyMap[$mechanic];
-            $families[$family] = true;
-
-            if (\in_array($family, self::ENGINE_FAMILIES, true)) {
-                $engineCounts[$family] = ($engineCounts[$family] ?? 0) + 1;
+            ['action' => $action, 'attribute' => $attribute] = $mappings[$mechanic];
+            if (null !== $action) {
+                $counts[$action] = ($counts[$action] ?? 0) + 1;
+            }
+            if (null !== $attribute) {
+                $attributes[$attribute] = true;
             }
         }
 
-        // Trie les engines par densité décroissante (le moteur principal en premier)
-        arsort($engineCounts);
+        // Tri stable : nombre de mécaniques décroissant, structurants d'abord à égalité, puis ordre de la liste.
+        $order = array_flip(array_keys(ActionVerbs::LABELS));
+        $verbs = array_keys($counts);
+        usort($verbs, static function (string $a, string $b) use ($counts, $order): int {
+            if ($counts[$a] !== $counts[$b]) {
+                return $counts[$b] <=> $counts[$a];
+            }
+            $structurantA = ActionVerbs::isStructurant($a);
+            $structurantB = ActionVerbs::isStructurant($b);
+            if ($structurantA !== $structurantB) {
+                return $structurantB <=> $structurantA;
+            }
+
+            return $order[$a] <=> $order[$b];
+        });
 
         return [
-            'families' => array_keys($families),
-            'detectedEngines' => array_keys($engineCounts),
+            'verbs' => $verbs,
+            'solo' => isset($attributes['solo']),
+            'campagne' => isset($attributes['campagne']),
+            'unknown' => array_keys($unknown),
+            'families' => $verbs,
+            'detectedEngines' => array_values(array_filter($verbs, ActionVerbs::isStructurant(...))),
         ];
     }
 
@@ -82,17 +84,27 @@ class MechanicFamilyResolver
         return $this->resolve($game->getMechanics());
     }
 
+    /** @return array<string, array{action: ?string, attribute: ?string}> mécanique BGG => verbe / attribut */
+    public function getMappings(): array
+    {
+        return $this->mappings ??= $this->repository->getMappings();
+    }
+
+    /** @return array<string, string> mécanique BGG => verbe, pour les seules mécaniques qui en ont un */
     public function getFamilyMap(): array
     {
-        if (null === $this->familyMap) {
-            $this->familyMap = $this->repository->getFamilyMap();
+        $map = [];
+        foreach ($this->getMappings() as $mechanic => $row) {
+            if (null !== $row['action']) {
+                $map[$mechanic] = $row['action'];
+            }
         }
 
-        return $this->familyMap;
+        return $map;
     }
 
     public function invalidateCache(): void
     {
-        $this->familyMap = null;
+        $this->mappings = null;
     }
 }

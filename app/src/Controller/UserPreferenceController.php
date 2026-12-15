@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Repository\UserPreferenceRepository;
-use App\Service\MechanicFamilyResolver;
 use App\Service\UserPreferenceService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,10 +18,11 @@ class UserPreferenceController extends AbstractController
 
     /** Familles proposées par le questionnaire de goûts (moteurs, support, caractéristiques). */
     private const TASTE_FAMILIES = [
-        ...MechanicFamilyResolver::ENGINE_FAMILIES,
+        // Clés historiques, reprises par F06 (goûts) avec les verbes d'action.
+        'worker_placement', 'deck_building', 'engine_building', 'area_control', 'hand_management', 'auction',
         'card_play', 'spatial_placement', 'movement', 'resource_management',
         'resolution', 'uncertainty', 'cooperation', 'scoring',
-        ...MechanicFamilyResolver::EXTRA_FAMILIES,
+        'solo', 'real_time', 'dexterity', 'legacy',
     ];
 
     private const TASTE_MAX = 6;

@@ -15,7 +15,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:recompute-mechanic-families',
-    description: 'Recalcule les familles Engelstein pour tous les jeux en base à partir des mappings actifs.',
+    description: 'Recalcule les verbes d\'action pour tous les jeux en base à partir des mappings actifs.',
 )]
 class RecomputeMechanicFamiliesCommand extends Command
 {
@@ -45,8 +45,6 @@ class RecomputeMechanicFamiliesCommand extends Command
             return Command::SUCCESS;
         }
 
-        $familyMap = $this->familyResolver->getFamilyMap();
-        $engineKeys = array_flip(MechanicFamilyResolver::ENGINE_FAMILIES);
         $io->progressStart($total);
         $updated = 0;
         $offset = 0;
@@ -68,31 +66,15 @@ class RecomputeMechanicFamiliesCommand extends Command
             $ids = [];
 
             foreach ($rows as $row) {
-                $mechanics = json_decode($row['mechanics'], true) ?? [];
-                $families = [];
-                $engineCounts = [];
-
-                foreach ($mechanics as $mechanic) {
-                    if (!isset($familyMap[$mechanic])) {
-                        continue;
-                    }
-                    $family = $familyMap[$mechanic];
-                    $families[$family] = true;
-                    if (isset($engineKeys[$family])) {
-                        $engineCounts[$family] = ($engineCounts[$family] ?? 0) + 1;
-                    }
-                }
-
-                // Moteur le plus représenté en premier
-                arsort($engineCounts);
+                $resolved = $this->familyResolver->resolve(json_decode($row['mechanics'], true) ?? []);
 
                 $casesFamilies[] = 'WHEN id = ? THEN ?::jsonb';
                 $paramsFamilies[] = $row['id'];
-                $paramsFamilies[] = json_encode(array_keys($families));
+                $paramsFamilies[] = json_encode($resolved['families']);
 
                 $casesEngines[] = 'WHEN id = ? THEN ?::jsonb';
                 $paramsEngines[] = $row['id'];
-                $paramsEngines[] = json_encode(array_keys($engineCounts));
+                $paramsEngines[] = json_encode($resolved['detectedEngines']);
 
                 $ids[] = $row['id'];
                 ++$updated;

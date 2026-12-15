@@ -15,17 +15,17 @@ class MechanicMappingRepository extends ServiceEntityRepository
         parent::__construct($registry, MechanicMapping::class);
     }
 
-    /** @return array<string, string>  bggMechanic => engelsteinFamily */
-    public function getFamilyMap(): array
+    /** @return array<string, array{action: ?string, attribute: ?string}> bggMechanic => verbe / attribut */
+    public function getMappings(): array
     {
         $rows = $this->createQueryBuilder('m')
-            ->select('m.bggMechanic', 'm.engelsteinFamily')
+            ->select('m.bggMechanic', 'm.action', 'm.attribute')
             ->getQuery()
             ->getArrayResult();
 
         $map = [];
         foreach ($rows as $row) {
-            $map[$row['bggMechanic']] = $row['engelsteinFamily'];
+            $map[$row['bggMechanic']] = ['action' => $row['action'], 'attribute' => $row['attribute']];
         }
 
         return $map;

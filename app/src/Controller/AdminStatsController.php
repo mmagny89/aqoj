@@ -97,7 +97,7 @@ class AdminStatsController extends AbstractController
         $mappings = $conn->fetchAssociative('
             SELECT
                 COUNT(*)                                AS total_mappings,
-                COUNT(DISTINCT engelstein_family)       AS families_used
+                COUNT(DISTINCT action)                  AS families_used
             FROM mechanic_mapping
         ');
 

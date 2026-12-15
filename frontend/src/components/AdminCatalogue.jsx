@@ -157,7 +157,7 @@ const COMMAND_HELP = [
   { title: 'Importer un ZIP du catalogue BGG', note: 'Chaque nuit à 4 h, depuis var/imports/bgg/. Pour un fichier précis : app:import:catalogue.', commands: ['app:bgg:import-csv', 'app:import:catalogue <fichier> --source=bgg [--include-expansions] [--dry-run]'] },
   { title: 'Relier les extensions à leur jeu de base', note: 'À la demande. --all re-télécharge aussi celles déjà liées.', commands: ['app:bgg:relink-expansions --limit=500', 'app:bgg:relink-expansions --all'] },
   { title: 'Traduire les descriptions', note: 'Toutes les 10 minutes, 60 jeux. --dry-run compte sans traduire.', commands: ['app:translate:descriptions --limit=60', 'app:translate:descriptions --dry-run'] },
-  { title: 'Recalculer les familles Engelstein', note: 'Aussi dans Mappings mécaniques, bouton « Recalculer les familles ».', commands: ['app:recompute-mechanic-families'] },
+  { title: 'Recalculer les verbes d'action', note: 'Aussi dans Mécaniques, bouton « Recalculer les jeux ».', commands: ['app:recompute-mechanic-families'] },
   { title: 'Ménage', note: 'Dimanche 5 h : journal des tâches de plus de 90 jours, jetons périmés.', commands: ['app:maintenance:purge --dry-run', 'app:maintenance:purge'] },
 ]
 
