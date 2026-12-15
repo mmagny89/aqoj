@@ -139,6 +139,33 @@ class UserGameRepository
     }
 
     /**
+     * « Je l'ai » : pose une ligne `manual` pour ce jeu. Idempotent, sûr en concurrence (clé unique) : un jeu déjà présent
+     * garde son origine et sa note.
+     *
+     * @return bool vrai si la ligne vient d'être créée
+     */
+    public function addManual(User $user, int $gameId): bool
+    {
+        return 1 === (int) $this->conn->executeStatement(
+            'INSERT INTO user_game (user_id, game_id, origin) VALUES (?, ?, ?) ON CONFLICT (user_id, game_id) DO NOTHING',
+            [$user->getId(), $gameId, self::ORIGIN_MANUAL],
+        );
+    }
+
+    /**
+     * « Je ne l'ai plus » : supprime la ligne, quelle que soit son origine. Idempotent.
+     *
+     * @return bool vrai si une ligne a été supprimée
+     */
+    public function remove(User $user, int $gameId): bool
+    {
+        return (int) $this->conn->executeStatement(
+            'DELETE FROM user_game WHERE user_id = ? AND game_id = ?',
+            [$user->getId(), $gameId],
+        ) > 0;
+    }
+
+    /**
      * Retire de la ludothèque d'un joueur les jeux venus d'un import (`bgg`, `myludo`), notes personnelles comprises ;
      * les jeux saisis à la main (`manual`) restent.
      *

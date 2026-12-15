@@ -48,6 +48,11 @@ framework:
             policy: sliding_window
             limit: 600
             interval: '1 minute'
+        # « Je l'ai » / « Je ne l'ai plus » (F08) : 120 écritures par heure et par membre, ajouts et retraits confondus.
+        library_write:
+            policy: sliding_window
+            limit: 120
+            interval: '1 hour'
         # Mot de passe oublié et réinitialisation : par adresse et par e-mail ciblé, contre l'inondation de
         # boîtes aux lettres et le balayage de jetons.
         password_reset:

@@ -332,6 +332,7 @@ class GameController extends AbstractController
             $ratings = $userGameRepository->getBggUserRatings($user);
             $bggUserRating = $ratings[$game->getId()] ?? null;
         }
+        $owned = null !== $user && isset($userGameRepository->getOwnedGameIds($user)[$game->getId()]);
 
         // Extensions présentes en base
         $expansions = [];
@@ -419,6 +420,7 @@ class GameController extends AbstractController
         $data['descriptionFr'] = $game->hasFreshTranslation() ? $game->getDescriptionFr() : null;
         $data['descriptionFrPending'] = $translator->needsTranslation($game);
         $data['bggUserRating'] = $bggUserRating;
+        $data['owned'] = $owned;
         $data['expansions'] = $expansions;
         $data['baseGames'] = $baseGames;
         $data['siblingExpansions'] = $siblingExps;
