@@ -18,6 +18,7 @@ use App\Service\GameSummary;
 use App\Service\RecommendationService;
 use App\Service\UniverseResolver;
 use App\Translation\DescriptionTranslator;
+use App\Video\RuleVideoReader;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -321,6 +322,7 @@ class GameController extends AbstractController
         AssociationGameRepository $associationGames,
         UniverseResolver $universeResolver,
         GameSummary $summary,
+        RuleVideoReader $ruleVideos,
     ): JsonResponse {
         $game = $repository->find($id);
 
@@ -439,6 +441,7 @@ class GameController extends AbstractController
         $data['universes'] = $universeResolver->forCategories($game->getCategories());
         $data['summary'] = $summary->forUser($game, $user);
         $data['associationNote'] = $game->getAssociationNote();
+        $data['ruleVideo'] = $ruleVideos->forGame($game->getId());
 
         return $this->json($data);
     }
