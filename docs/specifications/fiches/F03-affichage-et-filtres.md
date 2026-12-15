@@ -12,6 +12,8 @@ En tant que membre, je veux des filtres et des étiquettes en langage courant, a
 - Formulaire de goûts (`TasteForm`) : propose les huit familles grand public (six au plus, règle actuelle).
 - `FILTER_THEMES`, `FILTER_TYPES` et `groupCategories` (`categories.js`) sont remplacés par les univers.
 - Un jeu sans famille : rien d'affiché, pas de « inconnu » intrusif.
+- Fiche : `isSolo` et `isCampaign` s'affichent en étiquettes « Jouable en solo » et « Campagne » (décision du 2026-12-15) ; `mechanicsByFamily` et `primaryFamilies` ne sortent plus de l'API.
+- Explorer : l'univers filtre côté serveur (`categories[]`, OU entre les catégories de l'univers).
 
 ## Critères d'acceptation
 - [x] Aucune fiche, carte ni page de recherche n'affiche un verbe hors filtres avancés et résumé ; aucune clé Engelstein dans le front

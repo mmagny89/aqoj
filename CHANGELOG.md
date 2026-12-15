@@ -10,6 +10,21 @@ version devient le texte de sa release GitHub.
 
 ## [Non publié]
 
+### Modifié
+
+- **Un vocabulaire courant à la place d'une centaine d'étiquettes** : le joueur ne voit plus que **8 genres** (Enfants, Coopératif, Duo,
+  Enquête, Ambiance, Rapide, Familial, Stratégie, trois au plus par jeu) et **10 univers** (Fantastique, SF, Histoire, Nature et animaux,
+  Horreur, Crime et espionnage, Aventure et pirates, Ville et commerce, Pop culture, Abstrait). Les périodes historiques (Guerre de Corée…) disparaissent.
+- **Filtres avancés repliés** : treize façons de jouer (« placer ses ouvriers », « construire son paquet », « bluffer et déduire »…), accessibles
+  au clavier, remplacent le vocabulaire de spécialiste. Le filtre par univers d'Explorer cherche désormais dans tout le catalogue.
+- **Fiche d'un jeu** : genres, univers, étiquettes « Jouable en solo » et « Campagne », mécaniques BGG précises repliées.
+- **Recommandations et similarité** : calculées sur les façons de jouer ; le score de similarité compte façons de jouer 30 %, catégories 20 %,
+  mécaniques BGG 15 %, complexité 15 %, joueurs 10 %, durée 10 %.
+- **Goûts** : le questionnaire propose les huit genres (six au plus). **Les goûts déjà déclarés sont remis à zéro** : à redéclarer dans Mon compte.
+- **Administration** : les mécaniques BGG se rattachent à un verbe d'action, un attribut ou restent neutres ; les catégories à un univers.
+- API : `catalogue:read` ne publie plus `mechanicFamilies`, `detectedEngines` ni `primaryEngine` ; la fiche d'un jeu ne rend plus
+  `mechanicsByFamily` ni `primaryFamilies`. La recherche accepte `verbs[]` et `categories[]`.
+
 ## [0.2.0] - 2026-11-21
 
 ### Ajouté

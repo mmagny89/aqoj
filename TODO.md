@@ -19,12 +19,13 @@ Constat : le joueur voit une centaine d'étiquettes, dans trois systèmes qui se
 - 26 « types » qui mélangent mécaniques, publics et formats.
 - Des doublons entre ces systèmes : Contrôle de territoire / de zone, Temps réel, Adresse.
 
-À faire :
-- [ ] **Table de correspondance** des ~100 étiquettes actuelles vers les nouvelles, à valider avant tout code.
-- [ ] **Environ 8 familles grand public**, calculées côté serveur à partir des données BGG (poids, joueurs, mécaniques, catégories) : Ambiance, Familial, Coopératif, Duo, Enfants, Enquête, Stratégie, Rapide.
-- [ ] **Environ 10 univers au lieu de 56 thèmes** : Fantastique, SF, Histoire, Nature et animaux, Horreur, Enquête et crime, Aventure et pirates, Ville et commerce, Pop culture, Abstrait.
-- [ ] **Familles Engelstein en interne** : elles continuent de servir à la similarité et au « Pourquoi ce jeu ? », et ne sont visibles que dans les filtres avancés, repliés.
-- [ ] **Dictionnaire en langage courant** : chaque famille traduite en verbes d'action (« poser des tuiles », « gérer ses ressources »). Il sert aussi au résumé en 30 secondes (§3).
+Fait (lots 0 à 3, `docs/pilotage/backlog.md`) :
+- [x] **Table de correspondance** validée (`docs/specifications/taxonomie-correspondance.md`).
+- [x] **8 genres grand public**, calculés côté serveur.
+- [x] **10 univers au lieu de 56 thèmes.**
+- [x] **Modèle Engelstein supprimé** (décision du 2026-12-15) : remplacé par 13 verbes d'action, visibles seulement dans les filtres avancés, repliés.
+- [x] **Dictionnaire en langage courant** : chaque verbe a son libellé (« poser des tuiles », « gérer ses ressources »). Il sert aussi au résumé en 30 secondes (§3).
+- [ ] **Recalage des poids de la similarité** sur 10 jeux de référence choisis avec Mylène (fiche F06).
 
 ## 2. Inscription réservée aux adhérents — authentification, *fiche*, accord requis avant de commencer
 
