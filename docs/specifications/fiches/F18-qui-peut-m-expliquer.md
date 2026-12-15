@@ -1,6 +1,6 @@
 # F18 — Qui peut m'expliquer ?
 
-Statut : validée · Taille : M · Dépend de : F00 (ludothèque F07–F09 livrée)
+Statut : livrée · Taille : M · Dépend de : F00 (ludothèque F07–F09 livrée)
 
 ## Récit
 En tant que membre, je veux voir qui est volontaire pour m'expliquer un jeu, afin de le découvrir avec quelqu'un plutôt qu'avec la règle ; en tant que possesseur, je veux choisir d'être affiché ou non.

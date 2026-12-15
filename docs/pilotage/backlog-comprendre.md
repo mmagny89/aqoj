@@ -22,4 +22,4 @@ Préalables : clé d'API YouTube (Mylène) et identifiant de la playlist. F16 pu
 ## Lot 3 — Qui peut m'expliquer ?
 | Fiche | Taille | Dépend de | En parallèle avec | Statut |
 |---|---|---|---|---|
-| F18 Qui peut m'expliquer ? | M | F00 | lot 2 (fichiers distincts, sauf `GameDetailPage.jsx` et `GET /api/games/{id}` : à suivre, pas en parallèle de F17) | validée |
+| F18 Qui peut m'expliquer ? | M | F00 | lot 2 (fichiers distincts, sauf `GameDetailPage.jsx` et `GET /api/games/{id}` : à suivre, pas en parallèle de F17) | livrée |
