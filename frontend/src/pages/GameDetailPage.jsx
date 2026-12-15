@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { getGame, createSession, getSimilarGames } from '../api'
 import GameCard, { coverColor, initials } from '../components/GameCard'
 import { AddPlayIcon } from '../components/icons'
+import OwnedToggle from '../components/OwnedToggle'
 import { ErrorMessage, inputClass } from '../components/forms'
 import { familyLabel, attributeLabels } from '../utils/verbes'
 import { frenchEditionLabel, gameImage, originalEditionLabel } from '../utils/game'
@@ -338,7 +339,10 @@ export default function GameDetailPage() {
             </dl>
 
             {/* Bouton Enregistrer une partie */}
-            <div className="mt-auto pt-2 border-t border-stone-100">
+            <div className="mt-auto space-y-2 pt-2 border-t border-stone-100">
+              {typeof game.owned === 'boolean' && (
+                <OwnedToggle key={game.id} gameId={game.id} owned={game.owned} />
+              )}
               {sessionDone ? (
                 <div role="status" className="flex items-center gap-3 font-bold text-brand-green">
                   <span>Partie enregistrée</span>

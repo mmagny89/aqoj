@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import GameDetailPage from './GameDetailPage'
 
-vi.mock('../api', () => ({ getGame: vi.fn(), getSimilarGames: vi.fn(), createSession: vi.fn() }))
+vi.mock('../api', () => ({ getGame: vi.fn(), getSimilarGames: vi.fn(), createSession: vi.fn(), addToLibrary: vi.fn(), removeFromLibrary: vi.fn() }))
 import { getGame, getSimilarGames, createSession } from '../api'
 
 const EN = 'Build a palace and score points with your tiles. '.repeat(10).trim()
@@ -160,5 +160,20 @@ describe('GameDetailPage : extensions et fiche technique', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer la partie' }))
 
     expect((await screen.findAllByRole('status'))[0]).toHaveTextContent('Partie enregistrée')
+  })
+})
+
+describe('GameDetailPage : « Je l’ai »', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  // F08-S11
+  it('propose « Je ne l’ai plus » pour un jeu possédé, et rien quand la possession est inconnue', async () => {
+    const { unmount } = renderPage({ owned: true })
+    expect(await screen.findByRole('button', { name: 'Je ne l’ai plus' })).toHaveAttribute('aria-pressed', 'true')
+    unmount()
+
+    renderPage({})
+    await screen.findByRole('heading', { name: 'Azul' })
+    expect(screen.queryByRole('button', { name: /Je l’ai|Je ne l’ai plus/ })).not.toBeInTheDocument()
   })
 })
