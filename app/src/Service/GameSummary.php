@@ -114,6 +114,10 @@ final class GameSummary
         if ($max < 1) {
             return null;
         }
+        // 1/1 est la valeur par défaut d'une fiche jamais enrichie : sans durée ni sondage, c'est une donnée absente, pas un jeu solo.
+        if (1 === $min && 1 === $max && $game->getPlayingTime() <= 0 && [] === ($game->getBestPlayers() ?? [])) {
+            return null;
+        }
 
         $range = $min >= $max || $min < 1
             ? $max.(1 === $max ? ' joueur' : ' joueurs')

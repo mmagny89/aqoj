@@ -26,6 +26,12 @@ final class GameSummaryTest extends TestCase
         );
     }
 
+    // Revue : les joueurs 1/1 par défaut d'une fiche jamais enrichie ne s'affichent pas
+    public function testLesJoueursParDefautNeSAffichentPas(): void
+    {
+        self::assertSame('', GameSummary::text(new Game()));
+    }
+
     // F14-S02 : non enrichi, ni niveau ni durée, aucun « 0 »
     public function testUnJeuNonEnrichiOmetNiveauEtDuree(): void
     {
