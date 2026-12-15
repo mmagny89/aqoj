@@ -129,6 +129,12 @@ final class UniversTest extends ApiTestCase
         $this->call($client, 'PUT', '/api/admin/theme-mappings/'.$id, ['themeGroup' => 'historical'], $token);
         self::assertResponseStatusCodeSame(422);
 
+        $this->call($client, 'PUT', '/api/admin/theme-mappings/'.$id, ['themeGroup' => ['sf']], $token);
+        self::assertResponseStatusCodeSame(422);
+
+        $this->call($client, 'POST', '/api/admin/theme-mappings', ['bggCategory' => 'Zz Tableau', 'themeGroup' => 5], $token);
+        self::assertResponseStatusCodeSame(422);
+
         $this->call($client, 'PUT', '/api/admin/theme-mappings/'.$id, ['themeGroup' => 'hidden'], $token);
         self::assertResponseIsSuccessful();
     }

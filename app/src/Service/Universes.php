@@ -31,9 +31,9 @@ final class Universes
     public const HIDDEN_LABEL = 'Masqué';
 
     /** Une clé acceptée par l'administration : un univers ou `hidden`. */
-    public static function isGroup(?string $key): bool
+    public static function isGroup(mixed $key): bool
     {
-        return self::HIDDEN === $key || (null !== $key && isset(self::ALL[$key]));
+        return \is_string($key) && (self::HIDDEN === $key || isset(self::ALL[$key]));
     }
 
     /** @return array{label: string, emoji: string} */
