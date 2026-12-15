@@ -258,3 +258,26 @@ describe('GameDetailPage : mot de l’asso', () => {
     expect(screen.queryByRole('button', { name: /mot de l’asso/i })).not.toBeInTheDocument()
   })
 })
+
+describe('GameDetailPage : vidéo de règle (F17)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    useAuth.mockReturnValue({ user: { id: 1 } })
+  })
+
+  // F17-S01
+  it('propose la vidéo quand le jeu en a une, sans cadre avant le clic', async () => {
+    const { container } = renderPage({ ruleVideo: { youtubeId: 'yt7', title: 'Ludochrono - Azul' } })
+
+    expect(await screen.findByRole('button', { name: /Voir la règle en vidéo/ })).toBeInTheDocument()
+    expect(container.querySelector('iframe')).toBeNull()
+  })
+
+  // F17-S04
+  it('n’affiche aucun bouton sans vidéo', async () => {
+    renderPage({ ruleVideo: null })
+
+    await screen.findByRole('heading', { name: 'Azul' })
+    expect(screen.queryByRole('button', { name: /règle en vidéo/ })).not.toBeInTheDocument()
+  })
+})

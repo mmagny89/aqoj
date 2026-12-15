@@ -109,6 +109,13 @@ export const getGame = (id) => request(`/games/${id}`)
 export const putAssociationNote = (id, note) =>
   request(`/games/${id}/association-note`, { method: 'PUT', body: JSON.stringify({ note }) })
 
+// F17 : file d'arbitrage des vidéos de règles (admin). Chaque geste est idempotent ; `replace` confirme le remplacement.
+export const getAdminVideos = () => request('/admin/videos')
+export const attachRuleVideo = (id, gameId, replace = false) =>
+  request(`/admin/videos/${id}/attach`, { method: 'POST', body: JSON.stringify({ gameId, replace }) })
+export const ignoreRuleVideo = (id) => request(`/admin/videos/${id}/ignore`, { method: 'POST' })
+export const detachRuleVideo = (id) => request(`/admin/videos/${id}/detach`, { method: 'POST' })
+
 // « Je l'ai » / « Je ne l'ai plus » : idempotents ; 429 au-delà de 120 écritures par heure (le message vient de l'API).
 export const addToLibrary = (id) => request(`/library/${id}`, { method: 'PUT' })
 export const removeFromLibrary = (id) => request(`/library/${id}`, { method: 'DELETE' })

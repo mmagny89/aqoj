@@ -19,6 +19,7 @@ const GROUPS = [
       { to: '/admin/membres', label: 'Membres' },
       { to: '/admin/communaute', label: 'Communauté' },
       { to: '/admin/mappings', label: 'Mappings', badgeKey: 'unmapped' },
+      { to: '/admin/videos', label: 'Vidéos' },
     ],
   },
 ]

@@ -5,6 +5,7 @@ import GameCard, { coverColor, initials } from '../components/GameCard'
 import { AddPlayIcon } from '../components/icons'
 import OwnedToggle from '../components/OwnedToggle'
 import AssociationNote from '../components/AssociationNote'
+import RuleVideo from '../components/RuleVideo'
 import { useAuth } from '../context/AuthContext'
 import { ErrorMessage, inputClass } from '../components/forms'
 import { familyLabel, attributeLabels } from '../utils/verbes'
@@ -289,6 +290,7 @@ export default function GameDetailPage() {
                 note={game.associationNote}
                 canEdit={Boolean(auth?.user?.isAnimator || auth?.user?.isAdmin) && !game.isExpansion}
               />
+              <RuleVideo key={game.id} video={game.ruleVideo} />
               {hasFrName && (
                 <p className="text-sm text-stone-500 mt-0.5">{game.nameOriginal}</p>
               )}

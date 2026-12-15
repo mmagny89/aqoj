@@ -20,6 +20,7 @@ import {
   AdminCataloguePage, AdminCommunityPage, AdminExplorerPage, AdminJobsPage, AdminMappingsPage, AdminMembersPage, AdminOverviewPage,
 } from './pages/AdminPages'
 import AdminThemesPage from './pages/AdminThemesPage'
+import AdminVideosPage from './pages/AdminVideosPage'
 import HelpPage from './pages/HelpPage'
 import LegalNoticePage from './pages/LegalNoticePage'
 import PrivacyPage from './pages/PrivacyPage'
@@ -79,6 +80,7 @@ export default function App() {
             <Route path="mappings" element={<AdminMappingsPage />} />
             <Route path="mappings/mecaniques" element={<AdminMechanicsPage />} />
             <Route path="mappings/themes" element={<AdminThemesPage />} />
+            <Route path="videos" element={<AdminVideosPage />} />
           </Route>
           {/* Anciennes adresses */}
           <Route path="/admin/mecaniques" element={<Navigate to="/admin/mappings/mecaniques" replace />} />
