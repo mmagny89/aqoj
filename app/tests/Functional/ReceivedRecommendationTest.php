@@ -52,7 +52,7 @@ final class ReceivedRecommendationTest extends ApiTestCase
         $r = $this->call($client, 'GET', '/api/user/recommendations', null, $token);
         self::assertResponseIsSuccessful();
 
-        return $r;
+        return array_values($r);
     }
 
     private function recoId(int $jeu, ?string $emailDest = null): int
@@ -176,7 +176,7 @@ final class ReceivedRecommendationTest extends ApiTestCase
         for ($i = 1; $i <= 7; ++$i) {
             $jeux[$i] = $this->jeu("Zzrcv S06 $i");
             $this->envoyer($client, $anim, $jeux[$i], 'all');
-            $this->conn()->executeStatement("UPDATE association_recommendation SET created_at = NOW() - make_interval(mins => ?) WHERE game_id = ?", [8 - $i, $jeux[$i]]);
+            $this->conn()->executeStatement('UPDATE association_recommendation SET created_at = NOW() - make_interval(mins => ?) WHERE game_id = ?', [8 - $i, $jeux[$i]]);
         }
         // Même jeu conseillé deux fois (à moi, puis à tous) : la plus récente l'emporte.
         $this->envoyer($client, $autre, $jeux[7], ['email' => 'rcv-s06-m@example.test'], 'Mot le plus récent', 'Dana');
