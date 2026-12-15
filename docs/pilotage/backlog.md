@@ -27,6 +27,6 @@ Contient le recalage des poids sur 10 jeux de référence (revue de Mylène).
 ## Lot 3 — Interface
 | Fiche | Taille | Dépend de | En parallèle avec | Statut |
 |---|---|---|---|---|
-| F03 Affichage et filtres | M | F01, F02, F04, F06 | — | validée |
+| F03 Affichage et filtres | M | F01, F02, F04, F06 | — | livrée (develop) |
 
 Préalable à `/realiser` : table de correspondance validée (`taxonomie-correspondance.md` §6).
