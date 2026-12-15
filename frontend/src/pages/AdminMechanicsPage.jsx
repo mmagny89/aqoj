@@ -4,7 +4,7 @@ import {
   createMechanicMapping,
   updateMechanicMapping,
   deleteMechanicMapping,
-  recomputeMechanicFamilies,
+  recomputeActionVerbs,
 } from '../api'
 import { useAuth } from '../context/AuthContext'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -83,7 +83,7 @@ export default function AdminMechanicsPage() {
     setRecomputing(true)
     setRecomputeResult(null)
     try {
-      const result = await recomputeMechanicFamilies()
+      const result = await recomputeActionVerbs()
       setRecomputeResult(`${result.updated} jeux mis à jour.`)
     } catch (e) {
       setRecomputeResult(`Erreur : ${e.message}`)

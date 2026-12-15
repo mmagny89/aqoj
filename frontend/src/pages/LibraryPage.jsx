@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { getLibrary, getUserPreferences, recomputeUserPreferences } from '../api'
 import { useAuth } from '../context/AuthContext'
 import GameCard from '../components/GameCard'
-import { familyLabel, familyColor, SUPPORT_COLOR } from '../utils/engelstein'
+import { familyLabel, isFamily } from '../utils/verbes'
+import { useThemeMappings } from '../hooks/useThemeMappings'
 
 /* ── Hook pour un onglet paginé ────────────────────────────────────────── */
 // isExpansion: true = extensions seulement, false = base seulement, null = tous
@@ -100,11 +101,12 @@ function PrefGroup({ title, children }) {
 }
 
 function MechanicPrefsBlock({ prefs }) {
+  const { byBgg } = useThemeMappings()
   if (!prefs) return null
-  const engines   = prefs.topEngines   ?? []
-  const support   = prefs.topSupport   ?? []
-  const cats      = prefs.topCategories ?? []
-  if (engines.length + support.length + cats.length === 0 && !(prefs.coverage?.total > 0)) return null
+  // Familles grand public (les verbes d'action restent dans les filtres avancés) et univers des catégories favorites.
+  const families  = (prefs.rankedFamilies ?? []).filter(isFamily).slice(0, 4)
+  const universes = [...new Map((prefs.topCategories ?? []).map(c => byBgg.get(c)).filter(Boolean).map(u => [u.key, u])).values()]
+  if (families.length + universes.length === 0 && !(prefs.coverage?.total > 0)) return null
 
   return (
     <section aria-labelledby="titre-styles" className="panel flex flex-col gap-4 p-5">
@@ -113,28 +115,25 @@ function MechanicPrefsBlock({ prefs }) {
         <span className="text-sm text-stone-600">Calculés depuis votre collection (BGG ou MyLudo), vos notes et vos parties</span>
       </div>
 
-      {engines.length > 0 && (
-        <PrefGroup title="Moteurs favoris">
-          {engines.map((key, i) => (
-            <span key={key} className={`rounded-full border px-3 py-1.5 text-sm font-bold ${familyColor(key)}`}>
+      {families.length > 0 && (
+        <PrefGroup title="Genres favoris">
+          {families.map((key, i) => (
+            <span key={key} className="rounded-full border-2 border-ink/40 bg-cream px-3 py-1.5 text-sm font-bold">
               {i === 0 && <span aria-hidden="true">★ </span>}
               {familyLabel(key)}
+              {i === 0 && <span className="sr-only"> (le plus fréquent)</span>}
             </span>
           ))}
         </PrefGroup>
       )}
 
-      {support.length > 0 && (
-        <PrefGroup title="Mécaniques de support">
-          {support.map(key => (
-            <span key={key} className={`rounded-full border px-3 py-1.5 text-sm font-bold ${SUPPORT_COLOR}`}>{familyLabel(key)}</span>
+      {universes.length > 0 && (
+        <PrefGroup title="Univers favoris">
+          {universes.map(u => (
+            <span key={u.key} className="badge bg-amber-100 !text-sm">
+              {u.emoji && <span aria-hidden="true" className="mr-1">{u.emoji}</span>}{u.label}
+            </span>
           ))}
-        </PrefGroup>
-      )}
-
-      {cats.length > 0 && (
-        <PrefGroup title="Thèmes favoris">
-          {cats.map(cat => <span key={cat} className="badge bg-amber-100 !text-sm">{cat}</span>)}
         </PrefGroup>
       )}
 

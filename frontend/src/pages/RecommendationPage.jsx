@@ -9,7 +9,8 @@ import { storedDifficulty, storeDifficulty } from '../utils/difficulte'
 import { ClearFilters, Gauge, PlayedRow, ScenarioRow } from '../components/ContextFilters'
 import { useContextFilters } from '../hooks/useContextFilters'
 import { AGES, DURATION_STEPS, FITS, PLAYER_STEPS, PLAYERS, WEIGHTS, activeCount, durationLabel, filtersToApi } from '../utils/contexte'
-import { ENGINES, SUPPORT_FAMILIES, EXTRA_FAMILIES, familyLabel } from '../utils/engelstein'
+import VerbFilters from '../components/VerbFilters'
+import { FAMILIES, familyLabel, isFamily } from '../utils/verbes'
 
 /* ── Chip sélectionnable ─────────────────────────────────────────────── */
 function Chip({ active, onClick, icon, label, small = true }) {
@@ -174,6 +175,7 @@ export default function RecommendationPage() {
     setContextRaw(prev => ({ ...prev, players: 4, maxTime: 60, weight: storedDifficulty() }))
   }, [fromUrl, setContextRaw])
   const [selectedFamilies,   setSelectedFamilies]   = useState([])
+  const [selectedVerbs,      setSelectedVerbs]      = useState([])
   const [selectedCategories, setSelectedCategories] = useState([])
   const [results,            setResults]            = useState(EMPTY_RESULTS)
   const [totals,             setTotals]             = useState({})
@@ -194,8 +196,8 @@ export default function RecommendationPage() {
         if (prefs?.table && !fromUrl) {
           setContextRaw(prev => ({ ...prev, players: prefs.table.players, maxTime: prefs.table.maxTime }))
         }
-        const favorites = [...new Set([...(prefs?.declaredFamilies ?? []), ...(prefs?.topEngines ?? [])])]
-        setSelectedFamilies(favorites)
+        // Les goûts déclarés (familles grand public) sont présélectionnés ; les verbes ne le sont jamais, ils sont repliés.
+        setSelectedFamilies((prefs?.declaredFamilies ?? []).filter(isFamily))
       }).catch(() => {}).finally(() => setReady(true))
     }
     getThemeMappings().then(list => {
@@ -207,8 +209,9 @@ export default function RecommendationPage() {
   }, [user, fromUrl, setContextRaw])
 
   const toggle    = (key)   => setSelectedFamilies(prev   => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key])
+  const toggleVerb = (key)  => setSelectedVerbs(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key])
   const toggleCat = (label) => setSelectedCategories(prev => prev.includes(label) ? prev.filter(l => l !== label) : [...prev, label])
-  const clearAll  = () => { setSelectedFamilies([]); setSelectedCategories([]) }
+  const clearAll  = () => { setSelectedFamilies([]); setSelectedVerbs([]); setSelectedCategories([]) }
 
   // Résultats en direct : tout changement de critère relance les trois recherches (légère attente pour le curseur de durée).
   const firstLoad = useRef(true)
@@ -218,7 +221,7 @@ export default function RecommendationPage() {
     if (!user || !ready) return
     let current = true
     const expandedCats = selectedCategories.flatMap(label => themeLabelToCats[label] ?? [])
-    const params = { ...filtersToApi(JSON.parse(contextKey)), families: selectedFamilies, categories: expandedCats }
+    const params = { ...filtersToApi(JSON.parse(contextKey)), families: selectedFamilies, verbs: selectedVerbs, categories: expandedCats }
     searchRef.current.token++
     searchRef.current.params = params
 
@@ -250,7 +253,7 @@ export default function RecommendationPage() {
     }, 250)
 
     return () => { current = false; clearTimeout(timer) }
-  }, [user, ready, contextKey, selectedFamilies, selectedCategories, themeLabelToCats])
+  }, [user, ready, contextKey, selectedFamilies, selectedVerbs, selectedCategories, themeLabelToCats])
 
   // Charge une page d'un type de fiche (la première pour les extensions, à la demande) avec les critères de la recherche en cours.
   const loadList = (key, listType, page) => {
@@ -287,7 +290,7 @@ export default function RecommendationPage() {
     </div>
   )
 
-  const activeFiltersCount = selectedFamilies.length + selectedCategories.length
+  const activeFiltersCount = selectedFamilies.length + selectedVerbs.length + selectedCategories.length
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
@@ -369,38 +372,10 @@ export default function RecommendationPage() {
               </div>
             </FilterSection>
 
-            {/* Moteurs Engelstein */}
-            <FilterSection title="Style / Moteur" active={hasAny(selectedFamilies, Object.keys(ENGINES))}>
+            {/* Familles grand public : les goûts déclarés sont présélectionnés */}
+            <FilterSection title="Genre de jeu" active={hasAny(selectedFamilies, Object.keys(FAMILIES))}>
               <div className="flex flex-wrap gap-1.5">
-                {Object.keys(ENGINES).map(key => (
-                  <Chip
-                    key={key}
-                    active={selectedFamilies.includes(key)}
-                    onClick={() => toggle(key)}
-                    label={familyLabel(key)}
-                  />
-                ))}
-              </div>
-            </FilterSection>
-
-            {/* Mécaniques de support */}
-            <FilterSection title="Mécaniques" active={hasAny(selectedFamilies, Object.keys(SUPPORT_FAMILIES))}>
-              <div className="flex flex-wrap gap-1.5">
-                {Object.keys(SUPPORT_FAMILIES).map(key => (
-                  <Chip
-                    key={key}
-                    active={selectedFamilies.includes(key)}
-                    onClick={() => toggle(key)}
-                    label={familyLabel(key)}
-                  />
-                ))}
-              </div>
-            </FilterSection>
-
-            {/* Caractéristiques */}
-            <FilterSection title="Caractéristiques" active={hasAny(selectedFamilies, Object.keys(EXTRA_FAMILIES))}>
-              <div className="flex flex-wrap gap-1.5">
-                {Object.keys(EXTRA_FAMILIES).map(key => (
+                {Object.keys(FAMILIES).map(key => (
                   <Chip
                     key={key}
                     active={selectedFamilies.includes(key)}
@@ -428,6 +403,9 @@ export default function RecommendationPage() {
                 </div>
               </FilterSection>
             )}
+
+            {/* Filtres avancés : les 13 verbes d'action, repliés par défaut */}
+            <VerbFilters selected={selectedVerbs} onToggle={toggleVerb} id="reco-verbes" className="mt-1" />
           </aside>
 
           {/* ── Bouton mobile toggle filtres ─────────────────────────── */}

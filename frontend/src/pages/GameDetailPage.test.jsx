@@ -15,7 +15,7 @@ const base = {
   yearPublished: 2017, publisherOriginal: 'Plan B Games', editionFrPublisher: 'Next Move Games', editionFrYear: 2018,
   editionFrImageUrl: 'https://cf.geekdo-images.com/boite-fr.jpg', imageUrl: 'https://cf.geekdo-images.com/origine.jpg',
   description: EN, descriptionFr: null, descriptionFrPending: false,
-  mechanicsByFamily: {}, primaryFamilies: [], expansions: [], baseGames: [], siblingExpansions: [], categories: [], mechanics: [],
+  audienceFamilies: [], universes: [], actionVerbs: [], expansions: [], baseGames: [], siblingExpansions: [], categories: [], mechanics: [],
 }
 
 const renderPage = (game) => {
@@ -104,19 +104,31 @@ describe('GameDetailPage : extensions et fiche technique', () => {
     expect(screen.queryByRole('button', { name: /peu de votes/ })).not.toBeInTheDocument()
   })
 
-  it('range le technique dans une fiche compacte, avec le détail BGG replié', async () => {
+  // F03-S01 : « Coopératif » visible, aucune clé ni libellé Engelstein, aucun verbe d'action
+  it('affiche familles grand public et univers, mécaniques précises repliées, aucun verbe', async () => {
     renderPage({
-      primaryFamilies: [{ family: 'worker_placement', isEngine: true }],
-      mechanicFamilies: ['worker_placement', 'randomness'],
-      mechanicsByFamily: { worker_placement: ['Worker Placement'], randomness: ['Dice Rolling'] },
+      audienceFamilies: ['cooperatif', 'duo'],
+      universes: [{ key: 'fantastique', label: 'Fantastique', emoji: '🧙' }],
+      actionVerbs: ['ouvriers', 'moteur'],
       mechanics: ['Worker Placement', 'Dice Rolling', 'Hand Management'],
     })
 
     expect(await screen.findByRole('heading', { name: 'Fiche technique' })).toBeInTheDocument()
-    const detail = screen.getByText('Détail des mécaniques BGG').closest('details')
+    expect(screen.getByText('Coopératif')).toBeInTheDocument()
+    expect(screen.getByText('Duo')).toBeInTheDocument()
+    expect(screen.getByText('Fantastique')).toBeInTheDocument()
+    expect(screen.queryByText(/Coopération|placer ses ouvriers|construire un moteur/i)).not.toBeInTheDocument()
+    const detail = screen.getByText('Mécaniques précises (BGG)').closest('details')
     expect(detail).not.toHaveAttribute('open')
     expect(detail).toHaveTextContent('Hand Management')
-    expect(screen.queryByText('Mécaniques BGG (brut)')).not.toBeInTheDocument()
+  })
+
+  it('n’affiche aucun libellé de période historique ni « inconnu » pour un jeu sans famille', async () => {
+    renderPage({ audienceFamilies: [], universes: [], categories: ['Korean War'], mechanics: [] })
+
+    await screen.findByRole('heading', { name: 'Azul' })
+    expect(screen.queryByText(/Guerre de Corée|Korean|inconnu|à classer/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Fiche technique' })).not.toBeInTheDocument()
   })
 
   it('enregistre une partie depuis le bloc, et affiche l’erreur sans alerte du navigateur', async () => {

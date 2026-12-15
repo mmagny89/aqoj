@@ -17,6 +17,23 @@ describe('GameCard', () => {
     expect(screen.getByText('★ 7.1')).toBeInTheDocument()
   })
 
+  // F03-S01 : la carte affiche les familles grand public, jamais un verbe d'action ni une clé Engelstein
+  it('affiche les familles grand public et aucun verbe', () => {
+    renderCard({ game: { ...game, audienceFamilies: ['cooperatif', 'duo'], actionVerbs: ['ouvriers', 'moteur'] } })
+
+    expect(screen.getByText('Coopératif')).toBeInTheDocument()
+    expect(screen.getByText('Duo')).toBeInTheDocument()
+    expect(screen.queryByText(/ouvriers|moteur|Coopération/i)).not.toBeInTheDocument()
+  })
+
+  // F03 règle « un jeu sans famille » : rien d'affiché, pas de « inconnu »
+  it('n’affiche rien pour un jeu sans famille', () => {
+    renderCard({ game: { ...game, audienceFamilies: [] } })
+
+    expect(screen.queryByText(/inconnu|à classer/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+  })
+
   it('dit « idéal à N » et ce qu’on ignore du jeu quand des filtres de contexte sont actifs', () => {
     const filters = { players: 4, fit: null, maxTime: 60, weight: 'light', coop: null, age: null, played: null }
     renderCard({ context: filters, game: { ...game, bestPlayers: [4], recommendedPlayers: [3, 4], playingTime: 0, complexity: 0 } })
@@ -34,13 +51,13 @@ describe('GameCard', () => {
 
   it('dit pourquoi le jeu est proposé et offre les deux retours', async () => {
     const onFeedback = vi.fn()
-    renderCard({ why: { liked: null, families: ['auction', 'cooperation'] }, onFeedback })
+    renderCard({ why: { liked: null, families: ['cooperatif', 'duo', 'moteur'] }, onFeedback })
 
     // Discret : replié tant qu'on ne le demande pas.
     expect(screen.getByTestId('why')).not.toHaveAttribute('open')
     await userEvent.click(screen.getByText('Pourquoi ce jeu ?'))
     expect(screen.getByTestId('why')).toHaveAttribute('open')
-    expect(screen.getByTestId('why')).toHaveTextContent(/Pourquoi ce jeu \?Vous aimez les mécaniques\s*:/)
+    expect(screen.getByTestId('why')).toHaveTextContent(/Pourquoi ce jeu \?Vous aimez ces styles de jeu\s*:/)
     expect(screen.getByRole('list', { name: '' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Déjà joué, bof/ }))
     expect(onFeedback).toHaveBeenCalledWith(game, 'played_meh', null)

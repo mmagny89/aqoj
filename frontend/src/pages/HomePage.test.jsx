@@ -56,13 +56,13 @@ describe('HomePage', () => {
       getHomeRecommendations.mockResolvedValue({
         ...froid,
         hasHistory: true,
-        recent: [{ game: jeu, reason: '', why: { liked: { id: 9, name: 'Catan' }, families: ['deck_building'] } }],
+        recent: [{ game: jeu, reason: '', why: { liked: { id: 9, name: 'Catan' }, families: ['cooperatif'] } }],
       })
       setGameFeedback.mockResolvedValue({})
       clearGameFeedback.mockResolvedValue(null)
       render(<MemoryRouter><HomePage /></MemoryRouter>)
 
-      expect(await screen.findByTestId('why')).toHaveTextContent(/Parce que vous avez aimé Catan, et que vous aimez la mécanique\s*:/)
+      expect(await screen.findByTestId('why')).toHaveTextContent(/Parce que vous avez aimé Catan, et que vous aimez ce style de jeu\s*:/)
 
       await userEvent.click(screen.getByRole('button', { name: /Pas intéressé/ }))
       expect(setGameFeedback).toHaveBeenCalledWith(1, 'not_interested')
@@ -140,7 +140,7 @@ describe('HomePage', () => {
     it('regroupe nouveautés, oubliés et époques en onglets', async () => {
       const ancien = { ...jeu, id: 2, name: 'Jeu Oublié' }
       const classique = { ...jeu, id: 3, name: 'Jeu Classique' }
-      getHomeRecommendations.mockResolvedValue({ ...froid, coldStart: false, families: ['cooperation'], declared: ['cooperation'], byDecade: { Classiques: [{ game: classique, reason: 'Culte' }] } })
+      getHomeRecommendations.mockResolvedValue({ ...froid, coldStart: false, families: ['cooperatif'], declared: ['cooperatif'], byDecade: { Classiques: [{ game: classique, reason: 'Culte' }] } })
       getForgottenGems.mockResolvedValue([{ game: ancien, reason: 'Pas joué depuis un an' }])
       render(<MemoryRouter><HomePage /></MemoryRouter>)
 
@@ -163,7 +163,7 @@ describe('HomePage', () => {
 
   describe('connecté : pour votre table', () => {
     const jeu = (id, name) => ({ id, name, yearPublished: 2024, ratingBgg: 7.5, minPlayers: 2, maxPlayers: 4, playingTime: 30, complexity: 2 })
-    const reco = { families: ['cooperation'], recent: [], byDecade: {}, coldStart: false, declared: ['cooperation'] }
+    const reco = { families: ['cooperatif'], recent: [], byDecade: {}, coldStart: false, declared: ['cooperatif'] }
 
     beforeEach(() => {
       auth.user = { id: 1, email: 'a@example.test' }
@@ -254,7 +254,7 @@ describe('HomePage', () => {
     })
 
     it('invite à renseigner ses goûts quand le profil vient de l’historique, et se tait une semaine après « Plus tard »', async () => {
-      getHomeRecommendations.mockResolvedValue({ ...reco, declared: [], families: ['auction'] })
+      getHomeRecommendations.mockResolvedValue({ ...reco, declared: [], families: ['duo'] })
       const { unmount } = render(<MemoryRouter><HomePage /></MemoryRouter>)
 
       expect(await screen.findByRole('link', { name: 'Choisir mes goûts' })).toHaveAttribute('href', '/compte#gouts')

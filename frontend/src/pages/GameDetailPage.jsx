@@ -4,8 +4,7 @@ import { getGame, createSession, getSimilarGames } from '../api'
 import GameCard, { coverColor, initials } from '../components/GameCard'
 import { AddPlayIcon } from '../components/icons'
 import { ErrorMessage, inputClass } from '../components/forms'
-import { familyLabel, familyColor, isEngine, isExtra } from '../utils/engelstein'
-import { groupCategories } from '../utils/categories'
+import { familyLabel } from '../utils/verbes'
 import { frenchEditionLabel, gameImage, originalEditionLabel } from '../utils/game'
 
 /* ── Complexité visuelle ─────────────────────────────────────────────── */
@@ -225,15 +224,10 @@ export default function GameDetailPage() {
     ? `${game.minPlayers} joueur${game.minPlayers > 1 ? 's' : ''}`
     : `${game.minPlayers}–${game.maxPlayers} joueurs`
 
-  const primaryFamilies = game.primaryFamilies ?? []
-  const primaryKeys     = primaryFamilies.map(p => p.family)
-  const extraKeys       = (game.mechanicFamilies ?? []).filter(k => isExtra(k))
-  const supportKeys     = (game.mechanicFamilies ?? [])
-    .filter(k => !isEngine(k) && !isExtra(k) && !primaryKeys.includes(k))
-  const byFamily        = game.mechanicsByFamily ?? {}
-  const hasEngines      = primaryFamilies.some(p => p.isEngine)
-  const mappedMechanics = Object.values(byFamily).flat()
-  const unmappedBgg = (game.mechanics ?? []).filter(m => !mappedMechanics.includes(m))
+  // Familles grand public et univers : les verbes d'action n'apparaissent ni ici ni sur la fiche (filtres avancés seulement).
+  const families  = game.audienceFamilies ?? []
+  const universes = game.universes ?? []
+  const bggMechanics = game.mechanics ?? []
 
   // game.name = nom d'affichage FR si dispo, sinon EN original
   // game.nameOriginal = nom BGG anglais original
@@ -395,62 +389,45 @@ export default function GameDetailPage() {
         </div>
       )}
 
-      {/* ── Fiche technique : tout ce qui relève du classement du site, en bref ─ */}
-      {(() => {
-        const { themes, types, other } = groupCategories(game.categories ?? [])
-        const rows = [
-          { label: hasEngines ? 'Moteur' : 'Style', keys: primaryKeys, tone: 'engine' },
-          { label: 'Support', keys: supportKeys },
-          { label: 'Traits', keys: extraKeys },
-        ].filter(r => r.keys.length > 0)
-        const pills = [
-          { label: 'Thèmes', items: themes.map(t => `${t.emoji ? t.emoji + ' ' : ''}${t.label}`) },
-          { label: 'Type', items: types.map(t => `${t.emoji ? t.emoji + ' ' : ''}${t.label}`) },
-          { label: 'Autres', items: other.map(o => o.name) },
-        ].filter(r => r.items.length > 0)
-        const detailFamilies = Object.entries(byFamily).filter(([, list]) => list?.length > 0)
-        if (rows.length === 0 && pills.length === 0 && detailFamilies.length === 0 && unmappedBgg.length === 0) return null
-
-        return (
-          <section aria-labelledby="titre-technique" className="panel p-4">
-            <h2 id="titre-technique" className="mb-2 text-xl">Fiche technique</h2>
+      {/* ── Fiche technique : familles grand public et univers ; les mécaniques précises restent repliées ─ */}
+      {(families.length > 0 || universes.length > 0 || bggMechanics.length > 0) && (
+        <section aria-labelledby="titre-technique" className="panel p-4">
+          <h2 id="titre-technique" className="mb-2 text-xl">Fiche technique</h2>
+          {(families.length > 0 || universes.length > 0) && (
             <dl className="m-0 grid gap-y-1.5 text-xs sm:grid-cols-[5.5rem_1fr]">
-              {rows.map(({ label, keys }) => (
-                <div key={label} className="contents">
-                  <dt className="pt-0.5 font-bold uppercase text-stone-600">{label}</dt>
+              {families.length > 0 && (
+                <div className="contents">
+                  <dt className="pt-0.5 font-bold uppercase text-stone-600">Genre</dt>
                   <dd className="m-0 flex flex-wrap gap-1">
-                    {keys.map(key => (
-                      <span key={key} className={`rounded-full border px-2 py-0.5 font-medium ${familyColor(key)}`}>{familyLabel(key)}</span>
+                    {families.map(key => (
+                      <span key={key} className="rounded-full border border-ink/40 bg-cream px-2 py-0.5 font-medium">{familyLabel(key)}</span>
                     ))}
                   </dd>
                 </div>
-              ))}
-              {pills.map(({ label, items }) => (
-                <div key={label} className="contents">
-                  <dt className="pt-0.5 font-bold uppercase text-stone-600">{label}</dt>
+              )}
+              {universes.length > 0 && (
+                <div className="contents">
+                  <dt className="pt-0.5 font-bold uppercase text-stone-600">Univers</dt>
                   <dd className="m-0 flex flex-wrap gap-1">
-                    {items.map(item => (
-                      <span key={item} className="rounded-full border border-ink/30 bg-cream px-2 py-0.5">{item}</span>
+                    {universes.map(u => (
+                      <span key={u.key} className="rounded-full border border-ink/30 bg-cream px-2 py-0.5">
+                        {u.emoji && <span aria-hidden="true" className="mr-1">{u.emoji}</span>}{u.label}
+                      </span>
                     ))}
                   </dd>
                 </div>
-              ))}
+              )}
             </dl>
+          )}
 
-            {(detailFamilies.length > 0 || unmappedBgg.length > 0) && (
-              <details className="mt-2 text-xs">
-                <summary className="inline-flex min-h-8 cursor-pointer items-center font-bold text-brand-blue underline underline-offset-4">Détail des mécaniques BGG</summary>
-                <ul className="m-0 mt-1 list-none space-y-1 p-0 text-stone-700">
-                  {detailFamilies.map(([key, list]) => (
-                    <li key={key}><strong>{familyLabel(key)}</strong> : {list.join(', ')}</li>
-                  ))}
-                  {unmappedBgg.length > 0 && <li><strong>Autres</strong> : {unmappedBgg.join(', ')}</li>}
-                </ul>
-              </details>
-            )}
-          </section>
-        )
-      })()}
+          {bggMechanics.length > 0 && (
+            <details className="mt-2 text-xs">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center font-bold text-brand-blue underline underline-offset-4">Mécaniques précises (BGG)</summary>
+              <p className="m-0 mt-1 text-stone-700">{bggMechanics.join(', ')}</p>
+            </details>
+          )}
+        </section>
+      )}
 
       {/* ── Achat et fiche BGG ────────────────────────────────────────────── */}
       <section className="panel flex flex-wrap items-end justify-between gap-x-6 gap-y-4 p-4">
