@@ -73,8 +73,6 @@ export const resetPassword = (token, password) =>
   request('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, password }) })
 export const changePassword = (currentPassword, newPassword) =>
   request('/user/password', { method: 'PATCH', body: JSON.stringify({ currentPassword, newPassword }) })
-export const updateMemberNumber = (memberNumber) =>
-  request('/user/member-number', { method: 'PATCH', body: JSON.stringify({ memberNumber }) })
 
 // Games
 export const getGames = (params = {}) => {

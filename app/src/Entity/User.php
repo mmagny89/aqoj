@@ -45,13 +45,8 @@ class User implements \JsonSerializable, UserInterface
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?InvitationCode $invitationCode = null;
 
-    /** Numéro d'adhérent à l'association (EDJ-0001), saisi par la personne et non vérifié. */
-    #[ORM\Column(length: 16, nullable: true)]
-    private ?string $memberNumber = null;
-
     /**
-     * Numéro d'adhérent VÉRIFIÉ auprès d'edj (F11), unique : un numéro = un compte. À ne pas confondre avec
-     * `memberNumber`, saisi librement. L'e-mail d'adhésion n'est jamais conservé.
+     * Numéro d'adhérent VÉRIFIÉ auprès d'edj (F11), unique : un numéro = un compte. L'e-mail d'adhésion n'est jamais conservé.
      */
     #[ORM\Column(length: 16, nullable: true, unique: true)]
     private ?string $membershipNumber = null;
@@ -111,7 +106,6 @@ class User implements \JsonSerializable, UserInterface
             'bggUsername' => $this->bggUsername,
             'isAdmin' => $this->isAdmin,
             'role' => $this->role->value,
-            'memberNumber' => $this->memberNumber,
             'membershipNumber' => $this->membershipNumber,
             'membershipValidUntil' => $this->membershipValidUntil?->format('Y-m-d'),
             'membershipExpired' => $this->membershipExpired,
@@ -171,18 +165,6 @@ class User implements \JsonSerializable, UserInterface
     public function markEmailVerified(): static
     {
         $this->emailVerifiedAt ??= new \DateTimeImmutable();
-
-        return $this;
-    }
-
-    public function getMemberNumber(): ?string
-    {
-        return $this->memberNumber;
-    }
-
-    public function setMemberNumber(?string $memberNumber): static
-    {
-        $this->memberNumber = $memberNumber;
 
         return $this;
     }

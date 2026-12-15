@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Membership;
 
-use App\Controller\AccountController;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -46,7 +45,7 @@ final class MembershipVerifier
      */
     public function verify(string $rawNumber, string $email, string $ip, ?int $ownerId = null): ?Membership
     {
-        $number = AccountController::normalizeMemberNumber($rawNumber);
+        $number = self::normalizeNumber($rawNumber);
         $email = trim($email);
         // Une saisie vide n'est pas une tentative de deviner : on refuse sans appeler edj ni compter.
         if ('' === trim($rawNumber) || '' === $email) {
@@ -109,5 +108,15 @@ final class MembershipVerifier
                 throw new AdhesionThrottledException(max(1, $state->getRetryAfter()->getTimestamp() - time()));
             }
         }
+    }
+
+    /** « edj 123 », « EDJ-0123 » ou « 123 » donnent EDJ-0123 ; tout le reste est refusé. */
+    public static function normalizeNumber(string $raw): ?string
+    {
+        $compact = strtoupper((string) preg_replace('/[\s\-]+/', '', $raw));
+
+        return 1 === preg_match('/^(?:EDJ)?(\d{1,12})$/', $compact, $m)
+            ? 'EDJ-'.str_pad($m[1], 4, '0', \STR_PAD_LEFT)
+            : null;
     }
 }

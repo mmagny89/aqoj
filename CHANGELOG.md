@@ -10,6 +10,9 @@ version devient le texte de sa release GitHub.
 
 ## [Non publié]
 
+### Retiré
+- Le numéro d'adhérent saisi à la main (non vérifié) disparaît du profil : seul le numéro vérifié auprès de l'association est conservé et affiché (menu du compte, liste d'administration).
+
 ### Ajouté
 
 - **Revérification des adhésions** : chaque nuit, l'association est interrogée (par le seul numéro d'adhérent) pour les adhésions échues ou proches de

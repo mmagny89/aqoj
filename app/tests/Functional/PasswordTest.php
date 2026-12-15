@@ -145,39 +145,6 @@ final class PasswordTest extends ApiTestCase
         self::assertResponseStatusCodeSame(401);
     }
 
-    public function testLeNumeroDAdherentSeNormaliseEtSeRetireOuSeRefuse(): void
-    {
-        $client = static::createClient();
-        $token = $this->register($client, 'adherent@example.test');
-
-        foreach (['edj 123' => 'EDJ-0123', 'EDJ-0042' => 'EDJ-0042', '7' => 'EDJ-0007', ' edj-12345 ' => 'EDJ-12345'] as $saisi => $attendu) {
-            $moi = $this->call($client, 'PATCH', '/api/user/member-number', ['memberNumber' => $saisi], $token);
-            self::assertResponseIsSuccessful();
-            self::assertSame($attendu, $moi['memberNumber']);
-        }
-
-        $this->call($client, 'PATCH', '/api/user/member-number', ['memberNumber' => 'ABC-12'], $token);
-        self::assertResponseStatusCodeSame(422);
-
-        $efface = $this->call($client, 'PATCH', '/api/user/member-number', ['memberNumber' => ''], $token);
-        self::assertNull($efface['memberNumber']);
-        self::assertNull($this->call($client, 'GET', '/api/auth/me', token: $token)['memberNumber']);
-    }
-
-    public function testLAdministrationVoitEtChercheLeNumeroDAdherent(): void
-    {
-        $client = static::createClient();
-        $adherent = $this->register($client, 'cherche@example.test');
-        $this->call($client, 'PATCH', '/api/user/member-number', ['memberNumber' => '777'], $adherent);
-        $admin = $this->register($client, 'chef@example.test');
-        static::getContainer()->get(Connection::class)->executeStatement("UPDATE app_user SET is_admin = TRUE WHERE email = 'chef@example.test'");
-
-        $liste = $this->call($client, 'GET', '/api/admin/users?q=EDJ-0777', token: $admin);
-
-        self::assertSame(1, $liste['total']);
-        self::assertSame('EDJ-0777', $liste['items'][0]['memberNumber']);
-    }
-
     /** Le jeton en clair, lu dans le lien du n-ième e-mail envoyé. */
     private function jetonDuMail(int $index = 0): string
     {

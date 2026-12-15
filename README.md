@@ -61,7 +61,7 @@ Plateforme de découverte et de recommandation de jeux de société pour les mem
 - Tant que rien n'est déclaré, l'accueil le rappelle (« Plus tard » masque le rappel une semaine).
 
 ### Mon compte
-- Menu latéral à quatre entrées : **Mes votes** (tous les retours donnés, à modifier ou annuler, filtrables par verdict), **Mes goûts**, **Mon profil** (numéro d'adhérent, mot de passe) et **Mes données** (export JSON, suppression définitive).
+- Menu latéral à quatre entrées : **Mes votes** (tous les retours donnés, à modifier ou annuler, filtrables par verdict), **Mes goûts**, **Mon profil** (adhésion rattachée, mot de passe) et **Mes données** (export JSON, suppression définitive).
 - L'inscription est **réservée aux adhérents** (mode `adhesion`) : e-mail du compte, mot de passe, **numéro d'adhérent** et **e-mail de l'adhésion** (prérempli avec celui du compte, modifiable) ; le lien « J'ai un code d'invitation » ouvre la seconde voie, pour les non-adhérents, et `/inscription?code=…` pré-remplit le code. Le mot de passe se saisit une seule fois.
 
 ### Import (menu « Import »)
@@ -346,7 +346,7 @@ aqoj/
         │   ├── RecommendationPage.jsx # Recommandations (filtres de contexte, genres, univers)
         │   ├── LibraryPage.jsx        # Ludothèque (sous-onglets base/ext)
         │   ├── ImportPage.jsx         # Import : onglets BGG, MyLudo, parties
-        │   ├── AccountPage.jsx        # Compte : numéro d'adhérent, goûts, mot de passe, données
+        │   ├── AccountPage.jsx        # Compte : adhésion, goûts, mot de passe, données
         │   ├── GameDetailPage.jsx     # Fiche jeu + extensions + similarité
         │   ├── SearchPage.jsx, SessionsPage.jsx
         │   ├── HelpPage.jsx           # /aide — fonctionnement du site

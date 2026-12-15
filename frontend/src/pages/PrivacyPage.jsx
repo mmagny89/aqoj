@@ -15,7 +15,7 @@ export default function PrivacyPage() {
       <LegalSection title="Les données que nous gardons">
         <ul className="list-disc pl-5 space-y-1">
           <li>Votre adresse e-mail et votre mot de passe (conservé uniquement sous forme chiffrée, irréversible).</li>
-          <li>Votre numéro de membre et le code d'invitation utilisé pour vous inscrire.</li>
+          <li>Le code d'invitation utilisé pour vous inscrire, le cas échéant.</li>
           <li>
             Votre numéro d'adhérent à l'association, vérifié à l'inscription, et la date de fin de votre saison d'adhésion.
             L'e-mail de votre adhésion ne sert qu'à cette vérification : il n'est ni enregistré ni écrit dans nos journaux.

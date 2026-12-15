@@ -6,9 +6,9 @@ import AccountPage from './AccountPage'
 
 const logout = vi.fn()
 const login = vi.fn()
-vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { email: 'a@example.test', memberNumber: null }, login, logout }) }))
-vi.mock('../api', () => ({ exportAccount: vi.fn(), deleteAccount: vi.fn(), changePassword: vi.fn(), updateMemberNumber: vi.fn(), getUserPreferences: vi.fn(), saveTaste: vi.fn(), getFeedbackHistory: vi.fn(), setGameFeedback: vi.fn(), clearGameFeedback: vi.fn() }))
-import { changePassword, clearGameFeedback, deleteAccount, getFeedbackHistory, getUserPreferences, saveTaste, setGameFeedback, updateMemberNumber } from '../api'
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { email: 'a@example.test' }, login, logout }) }))
+vi.mock('../api', () => ({ exportAccount: vi.fn(), deleteAccount: vi.fn(), changePassword: vi.fn(), getUserPreferences: vi.fn(), saveTaste: vi.fn(), getFeedbackHistory: vi.fn(), setGameFeedback: vi.fn(), clearGameFeedback: vi.fn() }))
+import { changePassword, clearGameFeedback, deleteAccount, getFeedbackHistory, getUserPreferences, saveTaste, setGameFeedback } from '../api'
 
 const renderPage = (hash = '') => render(<MemoryRouter initialEntries={[`/compte${hash}`]}><AccountPage /></MemoryRouter>)
 const ouvrir = (nom) => userEvent.click(screen.getByRole('button', { name: nom }))
@@ -76,19 +76,6 @@ describe('AccountPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('ne correspondent pas')
     expect(changePassword).not.toHaveBeenCalled()
-  })
-
-  it('enregistre le numéro d’adhérent', async () => {
-    updateMemberNumber.mockResolvedValue({ email: 'a@example.test', memberNumber: 'EDJ-0123' })
-    renderPage()
-    await ouvrir('Profil et sécurité')
-
-    await userEvent.type(screen.getByLabelText("Numéro d'adhérent"), 'edj 123')
-    await userEvent.click(section("Mon numéro d'adhérent").getByRole('button', { name: 'Enregistrer' }))
-
-    expect(await screen.findByText('Numéro enregistré : EDJ-0123.')).toBeInTheDocument()
-    expect(updateMemberNumber).toHaveBeenCalledWith('edj 123')
-    expect(login).toHaveBeenCalledWith('jeton-actuel', { email: 'a@example.test', memberNumber: 'EDJ-0123' })
   })
 
   it('montre le mot de passe saisi avec l’œil, puis le recache', async () => {
