@@ -1714,6 +1714,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     mcp?: bool|array{
  *         enabled?: bool|Param, // Resolved at compile time // Default: true
  *         format?: scalar|Param|null, // The serialization format used for MCP tool input/output. Must be a format registered in api_platform.formats (e.g. "jsonld", "json", "jsonapi"). // Default: "jsonld"
+ *         servers?: list<scalar|Param|null>,
  *     },
  *     exception_to_status?: array<string, int|Param>,
  *     formats?: array<string, array{ // Default: {"jsonld":{"mime_types":["application/ld+json"]}}
