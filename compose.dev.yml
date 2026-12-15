@@ -9,7 +9,7 @@ services:
     environment:
       XDEBUG_MODE: ${XDEBUG_MODE}
       # Developpement : inscription libre. Le defaut de .env reste « adhesion » (ferme) pour tout autre environnement.
-      REGISTRATION_MODE: libre
+      REGISTRATION_MODE: ${REGISTRATION_MODE_DEV:-libre}
       # Pas de HTTP/3 en developpement : Caddy l'annonce (alt-svc h3, 30 jours), Chrome tente alors
       # du QUIC en UDP, que le relais UDP de Docker sur Mac n'achemine pas de facon fiable. Les
       # pages restent suspendues ou figees alors que curl (HTTP/2) repond en quelques ms (conventions, section 24).
