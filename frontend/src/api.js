@@ -134,13 +134,14 @@ export const removeFromLibrary = (id) => request(`/library/${id}`, { method: 'DE
 export const getLibrarySuggestions = (page = 1) => request('/library/suggestions' + (page > 1 ? `?page=${page}` : ''))
 
 export const getRecommendations = (params = {}) => {
-  const { families = [], verbs = [], categories = [], scope = 'collection', difficulty, page = 1, type } = params
+  const { families = [], verbs = [], categories = [], scope = 'collection', difficulty, page = 1, type, mood } = params
   const qs = new URLSearchParams()
   setContext(qs, params)
   if (scope !== 'collection') qs.set('scope', scope)
   if (difficulty) qs.set('difficulty', difficulty)
   if (page > 1) qs.set('page', page)
   if (type === 'expansion') qs.set('type', type)
+  if (mood) qs.set('mood', mood)
   families.forEach(f => qs.append('families[]', f))
   verbs.forEach(v => qs.append('verbs[]', v))
   categories.forEach(c => qs.append('categories[]', c))

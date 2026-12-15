@@ -35,6 +35,17 @@ class RecommendationService
         'heavy' => [3.0, null],
     ];
 
+    /**
+     * Ambiances de l'assistant « Ce soir » (F21) : clé envoyée en `mood` => familles grand public (au moins une).
+     * Liste vide = aucun filtre de famille. La correspondance vit ici, jamais dans React.
+     */
+    public const MOODS = [
+        'calme' => ['strategie', 'enquete'],
+        'rires' => ['ambiance', 'rapide', 'familial'],
+        'ensemble' => ['cooperatif'],
+        'peu_importe' => [],
+    ];
+
     /** Un jeu n'est « joué par les autres membres » qu'à partir de ce nombre de joueurs distincts : jamais le choix d'une seule personne. */
     private const POPULAR_MIN_PLAYERS = 2;
 
