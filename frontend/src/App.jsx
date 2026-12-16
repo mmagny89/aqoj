@@ -25,6 +25,7 @@ import ReferenceGamesPage from './pages/ReferenceGamesPage'
 import SentRecommendationsPage from './pages/SentRecommendationsPage'
 import AdminThemesPage from './pages/AdminThemesPage'
 import AdminVideosPage from './pages/AdminVideosPage'
+import AdminBarcodesPage from './pages/AdminBarcodesPage'
 import HelpPage from './pages/HelpPage'
 import LegalNoticePage from './pages/LegalNoticePage'
 import PrivacyPage from './pages/PrivacyPage'
@@ -89,6 +90,7 @@ export default function App() {
             <Route path="mappings/mecaniques" element={<AdminMechanicsPage />} />
             <Route path="mappings/themes" element={<AdminThemesPage />} />
             <Route path="videos" element={<AdminVideosPage />} />
+            <Route path="codes-barres" element={<AdminBarcodesPage />} />
           </Route>
           {/* Anciennes adresses */}
           <Route path="/admin/mecaniques" element={<Navigate to="/admin/mappings/mecaniques" replace />} />

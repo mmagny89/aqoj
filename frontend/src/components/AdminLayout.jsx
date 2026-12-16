@@ -20,6 +20,7 @@ const GROUPS = [
       { to: '/admin/communaute', label: 'Communauté' },
       { to: '/admin/mappings', label: 'Mappings', badgeKey: 'unmapped' },
       { to: '/admin/videos', label: 'Vidéos' },
+      { to: '/admin/codes-barres', label: 'Codes-barres', badgeKey: 'barcodes' },
     ],
   },
 ]
@@ -30,13 +31,14 @@ const LEGACY_TABS = {
   membres: '/admin/membres', communaute: '/admin/communaute', mappings: '/admin/mappings',
 }
 
+// `relative` : sans lui, le texte `sr-only` d’une pastille hors de la bande défilante élargit toute la page.
 function SectionLink({ to, label, end, badge }) {
   return (
     <NavLink
       to={to}
       end={end}
       className={({ isActive }) =>
-        'flex min-h-11 shrink-0 items-center justify-between gap-3 rounded-xl border-[3px] px-3.5 font-bold transition-colors ' +
+        'relative flex min-h-11 shrink-0 items-center justify-between gap-3 rounded-xl border-[3px] px-3.5 font-bold transition-colors ' +
         (isActive ? 'border-ink bg-ink text-paper' : 'border-transparent hover:border-ink hover:bg-brand-yellow')
       }
     >
@@ -60,6 +62,8 @@ export default function AdminLayout() {
   const { pathname, search } = useLocation()
   const [stats, setStats] = useState(null)
   const [error, setError] = useState(null)
+  // La page « Codes-barres » tient le nombre à jour au fil de la modération.
+  const [barcodesPending, setBarcodesPending] = useState(null)
 
   const isAdmin = Boolean(user?.isAdmin)
   useEffect(() => {
@@ -73,7 +77,10 @@ export default function AdminLayout() {
   if (legacyTab && LEGACY_TABS[legacyTab]) return <Navigate to={LEGACY_TABS[legacyTab]} replace />
 
   // Éléments à traiter par entrée, tirés des chiffres déjà chargés.
-  const badges = { unmapped: stats ? Number(stats.mappings.unmapped_bgg_mechanics) + Number(stats.themes.unmapped_bgg_categories) : 0 }
+  const badges = {
+    unmapped: stats ? Number(stats.mappings.unmapped_bgg_mechanics) + Number(stats.themes.unmapped_bgg_categories) : 0,
+    barcodes: barcodesPending ?? Number(stats?.barcodes?.pending ?? 0),
+  }
 
   return (
     <div className="admin-zone">
@@ -90,7 +97,7 @@ export default function AdminLayout() {
           </div>
         </nav>
         <div className="flex min-w-0 flex-1 flex-col gap-6">
-          <Outlet context={{ stats, error }} />
+          <Outlet context={{ stats, error, setBarcodesPending }} />
         </div>
       </div>
     </div>
