@@ -91,9 +91,11 @@ function Account({ user, onLogout, collapsed = false }) {
 /* Rail du bureau, repliable en icônes seules ; le choix est gardé dans `localStorage` (`aqoj_rail_replie`). */
 function SideRail({ user, onLogout, collapsed, onToggle }) {
   return (
+    // Le rail défile (overflow) : la languette de repli est posée à côté, dans un conteneur collant, pour déborder sur sa bordure.
+    <div className="sticky top-0 z-20 hidden h-dvh shrink-0 lg:block">
     <aside
       id="rail"
-      className={`sticky top-0 hidden h-dvh shrink-0 flex-col gap-6 overflow-y-auto border-r-[3px] border-ink/15 bg-paper py-6 lg:flex ${collapsed ? 'w-20 px-3' : 'w-68 px-5'}`}
+      className={`flex h-full flex-col gap-6 overflow-y-auto border-r-[3px] border-ink/15 bg-paper py-6 ${collapsed ? 'w-20 px-3' : 'w-68 px-5'}`}
     >
       <div className={collapsed ? 'flex justify-center' : ''}>
         <Brand iconOnly={collapsed} />
@@ -102,24 +104,28 @@ function SideRail({ user, onLogout, collapsed, onToggle }) {
         {MAIN_LINKS.map(link => <RailLink key={link.to} {...link} collapsed={collapsed} />)}
       </nav>
       <div className="mt-auto flex flex-col gap-3">
-        {/* Replier le menu : en bas, comme une entrée du rail, pour ne jamais chevaucher la marque. */}
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={!collapsed}
-          aria-controls="rail"
-          aria-label={collapsed ? 'Déployer le menu' : 'Réduire le menu'}
-          title={collapsed ? 'Déployer le menu' : 'Réduire le menu'}
-          className={`grid h-11 w-11 place-items-center rounded-lg text-stone-500 hover:bg-amber-200 hover:text-ink ${collapsed ? 'self-center' : 'self-start ml-1'}`}
-        >
-          <CollapseIcon width={18} height={18} className={collapsed ? 'rotate-180' : ''} />
-        </button>
         <RailLink to="/aide" label="Aide" Icon={HelpIcon} collapsed={collapsed} />
         {/* Un animateur n'y voit que les jeux repères ; un administrateur, tout. */}
         {(user?.isAnimator || user?.isAdmin) && <RailLink to="/admin" label="Administration" Icon={ToolIcon} collapsed={collapsed} />}
         <Account user={user} onLogout={onLogout} collapsed={collapsed} />
       </div>
     </aside>
+      {/* Languette de repli : à cheval sur la bordure du rail, toujours au même endroit, sous la marque ;
+          44 px de zone cliquable pour un rond visible de 28 px. */}
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={!collapsed}
+        aria-controls="rail"
+        aria-label={collapsed ? 'Déployer le menu' : 'Réduire le menu'}
+        title={collapsed ? 'Déployer le menu' : 'Réduire le menu'}
+        className="group absolute top-24 -right-[22px] grid h-11 w-11 cursor-pointer place-items-center"
+      >
+        <span className="grid h-7 w-7 place-items-center rounded-full border-2 border-ink/30 bg-paper text-stone-600 shadow-sm group-hover:border-ink group-hover:text-ink group-focus-visible:border-ink">
+          <CollapseIcon width={14} height={14} className={collapsed ? 'rotate-180' : ''} />
+        </span>
+      </button>
+    </div>
   )
 }
 
