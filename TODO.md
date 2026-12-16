@@ -90,7 +90,7 @@ Fiches F16 et F17 livrées (`docs/pilotage/backlog-comprendre.md`). Essai réel 
 
 - [x] **Conserver la colonne `EAN`** de l'export MyLudo, aujourd'hui ignorée par l'import, dans une table code-barres → jeu.
 - [x] **Boîte inconnue** : un admin la rattache une fois, au premier scan.
-- [ ] **Lecture dans le navigateur** avec une bibliothèque de la famille ZXing, auto-hébergée (CSP, pas de CDN). L'API native est absente de Safari sur iPhone.
+- [x] **Lecture dans le navigateur** (F26 livrée, essai sur iPhone et Android à faire) avec une bibliothèque de la famille ZXing, auto-hébergée (CSP, pas de CDN). L'API native est absente de Safari sur iPhone.
 - [x] **Au scan**, la fiche s'ouvre : résumé en 30 secondes, vidéo, « ça te plairait ? », jeux similaires dans la ludothèque de l'asso.
 
 ## 8. Appli installable — *fiche*
