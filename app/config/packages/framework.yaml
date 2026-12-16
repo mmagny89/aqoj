@@ -93,6 +93,11 @@ framework:
             policy: sliding_window
             limit: 60
             interval: '1 hour'
+        # Codes-barres (F25, F26) : 20 propositions de lien par jour et par membre, imports et scans confondus.
+        barcode_proposal:
+            policy: sliding_window
+            limit: 20
+            interval: '1 day'
         # Mot de passe oublié et réinitialisation : par adresse et par e-mail ciblé, contre l'inondation de
         # boîtes aux lettres et le balayage de jetons.
         password_reset:

@@ -42,7 +42,12 @@ export default function ImportMyLudoTab({ target = 'me', onImported }) {
     setImporting(true)
     setError(null)
     try {
-      const bilan = await importMyLudo(selected.map(r => ({ gameId: choices[r.index].id, rating: r.rating })), target)
+      const bilan = await importMyLudo(selected.map(r => ({
+        gameId: choices[r.index].id,
+        rating: r.rating,
+        // Le titre et l'année permettent au serveur de revérifier le rapprochement avant de lier un code-barres.
+        ...(r.codes?.length ? { codes: r.codes, title: r.title, subtitle: r.subtitle, year: r.year } : {}),
+      })), target)
       setReport({ ...bilan, left: analysis.rows.length - selected.length })
       onImported?.()
       setAnalysis(null)

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Barcode\Barcode;
+use App\Barcode\BarcodeImporter;
 use App\MyLudo\CsvParser;
 use App\MyLudo\Matcher;
 use App\Repository\AssociationGameRepository;
@@ -63,7 +65,10 @@ class MyLudoController extends AbstractController
         ]);
     }
 
-    /** Ajoute à la ludothèque du joueur les jeux confirmés : `{items: [{gameId, rating?}]}`. */
+    /**
+     * Ajoute à la ludothèque du joueur les jeux confirmés : `{items: [{gameId, rating?, codes?, title?, subtitle?, year?}]}`.
+     * Les quatre derniers champs n'alimentent que les codes-barres ({@see BarcodeImporter}).
+     */
     #[Route('/api/myludo/import', name: 'api_myludo_import', methods: ['POST'])]
     public function import(
         Request $request,
@@ -71,6 +76,7 @@ class MyLudoController extends AbstractController
         UserGameRepository $userGames,
         AssociationGameRepository $associationGames,
         UserPreferenceService $prefService,
+        BarcodeImporter $barcodes,
     ): JsonResponse {
         $user = $this->appUser();
         $body = json_decode($request->getContent(), true);
@@ -91,11 +97,24 @@ class MyLudoController extends AbstractController
         }
 
         $ratings = [];
+        $barcodeItems = [];
         foreach ($items as $item) {
             $gameId = \is_array($item) ? ($item['gameId'] ?? null) : null;
             if (!\is_int($gameId) || $gameId < 1) {
                 return $this->json(['error' => 'Jeu invalide.'], 400);
             }
+            $codes = \is_array($item['codes'] ?? null) ? $item['codes'] : [];
+            if (\count($codes) > Barcode::MAX_PER_ITEM) {
+                return $this->json(['error' => 'Trop de codes-barres pour un jeu ('.Barcode::MAX_PER_ITEM.' au plus).'], 400);
+            }
+            $year = $item['year'] ?? null;
+            $barcodeItems[] = [
+                'gameId' => $gameId,
+                'codes' => Barcode::normalizeAll($codes),
+                'title' => \is_string($item['title'] ?? null) ? $item['title'] : '',
+                'subtitle' => \is_string($item['subtitle'] ?? null) ? $item['subtitle'] : '',
+                'year' => \is_int($year) && $year >= 1000 && $year <= 2100 ? $year : null,
+            ];
             $rating = $item['rating'] ?? null;
             $rating = \is_int($rating) || \is_float($rating) ? (float) $rating : null;
             $ratings[$gameId] = null !== $rating && $rating > 0 && $rating <= 10 ? $rating : ($ratings[$gameId] ?? null);
@@ -119,6 +138,8 @@ class MyLudoController extends AbstractController
             $prefService->recompute($user);
             $rated = \count(array_filter($ratings, static fn ($r) => null !== $r));
         }
+
+        $barcodes->import($barcodeItems, $user, 'association' === $target);
 
         return $this->json([
             'total' => \count($ratings),
