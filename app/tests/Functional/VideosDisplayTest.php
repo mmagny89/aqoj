@@ -318,7 +318,8 @@ final class VideosDisplayTest extends ApiTestCase
         self::assertSame("'self' data: https://*.geekdo-images.com https://i.ytimg.com", $directives['img-src']);
         self::assertSame('https://www.youtube-nocookie.com', $directives['frame-src']);
         self::assertSame("'self'", $directives['default-src']);
-        self::assertSame("'self'", $directives['script-src']);
+        // F26 : compilation du WebAssembly du lecteur de codes-barres, sans eval.
+        self::assertSame("'self' 'wasm-unsafe-eval'", $directives['script-src']);
         self::assertSame("'self'", $directives['connect-src']);
         self::assertSame("'none'", $directives['frame-ancestors']);
         preg_match_all('#https?://[^\s;"]+#', $m[1], $hotes);
