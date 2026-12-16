@@ -97,10 +97,12 @@ final class AssociationRecommendationTest extends ApiTestCase
         $membre = $this->register($client, 'rec-fiche-m@example.test');
         $jeu = $this->jeu('Zzrec fiche');
 
-        self::assertNull($this->call($client, 'GET', "/api/games/$jeu", null, $membre)['associationRecommendation']);
+        $avant = $this->call($client, 'GET', "/api/games/$jeu", null, $membre);
+        self::assertNull($avant['associationRecommendation']);
 
         $this->envoyer($client, $anim, $jeu, 'Camille', 'Parfait pour débuter');
         $vu = $this->call($client, 'GET', "/api/games/$jeu", null, $membre)['associationRecommendation'];
+        self::assertIsArray($vu);
         self::assertSame('Camille', $vu['authorName']);
         self::assertSame('Parfait pour débuter', $vu['note']);
         self::assertFalse($vu['canRemove']);
