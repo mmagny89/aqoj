@@ -178,11 +178,10 @@ export default function CeSoirPage() {
           </div>
         )}
 
-        {n > 1 && (
-          <div>
-            <button type="button" onClick={() => go(String(n - 1))} className={`${linkClass} cursor-pointer`}>Précédent</button>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          {n > 1 && <button type="button" onClick={() => go(String(n - 1))} className={`${linkClass} cursor-pointer`}>Précédent</button>}
+          <Link to="/groupe" className={linkClass}>On joue à plusieurs ?</Link>
+        </div>
       </main>
     )
   }
@@ -227,6 +226,7 @@ export default function CeSoirPage() {
           <button type="button" onClick={restart} className="btn">Recommencer</button>
           {!relax.catalog && <button type="button" onClick={() => setRelax(r => ({ ...r, catalog: true }))} className={`${linkClass} cursor-pointer`}>Chercher dans tout le catalogue</button>}
           <Link to={settingsLink()} className={linkClass}>Plus de réglages</Link>
+          <Link to="/groupe" className={linkClass}>On joue à plusieurs ?</Link>
         </div>
       )}
       <FeedbackNotice feedback={feedback} />

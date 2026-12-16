@@ -4,7 +4,7 @@ import { publisher, host, mailer } from '../legal'
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Politique de confidentialité" updated="15 décembre 2026">
+    <LegalPage title="Politique de confidentialité" updated="16 décembre 2026">
       <LegalSection title="Qui est responsable">
         <p>
           {publisher.name}, {publisher.form}, éditrice du site (siège : {publisher.address}). Contact pour toute question
@@ -62,6 +62,8 @@ export default function PrivacyPage() {
           Les administrateurs et administratrices du site voient la liste des membres (adresse e-mail, nom d'utilisateur
           BoardGameGeek, numéro de membre, libellé de l'invitation) pour gérer les comptes et les invitations. Les
           descriptions de jeux sont traduites par un outil installé sur notre propre serveur : aucune donnée ne le quitte.
+          Les invités que vous décrivez dans « On joue à plusieurs ? » ne servent qu'à la recherche en cours : ni eux ni
+          leurs jeux ne sont conservés.
         </p>
       </LegalSection>
 
