@@ -7,7 +7,7 @@ import AccountPage from './AccountPage'
 const logout = vi.fn()
 const login = vi.fn()
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { email: 'a@example.test' }, login, logout }) }))
-vi.mock('../api', () => ({ exportAccount: vi.fn(), deleteAccount: vi.fn(), changePassword: vi.fn(), getUserPreferences: vi.fn(), saveTaste: vi.fn(), getFeedbackHistory: vi.fn(), setGameFeedback: vi.fn(), clearGameFeedback: vi.fn() }))
+vi.mock('../api', () => ({ exportAccount: vi.fn(), deleteAccount: vi.fn(), changePassword: vi.fn(), getUserPreferences: vi.fn(), saveTaste: vi.fn(), getFeedbackHistory: vi.fn(), setGameFeedback: vi.fn(), clearGameFeedback: vi.fn(), importBgg: vi.fn(), getMe: vi.fn(), unlinkBgg: vi.fn() }))
 import { changePassword, clearGameFeedback, deleteAccount, getFeedbackHistory, getUserPreferences, saveTaste, setGameFeedback } from '../api'
 
 const renderPage = (hash = '') => render(<MemoryRouter initialEntries={[`/compte${hash}`]}><AccountPage /></MemoryRouter>)
@@ -201,5 +201,12 @@ describe('AccountPage', () => {
 
       expect(await section('Mes goûts').findByRole('button', { name: 'Enregistrer mes goûts' })).toBeInTheDocument()
     })
+  })
+
+  it('porte le compte BGG dans son entrée « Compte BGG »', async () => {
+    renderPage('#bgg')
+
+    expect(await screen.findByRole('heading', { name: 'Compte BoardGameGeek' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Pseudo BoardGameGeek')).toBeInTheDocument()
   })
 })

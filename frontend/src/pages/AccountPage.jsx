@@ -5,10 +5,12 @@ import { changePassword, deleteAccount, exportAccount, getUserPreferences } from
 import TasteForm, { TASTES_MAX } from '../components/TasteForm'
 import { ErrorMessage, PasswordField } from '../components/forms'
 import VoteHistory from '../components/VoteHistory'
+import ImportBggTab from '../components/ImportBggTab'
 
 const TABS = [
   { id: 'votes', label: 'Mes votes' },
   { id: 'gouts', label: 'Mes goûts' },
+  { id: 'bgg', label: 'Compte BGG' },
   { id: 'profil', label: 'Profil et sécurité' },
   { id: 'donnees', label: 'Mes données' },
 ]
@@ -152,6 +154,12 @@ export default function AccountPage() {
           : <TasteForm initial={declared} allowEmpty labelledBy="titre-gouts-compte" />}
       </section>
           </>
+        )}
+        {tab === 'bgg' && (
+          <section className="flex flex-col gap-4" aria-labelledby="titre-bgg-compte">
+            <h2 id="titre-bgg-compte" className="text-2xl">Compte BoardGameGeek</h2>
+            <ImportBggTab />
+          </section>
         )}
         {tab === 'profil' && (
           <>

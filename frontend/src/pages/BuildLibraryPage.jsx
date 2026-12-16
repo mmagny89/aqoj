@@ -116,7 +116,7 @@ export default function BuildLibraryPage() {
           <h2 id="titre-accueil-construire" className="text-2xl">Bienvenue dans votre ludothèque</h2>
           <p className="mt-2">
             Vous n’avez encore aucun jeu : cochez ci-dessous ceux que vous possédez, en commençant par ceux de l’association.
-            Vous pouvez aussi les chercher par leur nom, ou <Link to="/importer" className="font-bold text-brand-blue underline underline-offset-4">importer votre collection</Link>.
+            Vous pouvez aussi les chercher par leur nom, ou <Link to="/ludotheque?import=myludo" className="font-bold text-brand-blue underline underline-offset-4">importer votre collection</Link>.
           </p>
         </section>
       )}

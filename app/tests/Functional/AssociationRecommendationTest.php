@@ -47,9 +47,9 @@ final class AssociationRecommendationTest extends ApiTestCase
     }
 
     /** @return array<string, mixed> */
-    private function envoyer(KernelBrowser $client, string $token, int $jeu, mixed $destinataire, mixed $nom = 'Camille', mixed $mot = 'À essayer !'): array
+    private function envoyer(KernelBrowser $client, string $token, int $jeu, mixed $nom = 'Camille', mixed $mot = 'À essayer !'): array
     {
-        $corps = ['gameId' => $jeu, 'recipient' => $destinataire, 'authorName' => $nom];
+        $corps = ['gameId' => $jeu, 'authorName' => $nom];
         if (null !== $mot) {
             $corps['note'] = $mot;
         }
@@ -67,87 +67,48 @@ final class AssociationRecommendationTest extends ApiTestCase
         return (int) $this->conn()->fetchOne('SELECT id FROM app_user WHERE email = ?', [$email]);
     }
 
-    /** F22-S01 */
-    public function testLAnimateurEnvoieAUnMembreActif(): void
+    /** F22-S01 : un conseil s'adresse à tous ; un ancien champ « recipient » est ignoré. */
+    public function testLAnimateurConseilleUnJeuATous(): void
     {
         $client = static::createClient();
         $anim = $this->animateur($client, 'rec-s01-a@example.test');
         $this->register($client, 'rec-s01-m@example.test');
         $jeu = $this->jeu('Zzrec S01');
 
-        $this->envoyer($client, $anim, $jeu, ['email' => '  Rec-S01-M@Example.test ']);
+        $this->call($client, 'POST', '/api/recommendations', ['gameId' => $jeu, 'recipient' => ['email' => 'rec-s01-m@example.test'], 'authorName' => 'Camille', 'note' => 'À essayer !'], $anim);
 
         self::assertResponseStatusCodeSame(204);
         $ligne = $this->conn()->fetchAssociative('SELECT * FROM association_recommendation WHERE game_id = ?', [$jeu]);
-        self::assertSame($this->id('rec-s01-m@example.test'), (int) $ligne['recipient_id']);
+        self::assertNull($ligne['recipient_id']);
         self::assertSame($this->id('rec-s01-a@example.test'), (int) $ligne['author_id']);
         self::assertSame('Camille', $ligne['author_name']);
         self::assertSame('À essayer !', $ligne['note']);
+        self::assertSame(1, $this->lignes($jeu));
         $jours = (int) $this->conn()->fetchOne('SELECT ROUND(EXTRACT(EPOCH FROM (expires_at - created_at)) / 86400) FROM association_recommendation WHERE game_id = ?', [$jeu]);
         self::assertSame(60, $jours);
     }
 
-    /** F22-S02 */
-    public function testUnEmailInconnuDonneLaMemeReponseSansLigne(): void
+    /** Le conseil s'affiche sur la fiche du jeu, le même pour tous ; seul son auteur ou un admin peut le retirer. */
+    public function testLaFicheDuJeuPorteLeConseil(): void
     {
         $client = static::createClient();
-        $anim = $this->animateur($client, 'rec-s02-a@example.test');
-        $jeu = $this->jeu('Zzrec S02');
+        $anim = $this->animateur($client, 'rec-fiche-a@example.test');
+        $admin = $this->animateur($client, 'rec-fiche-adm@example.test', true);
+        $membre = $this->register($client, 'rec-fiche-m@example.test');
+        $jeu = $this->jeu('Zzrec fiche');
 
-        $this->envoyer($client, $anim, $jeu, ['email' => 'personne@example.test']);
+        self::assertNull($this->call($client, 'GET', "/api/games/$jeu", null, $membre)['associationRecommendation']);
 
-        self::assertResponseStatusCodeSame(204);
-        self::assertSame('', $client->getResponse()->getContent());
-        self::assertSame(0, $this->lignes($jeu));
-    }
+        $this->envoyer($client, $anim, $jeu, 'Camille', 'Parfait pour débuter');
+        $vu = $this->call($client, 'GET', "/api/games/$jeu", null, $membre)['associationRecommendation'];
+        self::assertSame('Camille', $vu['authorName']);
+        self::assertSame('Parfait pour débuter', $vu['note']);
+        self::assertFalse($vu['canRemove']);
+        self::assertTrue($this->call($client, 'GET', "/api/games/$jeu", null, $anim)['associationRecommendation']['canRemove']);
+        self::assertTrue($this->call($client, 'GET', "/api/games/$jeu", null, $admin)['associationRecommendation']['canRemove']);
 
-    /** F22-S02 : s'envoyer à soi-même ne produit rien non plus. */
-    public function testSEnvoyerASoiMemeNeFaitRien(): void
-    {
-        $client = static::createClient();
-        $anim = $this->animateur($client, 'rec-self@example.test');
-        $jeu = $this->jeu('Zzrec self');
-
-        $this->envoyer($client, $anim, $jeu, ['email' => 'rec-self@example.test']);
-
-        self::assertResponseStatusCodeSame(204);
-        self::assertSame(0, $this->lignes($jeu));
-    }
-
-    /** F22-S03 */
-    public function testUnCompteExpireEnModeAdhesionNeRecoitRien(): void
-    {
-        $client = static::createClient();
-        $anim = $this->animateur($client, 'rec-s03-a@example.test');
-        $this->register($client, 'rec-s03-exp@example.test');
-        $this->register($client, 'rec-s03-ok@example.test');
-        $jeu = $this->jeu('Zzrec S03');
-        $this->conn()->executeStatement("UPDATE app_user SET membership_number = 'EDJ-9001', membership_expired = TRUE WHERE email = 'rec-s03-exp@example.test'");
-        $this->conn()->executeStatement("UPDATE app_user SET membership_number = 'EDJ-9002' WHERE email = 'rec-s03-ok@example.test'");
-        $this->conn()->executeStatement("UPDATE app_user SET membership_exempt = TRUE WHERE email = 'rec-s03-a@example.test'");
-        $_SERVER['REGISTRATION_MODE'] = $_ENV['REGISTRATION_MODE'] = 'adhesion';
-
-        $this->envoyer($client, $anim, $jeu, ['email' => 'rec-s03-exp@example.test']);
-        self::assertResponseStatusCodeSame(204);
-        self::assertSame(0, $this->lignes($jeu));
-
-        $this->envoyer($client, $anim, $jeu, ['email' => 'rec-s03-ok@example.test']);
-        self::assertResponseStatusCodeSame(204);
-        self::assertSame(1, $this->lignes($jeu), 'Un compte à jour reçoit.');
-    }
-
-    /** F22-S04 */
-    public function testTousLesMembresLaisseLeDestinataireNul(): void
-    {
-        $client = static::createClient();
-        $anim = $this->animateur($client, 'rec-s04@example.test');
-        $jeu = $this->jeu('Zzrec S04');
-
-        $this->envoyer($client, $anim, $jeu, 'all');
-
-        self::assertResponseStatusCodeSame(204);
-        self::assertNull($this->conn()->fetchOne('SELECT recipient_id FROM association_recommendation WHERE game_id = ?', [$jeu]));
-        self::assertSame(1, $this->lignes($jeu));
+        $this->conn()->executeStatement("UPDATE association_recommendation SET expires_at = NOW() - INTERVAL '1 day' WHERE game_id = ?", [$jeu]);
+        self::assertNull($this->call($client, 'GET', "/api/games/$jeu", null, $membre)['associationRecommendation']);
     }
 
     /** F22-S05 */
@@ -157,10 +118,10 @@ final class AssociationRecommendationTest extends ApiTestCase
         $membre = $this->register($client, 'rec-s05@example.test');
         $jeu = $this->jeu('Zzrec S05');
 
-        $this->envoyer($client, $membre, $jeu, 'all');
+        $this->envoyer($client, $membre, $jeu);
         self::assertResponseStatusCodeSame(403);
 
-        $this->call($client, 'POST', '/api/recommendations', ['gameId' => $jeu, 'recipient' => 'all', 'authorName' => 'Camille']);
+        $this->call($client, 'POST', '/api/recommendations', ['gameId' => $jeu, 'authorName' => 'Camille']);
         self::assertResponseStatusCodeSame(401);
 
         $this->call($client, 'GET', '/api/recommendations/sent', null, $membre);
@@ -173,20 +134,16 @@ final class AssociationRecommendationTest extends ApiTestCase
     {
         $client = static::createClient();
         $anim = $this->animateur($client, 'rec-s06-a@example.test');
-        $this->register($client, 'rec-s06-m@example.test');
         $jeu = $this->jeu('Zzrec S06');
 
-        foreach ([['email' => 'rec-s06-m@example.test'], 'all'] as $cible) {
-            $this->envoyer($client, $anim, $jeu, $cible, 'Camille', 'Premier mot');
-            $this->conn()->executeStatement("UPDATE association_recommendation SET expires_at = NOW() + INTERVAL '2 days' WHERE game_id = ?", [$jeu]);
-            $this->envoyer($client, $anim, $jeu, $cible, 'Camille', 'Second mot');
-            self::assertResponseStatusCodeSame(204);
-            $l = $this->conn()->fetchAssociative('SELECT note, expires_at > NOW() + INTERVAL \'59 days\' AS prolonge FROM association_recommendation WHERE game_id = ? AND (recipient_id IS NULL) = ?', [$jeu, 'all' === $cible ? 'true' : 'false']);
-            self::assertSame('Second mot', $l['note']);
-            self::assertTrue($l['prolonge']);
-        }
-
-        self::assertSame(2, $this->lignes($jeu), 'Une ligne pour le membre, une pour « tous ».');
+        $this->envoyer($client, $anim, $jeu, 'Camille', 'Premier mot');
+        $this->conn()->executeStatement("UPDATE association_recommendation SET expires_at = NOW() + INTERVAL '2 days' WHERE game_id = ?", [$jeu]);
+        $this->envoyer($client, $anim, $jeu, 'Camille', 'Second mot');
+        self::assertResponseStatusCodeSame(204);
+        $l = $this->conn()->fetchAssociative('SELECT note, expires_at > NOW() + INTERVAL \'59 days\' AS prolonge FROM association_recommendation WHERE game_id = ?', [$jeu]);
+        self::assertSame('Second mot', $l['note']);
+        self::assertTrue($l['prolonge']);
+        self::assertSame(1, $this->lignes($jeu));
     }
 
     /** F22-S07 */
@@ -197,10 +154,10 @@ final class AssociationRecommendationTest extends ApiTestCase
         $jeu = $this->jeu('Zzrec S07');
 
         for ($i = 1; $i <= 60; ++$i) {
-            $this->envoyer($client, $anim, $jeu, 'all');
+            $this->envoyer($client, $anim, $jeu);
             self::assertResponseStatusCodeSame(204, "envoi $i");
         }
-        $this->envoyer($client, $anim, $jeu, 'all');
+        $this->envoyer($client, $anim, $jeu);
 
         self::assertResponseStatusCodeSame(429);
         self::assertNotEmpty($client->getResponse()->headers->get('Retry-After'));
@@ -224,43 +181,38 @@ final class AssociationRecommendationTest extends ApiTestCase
             'mot pas du texte' => ['Camille', 12],
         ];
         foreach ($refuses as $cas => [$nom, $mot]) {
-            $this->envoyer($client, $anim, $jeu, 'all', $nom, $mot);
+            $this->envoyer($client, $anim, $jeu, $nom, $mot);
             self::assertResponseStatusCodeSame(422, $cas);
         }
         self::assertSame(0, $this->lignes($jeu));
 
         foreach (['2' => 'Al', '30' => str_repeat('é', 30)] as $cas => $nom) {
-            $this->envoyer($client, $anim, $jeu, 'all', $nom, str_repeat('é', 280));
+            $this->envoyer($client, $anim, $jeu, $nom, str_repeat('é', 280));
             self::assertResponseStatusCodeSame(204, "signature de $cas, mot de 280");
         }
         self::assertSame(280, (int) $this->conn()->fetchOne('SELECT char_length(note) FROM association_recommendation WHERE game_id = ?', [$jeu]));
 
         // Le mot est facultatif ; un mot d'espaces vaut « sans mot ».
-        $this->envoyer($client, $anim, $jeu, 'all', 'Camille', '   ');
+        $this->envoyer($client, $anim, $jeu, 'Camille', '   ');
         self::assertResponseStatusCodeSame(204);
         self::assertNull($this->conn()->fetchOne('SELECT note FROM association_recommendation WHERE game_id = ?', [$jeu]));
 
-        // Jeu et destinataire.
-        $this->envoyer($client, $anim, 99999999, 'all');
+        // Jeu inconnu, extension.
+        $this->envoyer($client, $anim, 99999999);
         self::assertResponseStatusCodeSame(404);
-        $this->envoyer($client, $anim, $this->jeu('Zzrec S08 ext', true), 'all');
-        self::assertResponseStatusCodeSame(422);
-        $this->envoyer($client, $anim, $jeu, ['email' => 'pas-un-email']);
-        self::assertResponseStatusCodeSame(422);
-        $this->envoyer($client, $anim, $jeu, 'tous');
+        $this->envoyer($client, $anim, $this->jeu('Zzrec S08 ext', true));
         self::assertResponseStatusCodeSame(422);
     }
 
     /** F22-S09 */
-    public function testSentNeContientAucuneIdentiteDeDestinataire(): void
+    public function testSentNeRendQueLesConseilsDeLAuteur(): void
     {
         $client = static::createClient();
         $anim = $this->animateur($client, 'rec-s09-a@example.test');
         $autre = $this->animateur($client, 'rec-s09-b@example.test');
-        $this->register($client, 'rec-s09-m@example.test');
         $jeu = $this->jeu('Zzrec S09');
-        $this->envoyer($client, $anim, $jeu, ['email' => 'rec-s09-m@example.test'], 'Camille', 'Mon mot');
-        $this->envoyer($client, $autre, $jeu, 'all', 'Dominique', 'Pas le mien');
+        $this->envoyer($client, $anim, $jeu, 'Camille', 'Mon mot');
+        $this->envoyer($client, $autre, $this->jeu('Zzrec S09 bis'), 'Dominique', 'Pas le mien');
 
         $reponse = $this->call($client, 'GET', '/api/recommendations/sent', null, $anim);
 
@@ -268,12 +220,11 @@ final class AssociationRecommendationTest extends ApiTestCase
         self::assertCount(1, $reponse['items']);
         $envoi = $reponse['items'][0];
         self::assertSame(['id', 'game', 'authorName', 'note', 'createdAt', 'target'], array_keys($envoi));
-        self::assertSame('member', $envoi['target']);
+        self::assertSame('all', $envoi['target']);
         self::assertSame('Camille', $envoi['authorName']);
         self::assertSame(['id' => $jeu, 'name' => 'Zzrec S09'], $envoi['game']);
         self::assertSame('Camille', $reponse['lastAuthorName']);
         $corps = $client->getResponse()->getContent();
-        self::assertStringNotContainsString('rec-s09-m', $corps);
         self::assertStringNotContainsString('recipient', $corps);
         self::assertStringNotContainsString('Pas le mien', $corps);
 
@@ -291,8 +242,8 @@ final class AssociationRecommendationTest extends ApiTestCase
         $admin = $this->animateur($client, 'rec-s10-adm@example.test', true);
         $jeu = $this->jeu('Zzrec S10');
         $jeu2 = $this->jeu('Zzrec S10 bis');
-        $this->envoyer($client, $anim, $jeu, 'all');
-        $this->envoyer($client, $anim, $jeu2, 'all');
+        $this->envoyer($client, $anim, $jeu);
+        $this->envoyer($client, $anim, $jeu2);
         $premier = (int) $this->conn()->fetchOne('SELECT id FROM association_recommendation WHERE game_id = ?', [$jeu]);
         $second = (int) $this->conn()->fetchOne('SELECT id FROM association_recommendation WHERE game_id = ?', [$jeu2]);
 
@@ -372,23 +323,21 @@ final class AssociationRecommendationTest extends ApiTestCase
     }
 
     /** F22-S13 */
-    public function testLesJournauxNeContiennentNiEmailNiMotNiNom(): void
+    public function testLesJournauxNeContiennentNiMotNiNom(): void
     {
         $client = static::createClient();
         $client->disableReboot();
         $anim = $this->animateur($client, 'rec-s13-a@example.test');
-        $this->register($client, 'rec-s13-m@example.test');
         $jeu = $this->jeu('Zzrec S13');
         $journal = new TestHandler();
         /** @var Logger $logger */
         $logger = static::getContainer()->get('logger');
         $logger->pushHandler($journal);
 
-        $this->envoyer($client, $anim, $jeu, ['email' => 'rec-s13-m@example.test'], 'Signature Unique', 'Motsecretunique');
-        $this->envoyer($client, $anim, $jeu, ['email' => 'inconnu-s13@example.test'], 'Signature Unique', 'Motsecretunique');
+        $this->envoyer($client, $anim, $jeu, 'Signature Unique', 'Motsecretunique');
 
         $tout = implode("\n", array_map(static fn ($r): string => $r->message.json_encode($r->context), $journal->getRecords()));
-        foreach (['rec-s13-m', 'inconnu-s13', 'Motsecretunique', 'Signature Unique'] as $interdit) {
+        foreach (['Motsecretunique', 'Signature Unique'] as $interdit) {
             self::assertStringNotContainsString($interdit, $tout);
         }
     }

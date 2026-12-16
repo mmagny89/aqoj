@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { Navigate } from 'react-router-dom'
+import { PageHeader } from '../components/AdminUi'
 import { useAuth } from '../context/AuthContext'
 import { getReferenceGames, putReferenceGames, searchGames } from '../api'
 import { ErrorMessage } from '../components/forms'
@@ -111,12 +112,11 @@ export default function ReferenceGamesPage() {
   const full = list.length >= MAX
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6 lg:px-10">
-      <h1 className="font-display text-3xl">Jeux repères</h1>
-      <p className="max-w-prose text-stone-700">
-        Les jeux connus que les nouveaux membres voient pour dire ce qu’ils aiment : {MAX} au plus, dans l’ordre ci-dessous.
-        Une liste vide revient au choix automatique, d’après les ludothèques des membres.
-      </p>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Jeux repères"
+        intro={`Les jeux connus que les nouveaux membres voient pour dire ce qu’ils aiment : ${MAX} au plus, dans l’ordre ci-dessous. Une liste vide revient au choix automatique, d’après les ludothèques des membres.`}
+      />
 
       <section className="panel flex flex-col gap-4 p-4" aria-label="Choix des jeux repères">
         <Finder chosen={list} onAdd={game => change([...list, game])} disabled={full || games === null} />
@@ -149,6 +149,6 @@ export default function ReferenceGamesPage() {
           </button>
         </div>
       </section>
-    </main>
+    </div>
   )
 }

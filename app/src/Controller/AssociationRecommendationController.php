@@ -15,9 +15,9 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * F22 : recommandation signée. Un animateur conseille un jeu à un membre (désigné par son e-mail) ou à tous.
- * La réponse est la même que l'e-mail corresponde ou non à un compte actif : pas d'énumération des membres.
- * Ni e-mail, ni mot, ni nom dans les journaux.
+ * F22 : recommandation signée. Un animateur conseille un jeu à tous les membres (aucun envoi, aucun destinataire) :
+ * le conseil s'affiche sur la fiche du jeu et dans la rangée « L'asso vous conseille » de l'accueil.
+ * Ni mot ni nom dans les journaux.
  */
 #[IsGranted('ROLE_ANIMATOR')]
 class AssociationRecommendationController extends AbstractController
@@ -61,17 +61,6 @@ class AssociationRecommendationController extends AbstractController
             return $this->json(['error' => 'Seul un jeu de base peut être conseillé.'], 422);
         }
 
-        $recipient = $payload['recipient'] ?? null;
-        $email = null;
-        if (\is_array($recipient) && \is_string($recipient['email'] ?? null)) {
-            $email = trim($recipient['email']);
-            if (mb_strlen($email) > 254 || false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
-                return $this->json(['error' => 'Adresse e-mail invalide.'], 422);
-            }
-        } elseif ('all' !== $recipient) {
-            return $this->json(['error' => 'Le destinataire est une adresse e-mail ou « all ».'], 422);
-        }
-
         $name = ExplainerController::cleanName($payload['authorName'] ?? null);
         if (null === $name) {
             return $this->json(['error' => \sprintf('La signature doit compter de %d à %d caractères, sans adresse e-mail ni lien.', ExplainerController::NAME_MIN, ExplainerController::NAME_MAX)], 422);
@@ -81,15 +70,8 @@ class AssociationRecommendationController extends AbstractController
             return $this->json(['error' => \sprintf('Le mot doit être un texte de %d caractères au plus.', self::NOTE_MAX)], 422);
         }
 
-        $recipientId = null;
-        if (null !== $email) {
-            $recipientId = $recommendations->activeRecipientId($email);
-            // Compte inconnu ou inactif, ou envoi à soi-même : même réponse, rien n'est écrit.
-            if (null === $recipientId || $recipientId === $user->getId()) {
-                return new Response(null, 204);
-            }
-        }
-        $recommendations->send($gameId, $user, $recipientId, $name, $note);
+        // Un conseil s'adresse à tous les membres : il s'affiche sur la fiche du jeu et dans la rangée de l'accueil.
+        $recommendations->send($gameId, $user, $name, $note);
 
         return new Response(null, 204);
     }

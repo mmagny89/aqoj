@@ -30,7 +30,7 @@ Plateforme de découverte et de recommandation de jeux de société pour les mem
 ## Fonctionnalités
 
 ### Ludothèque personnelle
-- Import de la collection depuis **BoardGameGeek** (pseudo BGG) ou depuis l'**export CSV de MyLudo** (voir « Import »)
+- Import de la collection depuis **BoardGameGeek** (pseudo BGG) ou depuis l'**export CSV de MyLudo** (voir « Imports »)
 - Notes personnelles (1–10) reprises de BGG ou de MyLudo
 - **« Je l'ai » / « Je ne l'ai plus »** sur la fiche et les cartes d'Explorer : on déclare soi-même ce qu'on possède, sans BGG ni MyLudo (120 modifications par heure et par membre)
 - **Construire ma ludothèque** (`/ludotheque/construire`) : une grille de 24 jeux de base à cocher (ceux de la ludothèque de l'association d'abord, puis les plus possédés par les membres ; `GET /api/library/suggestions?page=N`), un compteur « N jeux dans ma ludothèque » et une recherche pour ajouter en série. Un jeu possédé par moins de 3 autres membres n'est jamais classé d'après ce compte (`owners` nul) ; aucun nom ni identifiant de membre n'est exposé ; aucun appel à BGG pour la grille
@@ -67,11 +67,12 @@ Depuis l'accueil ou « Ce soir » : un membre décrit 1 à 8 invités, chacun pa
 - Menu latéral à quatre entrées : **Mes votes** (tous les retours donnés, à modifier ou annuler, filtrables par verdict), **Mes goûts**, **Mon profil** (adhésion rattachée, mot de passe) et **Mes données** (export JSON, suppression définitive).
 - L'inscription est **réservée aux adhérents** (mode `adhesion`) : e-mail du compte, mot de passe, **numéro d'adhérent** et **e-mail de l'adhésion** (prérempli avec celui du compte, modifiable) ; le lien « J'ai un code d'invitation » ouvre la seconde voie, pour les non-adhérents, et `/inscription?code=…` pré-remplit le code. Le mot de passe se saisit une seule fois.
 
-### Import (menu « Import »)
-- Trois onglets : **Compte BGG**, **Ma collection MyLudo**, **Mes parties MyLudo**.
-- **Parties MyLudo** : on dépose l'export CSV des parties ; les jeux sont rapprochés du catalogue (comme la collection), puis seules les parties des jeux confirmés entrent dans « Mes parties » (date, nombre de joueurs, lieu, commentaire ; l'avis découle de la note du jeu). Le même fichier peut être rejoué sans créer de doublon, ce qui permet de traiter les jeux douteux après coup.
-- **MyLudo** : on dépose l'export CSV de sa ludothèque. MyLudo ne donne pas d'identifiant BGG : le fichier est rapproché du catalogue par le titre (avec ou sans sous-titre, sans accents ni ponctuation) et l'année d'édition. Une interface permet ensuite de **départager les homonymes**, de **chercher les jeux introuvables** ou de les laisser de côté. Les codes-barres de la colonne `EAN`, quand elle existe, sont conservés avec les jeux confirmés (voir `app/CLAUDE.md`, « Codes-barres »). Rien n'est ajouté avant la confirmation ; le fichier n'est pas conservé ; la note personnelle est reprise sans effacer une note existante.
-- **Ludothèque de l'association** : un administrateur choisit « La ludothèque de l'association » comme destination, puis importe un export MyLudo ou le compte BGG de l'association (pseudo obligatoire, jamais celui de l'administrateur). La liste est consultable et un jeu mal importé se retire. Elle alimente l'accueil et l'onglet « À l'association » de « À quoi on joue ».
+### Imports
+- **Compte BGG** : dans « Mon compte », entrée « Compte BGG » (lier son pseudo, importer, délier). Une fois lié, « Synchroniser avec BGG » de « Ma ludothèque » reprend la collection.
+- **Ludothèque MyLudo** : bouton « Importer depuis MyLudo » de « Ma ludothèque » (`/ludotheque?import=myludo`). On dépose l'export CSV de sa ludothèque. MyLudo ne donne pas d'identifiant BGG : le fichier est rapproché du catalogue par le titre (avec ou sans sous-titre, sans accents ni ponctuation) et l'année d'édition. Une interface permet ensuite de **départager les homonymes**, de **chercher les jeux introuvables** ou de les laisser de côté. Les codes-barres de la colonne `EAN`, quand elle existe, sont conservés avec les jeux confirmés (voir `app/CLAUDE.md`, « Codes-barres »). Rien n'est ajouté avant la confirmation ; le fichier n'est pas conservé ; la note personnelle est reprise sans effacer une note existante.
+- **Parties MyLudo** : bouton « Importer mes parties MyLudo » de « Mes parties » (`/parties?import=myludo`). On dépose l'export CSV des parties ; les jeux sont rapprochés du catalogue (comme la collection), puis seules les parties des jeux confirmés entrent dans « Mes parties » (date, nombre de joueurs, lieu, commentaire ; l'avis découle de la note du jeu). Le même fichier peut être rejoué sans créer de doublon, ce qui permet de traiter les jeux douteux après coup.
+- **Ludothèque de l'association** : dans le panneau d'import de « Ma ludothèque », un administrateur choisit « La ludothèque de l'association » comme destination, puis importe un export MyLudo ou le compte BGG de l'association (pseudo obligatoire, jamais celui de l'administrateur). La liste est consultable et un jeu mal importé se retire. Elle alimente l'accueil et l'onglet « À l'association » de « À quoi on joue ».
+- L'ancienne adresse `/importer?onglet=bgg|myludo|parties` redirige vers ces emplacements.
 
 ### Recommandations personnalisées (page « À quoi on joue »)
 - **Dans ma ludothèque** — recommande parmi les jeux possédés, scorés par note personnelle + fraîcheur + qualité BGG
@@ -132,7 +133,7 @@ Explications sur le fonctionnement du site, des filtres de « À quoi on joue »
 - Enrichissement automatique depuis BGG pour les jeux absents de la base
 
 ### Scanner une boîte (`/scanner`, F26)
-- Depuis le menu ou le bouton à côté de la recherche : « Activer la caméra » (caméra arrière, coupée dès qu'un code est lu, en quittant la page ou quand l'onglet est masqué) ou « Saisir les chiffres ». EAN-13, EAN-8 et UPC-A.
+- Depuis le bouton « Scanner une boîte » de « Ma ludothèque » (pas d'entrée de menu) : « Activer la caméra » (caméra arrière, coupée dès qu'un code est lu, en quittant la page ou quand l'onglet est masqué) ou « Saisir les chiffres ». EAN-13, EAN-8 et UPC-A.
 - Code lié : la fiche du jeu s'ouvre. Boîte inconnue : on choisit le jeu, ce qui crée une **proposition** à modérer (jamais un lien validé), 20 par jour et par membre, imports MyLudo compris.
 - L'image ne quitte pas le navigateur ; lecture par `barcode-detector` (WebAssembly servi par le site, aucun CDN). API : `GET /api/barcodes/{code}` et `POST /api/barcodes/{code}/proposals {gameId}`, membres connectés, aucun appel à BGG.
 - Essai sur téléphone : HTTPS local à la demande, voir `README.docker.md`.
@@ -356,7 +357,6 @@ aqoj/
         │   ├── HomePage.jsx           # Accueil : table, pour votre table, nouveautés, goûts
         │   ├── RecommendationPage.jsx # Recommandations (filtres de contexte, genres, univers)
         │   ├── LibraryPage.jsx        # Ludothèque (sous-onglets base/ext)
-        │   ├── ImportPage.jsx         # Import : onglets BGG, MyLudo, parties
         │   ├── AccountPage.jsx        # Compte : adhésion, goûts, mot de passe, données
         │   ├── GameDetailPage.jsx     # Fiche jeu + extensions + similarité
         │   ├── SearchPage.jsx, SessionsPage.jsx
@@ -367,7 +367,7 @@ aqoj/
         │   ├── TasteForm.jsx          # Questionnaire de goûts (accueil et compte)
         │   ├── ContextFilters.jsx     # Scénarios, « joué » et jauge des filtres de « À quoi on joue »
         │   ├── GameFeedback.jsx, VoteHistory.jsx  # Boutons de retour, explication, historique des votes
-        │   ├── ImportBggTab.jsx, ImportMyLudoTab.jsx  # Onglets de la page Import (rapprochement MyLudo)
+        │   ├── ImportBggTab.jsx, ImportMyLudoTab.jsx  # Import BGG (compte) et MyLudo (LibraryImportPanel, rapprochement)
         │   ├── AssociationLibraryPanel.jsx            # Contenu de la ludothèque de l'asso (admin)
         │   ├── GamePicker.jsx         # Choisir un jeu dans la base (recherche locale)
         │   └── AppShell.jsx           # Coque : rail latéral, barre d'onglets, recherche

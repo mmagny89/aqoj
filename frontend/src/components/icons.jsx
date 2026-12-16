@@ -65,3 +65,33 @@ export const ThumbUpIcon = (props) => (
 export const BookmarkIcon = (props) => (
   <svg {...base} {...props}><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" /></svg>
 )
+export const SyncIcon = (props) => (
+  <svg {...base} {...props}><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4" /></svg>
+)
+export const UploadIcon = (props) => (
+  <svg {...base} {...props}><path d="M12 15V3m0 0L8 7m4-4l4 4M4 17v3h16v-3" /></svg>
+)
+export const PlusIcon = (props) => (
+  <svg {...base} {...props}><path d="M12 5v14M5 12h14" /></svg>
+)
+export const PlayIcon = (props) => (
+  <svg {...base} {...props}><rect x="2" y="4" width="20" height="16" rx="4" /><path d="M10 9l5 3-5 3z" /></svg>
+)
+export const NoteIcon = (props) => (
+  <svg {...base} {...props}><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z" /><path d="M8 8h8M8 12h5" /></svg>
+)
+export const StarIcon = (props) => (
+  <svg {...base} {...props}><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" /></svg>
+)
+export const TeachIcon = (props) => (
+  <svg {...base} {...props}><circle cx="8" cy="7" r="3" /><path d="M2 21a6 6 0 0 1 12 0M14 4h7v7h-4M16 11l-2 3" /></svg>
+)
+export const TrashIcon = (props) => (
+  <svg {...base} {...props}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>
+)
+export const LinkIcon = (props) => (
+  <svg {...base} {...props}><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
+)
+export const UnlinkIcon = (props) => (
+  <svg {...base} {...props}><path d="M9 15l-2 2a3 3 0 0 1-4.2-4.2l3-3a3 3 0 0 1 4.2 0M15 9l2-2a3 3 0 0 1 4.2 4.2l-3 3a3 3 0 0 1-4.2 0M3 3l18 18" /></svg>
+)

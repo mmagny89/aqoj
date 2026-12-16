@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { getGame, createSession, getSimilarGames } from '../api'
 import GameCard, { coverColor, initials } from '../components/GameCard'
-import { AddPlayIcon } from '../components/icons'
+import { AddPlayIcon, LinkIcon, NoteIcon, StarIcon, TeachIcon } from '../components/icons'
+import IconButton from '../components/IconButton'
 import OwnedToggle from '../components/OwnedToggle'
 import AssociationNote from '../components/AssociationNote'
 import RuleVideo from '../components/RuleVideo'
@@ -174,9 +175,8 @@ export default function GameDetailPage() {
   const [similarLoading, setSimilarLoading] = useState(false)
 
   const [showSessionForm, setShowSessionForm] = useState(false)
-  // Une seule fenêtre à la fois : 'note' | 'recommend' | 'explain' ; le menu « Plus d'actions » les ouvre.
+  // Une seule fenêtre à la fois : 'note' | 'recommend' | 'explain', ouvertes par les boutons de la barre d'actions.
   const [dialog, setDialog] = useState(null)
-  const [menuOpen, setMenuOpen] = useState(false)
   const [sessionForm, setSessionForm] = useState({ playersCount: 4, rating: null, note: '' })
   const [submitting, setSubmitting] = useState(false)
   const [sessionDone, setSessionDone] = useState(false)
@@ -211,6 +211,8 @@ export default function GameDetailPage() {
 
   const closeSessionForm = () => { setShowSessionForm(false); setSessionError('') }
   const closeDialog = () => setDialog(null)
+  // Après un conseil posé ou retiré : la fiche est relue (le conseil vient de l'API, identique pour tous).
+  const reloadGame = () => { getGame(id).then(setGame).catch(() => {}) }
 
   const handleSession = async (e) => {
     e.preventDefault()
@@ -268,7 +270,7 @@ export default function GameDetailPage() {
   const hasFrName   = game.nameOriginal && game.nameOriginal !== game.name
   const canAnimate  = Boolean(auth?.user?.isAnimator || auth?.user?.isAdmin) && !game.isExpansion
   const ownedNow    = owned ?? game.owned === true
-  const hasMore     = canAnimate || ownedNow
+  const reco        = game.associationRecommendation ?? null
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-6 space-y-5">
@@ -296,70 +298,68 @@ export default function GameDetailPage() {
           {/* Infos */}
           <div className="flex-1 p-5 flex flex-col gap-4">
 
-            {/* Titre + badges langue */}
+            {/* Identité : nom, édition d'origine (éditeur, année), édition française, puis le résumé automatique */}
             <div>
-              <div className="flex items-start gap-2 flex-wrap mb-1">
-                {hasFrName && (
-                  <span className="badge bg-board">Titre français</span>
-                )}
-                {game.isExpansion && (
-                  <span className="badge bg-cream">Extension</span>
-                )}
-              </div>
+              {(hasFrName || game.isExpansion || reco) && (
+                <div className="mb-1 flex flex-wrap items-start gap-2">
+                  {hasFrName && <span className="badge bg-board">Titre français</span>}
+                  {game.isExpansion && <span className="badge bg-cream">Extension</span>}
+                  {reco && <span className="badge bg-brand-yellow">Conseillé par l’asso</span>}
+                </div>
+              )}
               <h1 className="text-4xl leading-[1.05] sm:text-5xl">{displayName}</h1>
-              {game.summary?.text && (
-                <p className="mt-2 max-w-prose text-base text-stone-700 break-words">{game.summary.text}</p>
-              )}
-              <AssociationNote
-                key={`note-${game.id}`}
-                gameId={game.id}
-                note={game.associationNote}
-                canEdit={canAnimate}
-                dialogOpen={dialog === 'note'}
-                onDialogClose={closeDialog}
-              />
-              {canAnimate && (
-                <RecommendGame key={`recommend-${game.id}`} gameId={game.id} dialogOpen={dialog === 'recommend'} onDialogClose={closeDialog} />
-              )}
-              <RuleVideo key={`video-${game.id}`} video={game.ruleVideo} />
-              <Explainers
-                key={`${game.id}-${owned ?? game.owned}`}
-                gameId={game.id}
-                owned={owned ?? game.owned === true}
-                explainers={game.explainers}
-                explain={owned === null ? game.explain : { volunteer: false, displayName: game.explain?.displayName ?? '' }}
-                dialogOpen={dialog === 'explain'}
-                onDialogClose={closeDialog}
-              />
-              {hasFrName && (
-                <p className="text-sm text-stone-500 mt-0.5">{game.nameOriginal}</p>
-              )}
+              {hasFrName && <p className="mt-0.5 text-sm text-stone-500">{game.nameOriginal}</p>}
               {origine && (
-                <p className="mt-0.5 text-sm text-stone-600">Édition d'origine : <strong className="text-ink">{origine}</strong></p>
+                <p className="mt-1 text-sm text-stone-600">Édition d'origine : <strong className="text-ink">{origine}</strong></p>
               )}
               {editionFr && (
                 <p className="mt-0.5 text-sm text-stone-600">Édition française : <strong className="text-ink">{editionFr}</strong></p>
               )}
+              {game.summary?.text && (
+                <p className="mt-3 max-w-prose text-base text-stone-700 break-words">{game.summary.text}</p>
+              )}
             </div>
 
             {/* Notes */}
-            <div className="flex gap-3 flex-wrap">
-              {game.bggUserRating != null && (
-                <div className="rounded-xl border-[3px] border-ink bg-brand-green px-4 py-2.5 text-center text-paper min-w-[72px]">
-                  <div className="font-display text-3xl leading-none">{game.bggUserRating}</div>
-                  <div className="text-xs font-bold">ma note /10</div>
-                </div>
-              )}
-              {game.ratingBgg != null && (
-                <div className="rounded-xl border-[3px] border-ink bg-brand-yellow px-4 py-2.5 text-center min-w-[72px]">
-                  <div className="font-display text-3xl leading-none">{game.ratingBgg.toFixed(1)}</div>
-                  <div className="text-xs font-bold">note BGG /10</div>
-                  {game.usersRated != null && (
-                    <div className="text-xs text-stone-700">{game.usersRated.toLocaleString('fr')} votes</div>
-                  )}
-                </div>
-              )}
-            </div>
+            {(game.bggUserRating != null || game.ratingBgg != null) && (
+              <div className="flex gap-3 flex-wrap">
+                {game.ratingBgg != null && (
+                  <div className="rounded-xl border-[3px] border-ink bg-brand-yellow px-4 py-2.5 text-center min-w-[72px]">
+                    <div className="font-display text-3xl leading-none">{game.ratingBgg.toFixed(1)}</div>
+                    <div className="text-xs font-bold">note BGG /10</div>
+                    {game.usersRated != null && (
+                      <div className="text-xs text-stone-700">{game.usersRated.toLocaleString('fr')} votes</div>
+                    )}
+                  </div>
+                )}
+                {game.bggUserRating != null && (
+                  <div className="rounded-xl border-[3px] border-ink bg-brand-green px-4 py-2.5 text-center text-paper min-w-[72px]">
+                    <div className="font-display text-3xl leading-none">{game.bggUserRating}</div>
+                    <div className="text-xs font-bold">ma note /10</div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Conseil de l'association (F22), le même pour tous les membres */}
+            {reco && (
+              <aside aria-label="Conseil de l’asso" className="max-w-prose rounded-xl border-[3px] border-ink bg-brand-yellow px-4 py-3">
+                <p className="m-0 flex items-center gap-2 font-bold">
+                  <StarIcon aria-hidden="true" className="h-5 w-5 shrink-0" />
+                  L’asso vous conseille ce jeu
+                </p>
+                {reco.note && <p className="m-0 mt-1 break-words">« {reco.note} »</p>}
+                <p className="m-0 mt-1 text-sm">— {reco.authorName}</p>
+              </aside>
+            )}
+            <AssociationNote
+              key={`note-${game.id}`}
+              gameId={game.id}
+              note={game.associationNote}
+              canEdit={canAnimate}
+              dialogOpen={dialog === 'note'}
+              onDialogClose={closeDialog}
+            />
 
             {/* Faits clés */}
             <dl className="m-0 flex flex-wrap gap-3">
@@ -392,37 +392,58 @@ export default function GameDetailPage() {
               )}
             </dl>
 
-            {/* Barre d'actions : possession, partie, puis le menu des actions rares (chacune s'ouvre en fenêtre) */}
-            <div className="mt-auto space-y-2 border-t border-stone-100 pt-2">
+            <Explainers
+              key={`${game.id}-${owned ?? game.owned}`}
+              gameId={game.id}
+              owned={owned ?? game.owned === true}
+              explainers={game.explainers}
+              explain={owned === null ? game.explain : { volunteer: false, displayName: game.explain?.displayName ?? '' }}
+              dialogOpen={dialog === 'explain'}
+              onDialogClose={closeDialog}
+            />
+
+            {/* Barre d'actions : possession, puis des boutons icônes (infobulle au survol et au focus), chaque action s'ouvrant en fenêtre */}
+            <div className="mt-auto flex flex-wrap items-start gap-2 border-t border-stone-100 pt-3">
               {typeof game.owned === 'boolean' && (
                 <OwnedToggle key={`owned-${game.id}`} gameId={game.id} owned={game.owned} onChange={setOwned} />
               )}
-              <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={openSessionForm} className="btn btn-primary">
-                  <AddPlayIcon aria-hidden="true" className="h-6 w-6" />
-                  Noter une partie
-                </button>
-                {hasMore && (
-                  <button type="button" aria-expanded={menuOpen} aria-controls="actions-fiche" onClick={() => setMenuOpen(o => !o)} className="btn bg-paper font-bold">
-                    Plus d’actions <span aria-hidden="true">{menuOpen ? '▴' : '▾'}</span>
-                  </button>
+              <div role="toolbar" aria-label="Actions sur ce jeu" className="flex flex-wrap gap-2">
+                <IconButton label="Noter une partie" help="Enregistrez une partie jouée et votre avis." Icon={AddPlayIcon} onClick={openSessionForm} className="btn btn-primary" />
+                <RuleVideo key={`video-${game.id}`} video={game.ruleVideo} />
+                {canAnimate && (
+                  <IconButton label="Mot de l’asso" help="Écrire ou modifier le mot de l’association, affiché sur cette fiche." Icon={NoteIcon} onClick={() => setDialog('note')} />
                 )}
+                {canAnimate && (
+                  <IconButton
+                    label={reco ? 'Modifier le conseil de l’asso' : 'Conseiller ce jeu'}
+                    help="Un conseil signé, visible de tous les membres sur cette fiche et sur l’accueil."
+                    Icon={StarIcon}
+                    onClick={() => setDialog('recommend')}
+                  />
+                )}
+                {ownedNow && (
+                  <IconButton label="Je veux bien expliquer" help="Proposez-vous pour expliquer ce jeu aux autres membres." Icon={TeachIcon} onClick={() => setDialog('explain')} />
+                )}
+                <IconButton
+                  label={`Voir la fiche sur BoardGameGeek${game.bggRank ? ` · rang #${game.bggRank.toLocaleString('fr')}` : ''} (nouvel onglet)`}
+                  help="Notes, avis et photos sur BoardGameGeek."
+                  Icon={LinkIcon}
+                  href={`https://boardgamegeek.com/${game.bggType === 'boardgameexpansion' ? 'boardgameexpansion' : 'boardgame'}/${game.bggId}`}
+                  align="end"
+                />
               </div>
-              {sessionDone && <p role="status" className="m-0 font-bold text-brand-green">Partie enregistrée, merci !</p>}
-              {hasMore && menuOpen && (
-                <ul id="actions-fiche" className="m-0 flex list-none flex-wrap gap-2 p-0">
-                  {canAnimate && (
-                    <li><button type="button" onClick={() => setDialog('note')} className="btn bg-paper text-sm">Mot de l’asso</button></li>
-                  )}
-                  {canAnimate && (
-                    <li><button type="button" onClick={() => setDialog('recommend')} className="btn bg-paper text-sm">Conseiller ce jeu</button></li>
-                  )}
-                  {ownedNow && (
-                    <li><button type="button" onClick={() => setDialog('explain')} className="btn bg-paper text-sm">Je veux bien expliquer</button></li>
-                  )}
-                </ul>
-              )}
+              {sessionDone && <p role="status" className="m-0 w-full font-bold text-brand-green">Partie enregistrée, merci !</p>}
             </div>
+            {canAnimate && (
+              <RecommendGame
+                key={`recommend-${game.id}-${reco?.id ?? 'aucun'}`}
+                gameId={game.id}
+                current={reco}
+                open={dialog === 'recommend'}
+                onClose={closeDialog}
+                onSaved={reloadGame}
+              />
+            )}
           </div>
         </div>
       </div>
@@ -509,21 +530,9 @@ export default function GameDetailPage() {
         </Disclosure>
       )}
 
-      {/* ── Achat et fiche BGG ────────────────────────────────────────────── */}
+      {/* ── Achat ────────────────────────────────────────────── */}
       <Disclosure id="titre-achat" title="Où l’acheter">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <ShopButtons gameName={game.name} />
-        <a
-          href={`https://boardgamegeek.com/${game.bggType === 'boardgameexpansion' ? 'boardgameexpansion' : 'boardgame'}/${game.bggId}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn btn-secondary font-bold"
-        >
-          Voir la fiche sur BoardGameGeek{game.bggRank ? ` · rang #${game.bggRank.toLocaleString('fr')}` : ''}
-          <span aria-hidden="true">↗</span>
-          <span className="sr-only">(nouvel onglet)</span>
-        </a>
-        </div>
       </Disclosure>
 
       {/* ── Jeu de base (quand on consulte une extension) ─────────────────── */}

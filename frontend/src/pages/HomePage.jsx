@@ -139,8 +139,8 @@ function inviteSnoozed(key = INVITE_KEY) {
 // Plus rien à recommander sans matière : ni ludothèque ni partie. Trois façons d'en fournir, la plus rapide en premier.
 const HISTORY_KEY = 'aqoj_historique_plus_tard'
 const HISTORY_WAYS = [
-  { to: '/importer?onglet=bgg', label: 'Renseigner mon compte BGG', text: 'Votre collection et vos notes arrivent en un clic.' },
-  { to: '/importer?onglet=myludo', label: 'Importer ma ludothèque MyLudo', text: 'Depuis le fichier CSV exporté de MyLudo.' },
+  { to: '/compte#bgg', label: 'Renseigner mon compte BGG', text: 'Votre collection et vos notes arrivent en un clic.' },
+  { to: '/ludotheque?import=myludo', label: 'Importer ma ludothèque MyLudo', text: 'Depuis le fichier CSV exporté de MyLudo.' },
   { to: '/parties', label: 'Enregistrer des parties', text: 'Quelques parties jouées suffisent pour cerner vos goûts.' },
 ]
 
@@ -284,7 +284,7 @@ const ENTRIES = [
   { to: '/rechercher', label: 'Chercher un jeu', text: 'Par son nom, en français ou en anglais.', Icon: SearchIcon },
   { to: '/recommander', label: 'À quoi on joue', text: 'Des idées selon la table et le temps.', Icon: DiceIcon },
   { to: '/ludotheque', label: 'Ma ludothèque', text: 'Votre collection, jeu par jeu.', Icon: ShelfIcon },
-  { to: '/importer', label: 'Importer ma collection', text: 'Depuis BGG ou MyLudo, en un clic.', Icon: DownloadIcon },
+  { to: '/ludotheque?import=myludo', label: 'Importer ma collection', text: 'Depuis MyLudo, ou BGG depuis votre compte.', Icon: DownloadIcon },
 ]
 
 /* ── Page ────────────────────────────────────────────────────────────── */

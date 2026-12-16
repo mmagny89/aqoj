@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\User;
-use App\Membership\RegistrationMode;
-use App\Membership\RegistrationPolicy;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -20,33 +18,18 @@ class AssociationRecommendationRepository
 
     public function __construct(
         private readonly Connection $conn,
-        private readonly RegistrationPolicy $policy,
     ) {
     }
 
-    /** Identifiant du compte actif portant cet e-mail (sans casse), ou null : inconnu ou adhésion expirée. */
-    public function activeRecipientId(string $email): ?int
+    /** Pose le conseil (pour tous), ou met à jour le mot et prolonge l'expiration si le jeu est déjà conseillé. */
+    public function send(int $gameId, User $author, string $authorName, ?string $note): void
     {
-        $id = $this->conn->fetchOne(
-            'SELECT u.id FROM app_user u WHERE LOWER(u.email) = LOWER(?) AND '.$this->activeCondition().' LIMIT 1',
-            [$email],
-        );
-
-        return false === $id ? null : (int) $id;
-    }
-
-    /** Pose l'envoi, ou met à jour le mot et prolonge l'expiration si le même (jeu, destinataire) existe déjà. */
-    public function send(int $gameId, User $author, ?int $recipientId, string $authorName, ?string $note): void
-    {
-        $conflict = null === $recipientId
-            ? 'ON CONFLICT (game_id) WHERE recipient_id IS NULL'
-            : 'ON CONFLICT (game_id, recipient_id) WHERE recipient_id IS NOT NULL';
         $this->conn->executeStatement(
             'INSERT INTO association_recommendation (game_id, author_id, recipient_id, author_name, note, created_at, expires_at)
-             VALUES (?, ?, ?, ?, ?, NOW(), NOW() + make_interval(days => '.self::VALIDITY_DAYS.'))
-             '.$conflict.' DO UPDATE SET author_id = EXCLUDED.author_id, author_name = EXCLUDED.author_name, note = EXCLUDED.note,
+             VALUES (?, ?, NULL, ?, ?, NOW(), NOW() + make_interval(days => '.self::VALIDITY_DAYS.'))
+             ON CONFLICT (game_id) WHERE recipient_id IS NULL DO UPDATE SET author_id = EXCLUDED.author_id, author_name = EXCLUDED.author_name, note = EXCLUDED.note,
                 created_at = EXCLUDED.created_at, expires_at = EXCLUDED.expires_at',
-            [$gameId, $author->getId(), $recipientId, $authorName, $note],
+            [$gameId, $author->getId(), $authorName, $note],
         );
     }
 
@@ -139,6 +122,31 @@ class AssociationRecommendationRepository
         return true;
     }
 
+    /**
+     * Conseil en cours du jeu (pour tous, non expiré), affiché sur sa fiche : `canRemove` pour son auteur ou un administrateur.
+     *
+     * @return array{id: int, authorName: string, note: ?string, createdAt: string, canRemove: bool}|null
+     */
+    public function forGame(int $gameId, ?User $viewer): ?array
+    {
+        $row = $this->conn->fetchAssociative(
+            'SELECT id, author_id, author_name, note, created_at FROM association_recommendation
+             WHERE game_id = ? AND recipient_id IS NULL AND expires_at > NOW()',
+            [$gameId],
+        );
+        if (false === $row) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $row['id'],
+            'authorName' => (string) $row['author_name'],
+            'note' => null === $row['note'] ? null : (string) $row['note'],
+            'createdAt' => (new \DateTimeImmutable((string) $row['created_at']))->format(\DATE_ATOM),
+            'canRemove' => null !== $viewer && ($viewer->isAdmin() || (int) $row['author_id'] === $viewer->getId()),
+        ];
+    }
+
     /** Retire l'envoi de l'auteur (ou de n'importe qui si `$any`). Faux si rien n'a été supprimé. */
     public function delete(int $id, User $by, bool $any): bool
     {
@@ -154,18 +162,5 @@ class AssociationRecommendationRepository
         return (int) ($dryRun
             ? $this->conn->fetchOne('SELECT COUNT(*) FROM association_recommendation WHERE expires_at <= NOW()')
             : $this->conn->executeStatement('DELETE FROM association_recommendation WHERE expires_at <= NOW()'));
-    }
-
-    /**
-     * « Actif » : hors mode `adhesion`, tout compte ; en mode `adhesion`, ceux que `User::requiresMembership()` ne ferme pas.
-     * Même règle que `ExplainerRepository::activeCondition`, à tenir alignée.
-     */
-    private function activeCondition(): string
-    {
-        if (RegistrationMode::Adhesion !== $this->policy->mode()) {
-            return 'TRUE';
-        }
-
-        return "NOT (u.role = 'member' AND NOT u.is_admin AND NOT u.membership_exempt AND (u.membership_number IS NULL OR u.membership_expired))";
     }
 }

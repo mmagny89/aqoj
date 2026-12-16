@@ -23,6 +23,12 @@ const GROUPS = [
       { to: '/admin/codes-barres', label: 'Codes-barres', badgeKey: 'barcodes' },
     ],
   },
+  {
+    label: 'Animation',
+    items: [
+      { to: '/admin/jeux-reperes', label: 'Jeux repères', animator: true },
+    ],
+  },
 ]
 
 // Anciennes adresses : /admin?onglet=taches, /admin/mecaniques, /admin/themes.
@@ -66,12 +72,20 @@ export default function AdminLayout() {
   const [barcodesPending, setBarcodesPending] = useState(null)
 
   const isAdmin = Boolean(user?.isAdmin)
+  // Un animateur n'entre que dans les pages marquées `animator` (les jeux repères) ; l'API `/api/admin` lui reste fermée.
+  const isAnimator = !isAdmin && Boolean(user?.isAnimator)
   useEffect(() => {
     if (!isAdmin) return
     getAdminStats().then(setStats).catch(e => setError(e.message))
   }, [isAdmin])
 
-  if (!isAdmin) return <Navigate to="/" replace />
+  if (!isAdmin && !isAnimator) return <Navigate to="/" replace />
+
+  const groups = isAdmin
+    ? GROUPS
+    : GROUPS.map(g => ({ ...g, items: g.items.filter(i => i.animator) })).filter(g => g.items.length > 0)
+  const animatorPaths = groups.flatMap(g => g.items.map(i => i.to))
+  if (isAnimator && !animatorPaths.includes(pathname.replace(/\/$/, ''))) return <Navigate to={animatorPaths[0]} replace />
 
   const legacyTab = pathname === '/admin' ? new URLSearchParams(search).get('onglet') : null
   if (legacyTab && LEGACY_TABS[legacyTab]) return <Navigate to={LEGACY_TABS[legacyTab]} replace />
@@ -88,10 +102,10 @@ export default function AdminLayout() {
         <nav aria-label="Administration" className="lg:sticky lg:top-6 lg:w-60 lg:shrink-0 lg:rounded-2xl lg:border-[3px] lg:border-ink lg:bg-snow lg:p-3 lg:shadow-token-sm">
           <p className="mb-2 hidden px-1.5 pt-1 font-display text-2xl lg:block">Administration</p>
           <div className="-mx-1 flex gap-1.5 overflow-x-auto overflow-y-hidden px-1 py-1 lg:mx-0 lg:flex-col lg:gap-4 lg:overflow-visible lg:p-0">
-            {GROUPS.map(({ label, items }) => (
+            {groups.map(({ label, items }) => (
               <div key={label} className="flex gap-1.5 lg:flex-col lg:gap-1">
                 <p className="hidden px-1.5 text-xs font-bold uppercase text-stone-500 lg:block">{label}</p>
-                {items.map(({ badgeKey, ...item }) => <SectionLink key={item.to} {...item} badge={badgeKey ? badges[badgeKey] : 0} />)}
+                {items.map(({ to, label, end, badgeKey }) => <SectionLink key={to} to={to} label={label} end={end} badge={badgeKey ? badges[badgeKey] : 0} />)}
               </div>
             ))}
           </div>

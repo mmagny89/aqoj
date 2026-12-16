@@ -3,7 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Footer from './Footer'
 import {
-  DiceIcon, DownloadIcon, HelpIcon, HomeIcon, LogoutIcon, SearchIcon, ScanIcon, ShelfIcon, SparkIcon, ToolIcon, UserIcon,
+  DiceIcon, HelpIcon, HomeIcon, LogoutIcon, SearchIcon, ShelfIcon, SparkIcon, ToolIcon, UserIcon,
 } from './icons'
 
 /* Liens du rail (bureau). Le « À quoi on joue » est la page de recommandation. */
@@ -11,10 +11,8 @@ const MAIN_LINKS = [
   { to: '/', label: 'Accueil', Icon: HomeIcon, end: true },
   { to: '/recommander', label: 'À quoi on joue', Icon: SparkIcon },
   { to: '/rechercher', label: 'Explorer', Icon: SearchIcon },
-  { to: '/scanner', label: 'Scanner', Icon: ScanIcon },
   { to: '/ludotheque', label: 'Ma ludothèque', Icon: ShelfIcon },
   { to: '/parties', label: 'Mes parties', Icon: DiceIcon },
-  { to: '/importer', label: 'Import', Icon: DownloadIcon },
 ]
 
 function Brand({ compact = false }) {
@@ -82,9 +80,8 @@ function SideRail({ user, onLogout }) {
       </nav>
       <div className="mt-auto flex flex-col gap-3">
         <RailLink to="/aide" label="Aide" Icon={HelpIcon} />
-        {(user?.isAnimator || user?.isAdmin) && <RailLink to="/animation/jeux-reperes" label="Jeux repères" Icon={DiceIcon} />}
-        {(user?.isAnimator || user?.isAdmin) && <RailLink to="/animation/mes-envois" label="Mes envois" Icon={SparkIcon} />}
-        {user?.isAdmin && <RailLink to="/admin" label="Administration" Icon={ToolIcon} />}
+        {/* Un animateur n'y voit que les jeux repères ; un administrateur, tout. */}
+        {(user?.isAnimator || user?.isAdmin) && <RailLink to="/admin" label="Administration" Icon={ToolIcon} />}
         <Account user={user} onLogout={onLogout} />
       </div>
     </aside>
@@ -118,9 +115,6 @@ function TopBar() {
           className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-stone-400"
         />
       </form>
-      <Link to="/scanner" aria-label="Scanner une boîte" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-[3px] border-ink bg-paper shadow-token-sm lg:h-14 lg:w-14">
-        <ScanIcon />
-      </Link>
     </header>
   )
 }

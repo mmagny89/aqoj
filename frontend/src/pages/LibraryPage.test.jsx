@@ -3,11 +3,11 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import LibraryPage from './LibraryPage'
-import { getLibrary, getThemeMappings, getUserPreferences, removeFromLibrary } from '../api'
+import { getLibrary, getThemeMappings, getUserPreferences, importBgg, removeFromLibrary } from '../api'
 
 const auth = vi.hoisted(() => ({ value: { user: { id: 1 }, loading: false } }))
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth.value }))
-vi.mock('../api', () => ({ getLibrary: vi.fn(), getUserPreferences: vi.fn(), recomputeUserPreferences: vi.fn(), getThemeMappings: vi.fn(), addToLibrary: vi.fn(), removeFromLibrary: vi.fn() }))
+vi.mock('../api', () => ({ importBgg: vi.fn(), getLibrary: vi.fn(), getUserPreferences: vi.fn(), recomputeUserPreferences: vi.fn(), getThemeMappings: vi.fn(), addToLibrary: vi.fn(), removeFromLibrary: vi.fn() }))
 
 describe('LibraryPage : vos styles de jeu', () => {
   beforeEach(() => {
@@ -59,8 +59,8 @@ describe('LibraryPage : vos styles de jeu', () => {
     render(<MemoryRouter><LibraryPage /></MemoryRouter>)
 
     expect(await screen.findByRole('heading', { name: 'Votre ludothèque est vide pour l’instant.' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Renseigner mon compte BGG' })).toHaveAttribute('href', '/importer?onglet=bgg')
-    expect(screen.getByRole('link', { name: 'Importer mes parties MyLudo' })).toHaveAttribute('href', '/importer?onglet=parties')
+    expect(screen.getByRole('link', { name: 'Renseigner mon compte BGG' })).toHaveAttribute('href', '/compte#bgg')
+    expect(screen.getByRole('link', { name: 'Importer mes parties MyLudo' })).toHaveAttribute('href', '/parties?import=myludo')
     expect(screen.getByRole('link', { name: 'Enregistrer des parties' })).toHaveAttribute('href', '/parties')
   })
 
@@ -95,5 +95,36 @@ describe('LibraryPage : vos styles de jeu', () => {
 
     expect(await screen.findByText('230 jeux')).toBeInTheDocument()
     expect(screen.queryByText(/jeus/)).not.toBeInTheDocument()
+  })
+
+  it('regroupe en icônes la synchro BGG, l’import MyLudo, le scanner et l’ajout', async () => {
+    auth.value = { user: { id: 1, bggUsername: 'Perso' }, loading: false }
+    getUserPreferences.mockResolvedValue(null)
+    importBgg.mockResolvedValue({ imported: 2, skipped: 5 })
+    render(<MemoryRouter><LibraryPage /></MemoryRouter>)
+
+    const actions = await screen.findByRole('toolbar', { name: 'Actions sur la ludothèque' })
+    expect(screen.getByRole('link', { name: 'Scanner une boîte' })).toHaveAttribute('href', '/scanner')
+    expect(screen.getByRole('link', { name: 'Ajouter des jeux' })).toHaveAttribute('href', '/ludotheque/construire')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Synchroniser avec BGG' }))
+    expect(importBgg).toHaveBeenCalledWith('Perso', 'me')
+    expect(await screen.findByText(/Collection BGG synchronisée : 2 nouveaux jeux, 5 déjà présents/)).toBeInTheDocument()
+    await waitFor(() => expect(getLibrary.mock.calls.length).toBeGreaterThan(1))
+
+    const importer = screen.getByRole('button', { name: 'Importer depuis MyLudo' })
+    expect(importer).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(importer)
+    expect(importer).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('heading', { name: 'Importer depuis MyLudo' })).toBeInTheDocument()
+    expect(actions).toBeInTheDocument()
+    auth.value = { user: { id: 1 }, loading: false }
+  })
+
+  it('renvoie vers le compte pour lier BGG quand aucun pseudo n’est renseigné', async () => {
+    getUserPreferences.mockResolvedValue(null)
+    render(<MemoryRouter><LibraryPage /></MemoryRouter>)
+
+    expect(await screen.findByRole('link', { name: 'Lier mon compte BGG' })).toHaveAttribute('href', '/compte#bgg')
   })
 })

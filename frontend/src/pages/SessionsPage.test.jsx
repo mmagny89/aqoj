@@ -181,4 +181,14 @@ describe('SessionsPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Partie introuvable.')
     expect(screen.getByRole('heading', { name: 'Azul' })).toBeInTheDocument()
   })
+
+  it('ouvre l’import des parties MyLudo depuis l’adresse ou le bouton', async () => {
+    render(<MemoryRouter initialEntries={['/parties?import=myludo']}><SessionsPage /></MemoryRouter>)
+
+    expect(await screen.findByRole('heading', { name: 'Importer mes parties MyLudo' })).toBeInTheDocument()
+    const bouton = screen.getByRole('button', { name: 'Importer mes parties MyLudo' })
+    expect(bouton).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.click(bouton)
+    expect(screen.queryByRole('heading', { name: 'Importer mes parties MyLudo' })).not.toBeInTheDocument()
+  })
 })

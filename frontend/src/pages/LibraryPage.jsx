@@ -1,14 +1,19 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Link } from 'react-router-dom'
-import { getLibrary, getUserPreferences, recomputeUserPreferences } from '../api'
+import { Link, useSearchParams } from 'react-router-dom'
+import { getLibrary, getUserPreferences, importBgg, recomputeUserPreferences } from '../api'
 import { useAuth } from '../context/AuthContext'
 import GameCard from '../components/GameCard'
 import { familyLabel, isFamily } from '../utils/verbes'
 import { useThemeMappings } from '../hooks/useThemeMappings'
+import IconButton from '../components/IconButton'
+import LibraryImportPanel from '../components/LibraryImportPanel'
+import { ErrorMessage } from '../components/forms'
+import { PlusIcon, ScanIcon, SyncIcon, UploadIcon } from '../components/icons'
 
 /* ── Hook pour un onglet paginé ────────────────────────────────────────── */
 // isExpansion: true = extensions seulement, false = base seulement, null = tous
-function useLibraryTab(played, active, isExpansion = null) {
+// `version` change après un import ou une synchronisation : l'onglet actif se recharge, les autres au prochain affichage.
+function useLibraryTab(played, active, isExpansion = null, version = 0) {
   const [games, setGames]           = useState([])
   const [userRatings, setUserRatings] = useState({})
   const [bggUsername, setBggUsername] = useState(null)
@@ -19,6 +24,7 @@ function useLibraryTab(played, active, isExpansion = null) {
   const [initialLoading, setInitialLoading] = useState(true)
   const [error, setError]           = useState(null)
   const loaded                      = useRef(false)
+  const seenVersion                 = useRef(version)
 
   const fetchPage = useCallback(async (pageNum, replace) => {
     setLoading(true)
@@ -55,6 +61,17 @@ function useLibraryTab(played, active, isExpansion = null) {
       fetchPage(1, true)
     }
   }, [active, fetchPage])
+
+  useEffect(() => {
+    if (version === seenVersion.current) return
+    seenVersion.current = version
+    if (active) {
+      setPage(1)
+      fetchPage(1, true)
+    } else {
+      loaded.current = false
+    }
+  }, [version, active, fetchPage])
 
   // Pages suivantes
   useEffect(() => {
@@ -164,6 +181,25 @@ export default function LibraryPage() {
   const [subTab,    setSubTab]    = useState('base')  // 'base' | 'ext'
   const [userPrefs, setUserPrefs] = useState(null)
   const [prefsLoading, setPrefsLoading] = useState(false)
+  const [version, setVersion] = useState(0)
+  const [params, setParams] = useSearchParams()
+  const importOpen = params.get('import') === 'myludo'
+  const [sync, setSync] = useState({ loading: false, result: null, error: null })
+
+  const toggleImport = () => setParams(importOpen ? {} : { import: 'myludo' }, { replace: true })
+  const refresh = () => setVersion(v => v + 1)
+
+  // Synchronisation de la collection BGG liée au compte (le pseudo se règle dans « Mon compte »).
+  const syncBgg = async () => {
+    setSync({ loading: true, result: null, error: null })
+    try {
+      const data = await importBgg(user.bggUsername, 'me')
+      setSync({ loading: false, result: data, error: null })
+      refresh()
+    } catch (err) {
+      setSync({ loading: false, result: null, error: err.message || 'La synchronisation a échoué.' })
+    }
+  }
 
   // Charger les préférences, et recalculer si elles n'existent pas encore
   useEffect(() => {
@@ -190,9 +226,9 @@ export default function LibraryPage() {
 
   const isExpansionFilter = subTab === 'ext' ? true : false
 
-  const allTab      = useLibraryTab(null,  activeTab === 'all',      isExpansionFilter)
-  const playedTab   = useLibraryTab(true,  activeTab === 'played',   isExpansionFilter)
-  const unplayedTab = useLibraryTab(false, activeTab === 'unplayed', isExpansionFilter)
+  const allTab      = useLibraryTab(null,  activeTab === 'all',      isExpansionFilter, version)
+  const playedTab   = useLibraryTab(true,  activeTab === 'played',   isExpansionFilter, version)
+  const unplayedTab = useLibraryTab(false, activeTab === 'unplayed', isExpansionFilter, version)
 
   const tab    = { all: allTab, played: playedTab, unplayed: unplayedTab }[activeTab]
   const tabDef = TABS.find(t => t.key === activeTab)
@@ -237,9 +273,50 @@ export default function LibraryPage() {
               {countLabel(tab.total)}
             </p>
           )}
-          <Link to="/ludotheque/construire" className="btn btn-secondary">Ajouter des jeux</Link>
+          <div role="toolbar" aria-label="Actions sur la ludothèque" className="flex flex-wrap gap-2">
+            {user.bggUsername ? (
+              <IconButton
+                label={sync.loading ? 'Synchronisation avec BGG en cours…' : 'Synchroniser avec BGG'}
+                help={`Reprend la collection BGG de ${user.bggUsername} (1 à 2 minutes).`}
+                Icon={SyncIcon}
+                onClick={syncBgg}
+                disabled={sync.loading}
+                className={`btn bg-paper ${sync.loading ? 'animate-pulse' : ''}`}
+              />
+            ) : (
+              <IconButton label="Lier mon compte BGG" help="Renseignez votre pseudo BGG dans votre compte pour synchroniser votre collection." Icon={SyncIcon} to="/compte#bgg" />
+            )}
+            <IconButton
+              label="Importer depuis MyLudo"
+              help="Depuis le fichier CSV exporté de MyLudo."
+              Icon={UploadIcon}
+              onClick={toggleImport}
+              aria-expanded={importOpen}
+              aria-controls="import-myludo"
+            />
+            <IconButton label="Scanner une boîte" help="Lisez le code-barres d’une boîte pour retrouver le jeu." Icon={ScanIcon} to="/scanner" />
+            <IconButton label="Ajouter des jeux" help="Cochez vos jeux un à un, ou scannez vos boîtes en série." Icon={PlusIcon} to="/ludotheque/construire" align="end" className="btn btn-secondary" />
+          </div>
         </div>
       </div>
+
+      {sync.loading && <p role="status" className="panel bg-cream p-4">Patientez, on parle à BoardGameGeek.</p>}
+      {sync.result && (
+        <p role="status" className="panel bg-cream p-4">
+          Collection BGG synchronisée : {sync.result.imported} {sync.result.imported > 1 ? 'nouveaux jeux' : 'nouveau jeu'}, {sync.result.skipped} déjà {sync.result.skipped > 1 ? 'présents' : 'présent'}.
+        </p>
+      )}
+      <ErrorMessage>{sync.error}</ErrorMessage>
+
+      {importOpen && (
+        <section id="import-myludo" className="panel flex flex-col gap-4 p-5 sm:p-6" aria-labelledby="titre-import-myludo">
+          <div className="flex items-start justify-between gap-3">
+            <h2 id="titre-import-myludo" className="m-0 text-2xl">Importer depuis MyLudo</h2>
+            <button type="button" onClick={toggleImport} className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Fermer</button>
+          </div>
+          <LibraryImportPanel onImported={refresh} />
+        </section>
+      )}
 
       {prefsLoading ? (
         <p role="status" className="panel flex items-center gap-3 p-4 text-stone-600">
@@ -304,8 +381,9 @@ export default function LibraryPage() {
             {activeTab !== 'unplayed' && subTab === 'base' && (
               <ul className="m-0 mt-2 flex w-full list-none flex-col gap-2 p-0 sm:flex-row sm:justify-center">
                 <li><Link to="/ludotheque/construire" className="btn btn-primary w-full">Construire ma ludothèque</Link></li>
-                <li><Link to="/importer?onglet=bgg" className="btn btn-secondary w-full">Renseigner mon compte BGG</Link></li>
-                <li><Link to="/importer?onglet=parties" className="btn btn-secondary w-full">Importer mes parties MyLudo</Link></li>
+                <li><Link to="/compte#bgg" className="btn btn-secondary w-full">Renseigner mon compte BGG</Link></li>
+                <li><Link to="/ludotheque?import=myludo" className="btn btn-secondary w-full">Importer ma ludothèque MyLudo</Link></li>
+                <li><Link to="/parties?import=myludo" className="btn btn-secondary w-full">Importer mes parties MyLudo</Link></li>
                 <li><Link to="/parties" className="btn btn-secondary w-full">Enregistrer des parties</Link></li>
               </ul>
             )}

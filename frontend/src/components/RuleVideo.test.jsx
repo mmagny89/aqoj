@@ -50,4 +50,14 @@ describe('RuleVideo', () => {
     rerender(<RuleVideo video={undefined} />)
     expect(container).toBeEmptyDOMElement()
   })
+
+  it('ouvre la vidéo dans une fenêtre, que Échap ferme en retirant le cadre', async () => {
+    const { container } = render(<RuleVideo video={video} />)
+    await userEvent.click(screen.getByRole('button', { name: /Voir la règle en vidéo/ }))
+
+    expect(screen.getByRole('dialog', { name: 'La règle en vidéo' })).toContainElement(container.querySelector('iframe'))
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(container.querySelector('iframe')).toBeNull()
+  })
 })

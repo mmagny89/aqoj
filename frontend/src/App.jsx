@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import AppShell from './components/AppShell'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -8,7 +8,6 @@ import GroupPage from './pages/GroupPage'
 import LandingPage from './pages/LandingPage'
 import { useAuth } from './context/AuthContext'
 import RecommendationPage from './pages/RecommendationPage'
-import ImportPage from './pages/ImportPage'
 import LibraryPage from './pages/LibraryPage'
 import BuildLibraryPage from './pages/BuildLibraryPage'
 import SessionsPage from './pages/SessionsPage'
@@ -23,7 +22,6 @@ import {
   AdminCataloguePage, AdminCommunityPage, AdminExplorerPage, AdminJobsPage, AdminMappingsPage, AdminMembersPage, AdminOverviewPage,
 } from './pages/AdminPages'
 import ReferenceGamesPage from './pages/ReferenceGamesPage'
-import SentRecommendationsPage from './pages/SentRecommendationsPage'
 import AdminThemesPage from './pages/AdminThemesPage'
 import AdminVideosPage from './pages/AdminVideosPage'
 import AdminBarcodesPage from './pages/AdminBarcodesPage'
@@ -41,6 +39,18 @@ function Home() {
   const { user, loading } = useAuth()
   if (loading) return <ProtectedRoute><HomePage /></ProtectedRoute>
   return user ? <HomePage /> : <LandingPage />
+}
+
+/* L'ancienne page Import est répartie : compte BGG dans le compte, MyLudo dans la ludothèque, parties dans Mes parties. */
+const IMPORT_TARGETS = {
+  bgg: '/compte#bgg',
+  myludo: '/ludotheque?import=myludo',
+  parties: '/parties?import=myludo',
+}
+
+function ImportRedirect() {
+  const [params] = useSearchParams()
+  return <Navigate to={IMPORT_TARGETS[params.get('onglet')] ?? IMPORT_TARGETS.myludo} replace />
 }
 
 function Members({ children }) {
@@ -73,10 +83,10 @@ export default function App() {
           <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
           <Route path="/verifier-adresse" element={<VerifyEmailPage />} />
           <Route path="/reinitialiser-mot-de-passe" element={<ResetPasswordPage />} />
-          <Route path="/animation/jeux-reperes" element={<ProtectedRoute><ReferenceGamesPage /></ProtectedRoute>} />
-          <Route path="/animation/mes-envois" element={<ProtectedRoute><SentRecommendationsPage /></ProtectedRoute>} />
+          <Route path="/animation/jeux-reperes" element={<Navigate to="/admin/jeux-reperes" replace />} />
+          <Route path="/animation/mes-envois" element={<Navigate to="/" replace />} />
           <Route path="/importer" element={
-            <ProtectedRoute><ImportPage /></ProtectedRoute>
+            <ProtectedRoute><ImportRedirect /></ProtectedRoute>
           } />
           <Route path="/parties" element={
             <ProtectedRoute><SessionsPage /></ProtectedRoute>
@@ -93,6 +103,7 @@ export default function App() {
             <Route path="mappings/themes" element={<AdminThemesPage />} />
             <Route path="videos" element={<AdminVideosPage />} />
             <Route path="codes-barres" element={<AdminBarcodesPage />} />
+            <Route path="jeux-reperes" element={<ReferenceGamesPage />} />
           </Route>
           {/* Anciennes adresses */}
           <Route path="/admin/mecaniques" element={<Navigate to="/admin/mappings/mecaniques" replace />} />

@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { getSessions, getSessionsSummary, getSessionsStats, createSession, deleteSession } from '../api'
-import { AddPlayIcon } from '../components/icons'
+import { AddPlayIcon, UploadIcon } from '../components/icons'
+import IconButton from '../components/IconButton'
+import ImportPlaysTab from '../components/ImportPlaysTab'
 import GamePicker from '../components/GamePicker'
 import { coverColor, initials } from '../components/GameCard'
 import { gameImage } from '../utils/game'
@@ -53,6 +55,15 @@ export default function SessionsPage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
   const [firstYear, setFirstYear] = useState(null)
+  // Import des parties MyLudo, ouvert par le bouton ou par l'adresse (`?import=myludo`).
+  const [params, setParams] = useSearchParams()
+  const importOpen = params.get('import') === 'myludo'
+  const toggleImport = () => setParams(importOpen ? {} : { import: 'myludo' }, { replace: true })
+  const [reloadKey, setReloadKey] = useState(0)
+  const afterImport = () => {
+    setReloadKey(k => k + 1)
+    setStatsStale(n => n + 1)
+  }
 
   const filtered = Object.values(filters).some(v => v !== '')
   const setFilter = (key, value) => setFilters(f => ({ ...f, [key]: value }))
@@ -74,7 +85,7 @@ export default function SessionsPage() {
       .then(data => { if (!cancelled) { setFirstYear(y => data.firstYear ?? y); setSummary(data) } })
       .catch(() => {})
     return () => { cancelled = true }
-  }, [filters])
+  }, [filters, reloadKey])
 
   useEffect(() => {
     if (tab !== 'stats') return
@@ -173,13 +184,30 @@ export default function SessionsPage() {
           <h1 className="text-4xl leading-tight sm:text-5xl">Mes parties</h1>
           <p className="mt-1 text-lg text-stone-600">Ce que vous avez joué, et ce que vous en avez pensé.</p>
         </div>
-        {!showForm && (
-          <button type="button" onClick={() => setShowForm(true)} className="btn btn-primary">
-            <AddPlayIcon aria-hidden="true" className="h-6 w-6" />
-            Ajouter une partie
-          </button>
-        )}
+        <div role="toolbar" aria-label="Actions sur les parties" className="flex flex-wrap gap-2">
+          <IconButton
+            label="Importer mes parties MyLudo"
+            help="Depuis le fichier CSV des parties exporté de MyLudo ; un fichier rejoué n’ajoute aucun doublon."
+            Icon={UploadIcon}
+            onClick={toggleImport}
+            aria-expanded={importOpen}
+            aria-controls="import-parties"
+          />
+          {!showForm && (
+            <IconButton label="Ajouter une partie" help="Notez une partie jouée et ce que vous en avez pensé." Icon={AddPlayIcon} onClick={() => setShowForm(true)} align="end" className="btn btn-primary" />
+          )}
+        </div>
       </div>
+
+      {importOpen && (
+        <section id="import-parties" className="panel flex flex-col gap-4 p-5 sm:p-6" aria-labelledby="titre-import-parties">
+          <div className="flex items-start justify-between gap-3">
+            <h2 id="titre-import-parties" className="m-0 text-2xl">Importer mes parties MyLudo</h2>
+            <button type="button" onClick={toggleImport} className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Fermer</button>
+          </div>
+          <ImportPlaysTab onImported={afterImport} />
+        </section>
+      )}
 
       {showForm && (
         <section aria-labelledby="titre-form" className="panel p-5 sm:p-6">

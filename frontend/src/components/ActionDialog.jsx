@@ -2,10 +2,11 @@ import { useEffect, useId, useRef } from 'react'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-/* Fenêtre modale d'une action de la fiche d'un jeu (mot de l'asso, conseiller, expliquer, noter une partie).
+/* Fenêtre modale d'une action de la fiche d'un jeu (mot de l'asso, conseiller, expliquer, noter une partie, vidéo ;
+   `wide` pour la vidéo).
    `role="dialog"` + `aria-modal`, fermée par Échap, par le bouton « Fermer » ou un clic sur le fond ; le focus entre
    dans la fenêtre à l'ouverture, y reste (Tab boucle) et revient au bouton qui l'a ouverte à la fermeture. */
-export default function ActionDialog({ open, title, onClose, children }) {
+export default function ActionDialog({ open, title, onClose, wide = false, children }) {
   const titleId = useId()
   const panelRef = useRef(null)
   const onCloseRef = useRef(onClose)
@@ -50,7 +51,7 @@ export default function ActionDialog({ open, title, onClose, children }) {
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
-        className="panel flex max-h-[90dvh] w-full flex-col gap-3 overflow-y-auto rounded-b-none p-5 shadow-token-lg sm:max-w-lg sm:rounded-b-[inherit]"
+        className={`panel flex max-h-[90dvh] w-full flex-col gap-3 overflow-y-auto rounded-b-none p-5 shadow-token-lg sm:rounded-b-[inherit] ${wide ? 'sm:max-w-4xl' : 'sm:max-w-lg'}`}
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id={titleId} className="m-0 font-display text-2xl leading-tight">{title}</h2>

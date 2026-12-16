@@ -156,8 +156,8 @@ describe('HomePage', () => {
       getHomeRecommendations.mockResolvedValue(froid)
       render(<MemoryRouter><HomePage /></MemoryRouter>)
 
-      expect(await screen.findByRole('link', { name: /^Renseigner mon compte BGG/ })).toHaveAttribute('href', '/importer?onglet=bgg')
-      expect(screen.getByRole('link', { name: /^Importer ma ludothèque MyLudo/ })).toHaveAttribute('href', '/importer?onglet=myludo')
+      expect(await screen.findByRole('link', { name: /^Renseigner mon compte BGG/ })).toHaveAttribute('href', '/compte#bgg')
+      expect(screen.getByRole('link', { name: /^Importer ma ludothèque MyLudo/ })).toHaveAttribute('href', '/ludotheque?import=myludo')
       expect(screen.getByRole('link', { name: /^Enregistrer des parties/ })).toHaveAttribute('href', '/parties')
       expect(screen.getByRole('link', { name: 'Ou choisir mes goûts' })).toHaveAttribute('href', '/compte#gouts')
       expect(screen.queryByRole('link', { name: 'Choisir mes goûts' })).not.toBeInTheDocument()

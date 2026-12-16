@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import AdminLayout from './AdminLayout'
@@ -39,6 +39,7 @@ const renderAt = (url) => render(
         <Route path="membres" element={<AdminMembersPage />} />
         <Route path="communaute" element={<AdminCommunityPage />} />
         <Route path="mappings" element={<AdminMappingsPage />} />
+        <Route path="jeux-reperes" element={<p>Page des jeux repères</p>} />
       </Route>
     </Routes>
   </MemoryRouter>,
@@ -48,6 +49,16 @@ describe('Administration', () => {
   beforeEach(() => {
     auth.user = { isAdmin: true }
     getAdminStats.mockResolvedValue(stats)
+  })
+
+  it('n’ouvre aux animateurs que les jeux repères, sans charger les chiffres', () => {
+    auth.user = { isAdmin: false, isAnimator: true }
+    renderAt('/admin/membres')
+
+    expect(screen.getByText('Page des jeux repères')).toBeInTheDocument()
+    const menu = screen.getByRole('navigation', { name: 'Administration' })
+    expect(within(menu).getAllByRole('link').map(l => l.textContent)).toEqual(['Jeux repères'])
+    expect(getAdminStats).not.toHaveBeenCalled()
   })
 
   it('renvoie à l’accueil qui n’est pas administrateur', () => {

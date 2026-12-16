@@ -40,9 +40,9 @@ final class ReceivedRecommendationTest extends ApiTestCase
         return (int) $this->conn()->fetchOne('SELECT id FROM app_user WHERE email = ?', [$email]);
     }
 
-    private function envoyer(KernelBrowser $client, string $token, int $jeu, mixed $dest, string $mot = 'À essayer !', string $nom = 'Camille'): void
+    private function envoyer(KernelBrowser $client, string $token, int $jeu, string $mot = 'À essayer !', string $nom = 'Camille'): void
     {
-        $this->call($client, 'POST', '/api/recommendations', ['gameId' => $jeu, 'recipient' => $dest, 'authorName' => $nom, 'note' => $mot], $token);
+        $this->call($client, 'POST', '/api/recommendations', ['gameId' => $jeu, 'authorName' => $nom, 'note' => $mot], $token);
         self::assertResponseStatusCodeSame(204);
     }
 
@@ -55,24 +55,19 @@ final class ReceivedRecommendationTest extends ApiTestCase
         return array_values($r);
     }
 
-    private function recoId(int $jeu, ?string $emailDest = null): int
+    private function recoId(int $jeu): int
     {
-        return (int) $this->conn()->fetchOne(
-            null === $emailDest
-                ? 'SELECT id FROM association_recommendation WHERE game_id = ? AND recipient_id IS NULL'
-                : 'SELECT r.id FROM association_recommendation r JOIN app_user u ON u.id = r.recipient_id WHERE r.game_id = ? AND u.email = ?',
-            null === $emailDest ? [$jeu] : [$jeu, $emailDest],
-        );
+        return (int) $this->conn()->fetchOne('SELECT id FROM association_recommendation WHERE game_id = ?', [$jeu]);
     }
 
     /** F23-S01 */
-    public function testUneRecommandationAdresseeAuMembreApparaitAvecSonMot(): void
+    public function testUnConseilApparaitAvecSonMot(): void
     {
         $client = static::createClient();
         $anim = $this->animateur($client, 'rcv-s01-a@example.test');
         $a = $this->register($client, 'rcv-s01-m@example.test');
         $jeu = $this->jeu('Zzrcv S01');
-        $this->envoyer($client, $anim, $jeu, ['email' => 'rcv-s01-m@example.test'], 'Un régal à quatre');
+        $this->envoyer($client, $anim, $jeu, 'Un régal à quatre');
 
         $liste = $this->lire($client, $a);
 
@@ -84,23 +79,6 @@ final class ReceivedRecommendationTest extends ApiTestCase
         self::assertArrayHasKey('createdAt', $liste[0]);
     }
 
-    /** F23-S02 */
-    public function testUneRecommandationPourUnAutreMembreNeSVoitPasEtSonDismissRend404(): void
-    {
-        $client = static::createClient();
-        $anim = $this->animateur($client, 'rcv-s02-a@example.test');
-        $this->register($client, 'rcv-s02-a2@example.test');
-        $b = $this->register($client, 'rcv-s02-b@example.test');
-        $jeu = $this->jeu('Zzrcv S02');
-        $this->envoyer($client, $anim, $jeu, ['email' => 'rcv-s02-a2@example.test']);
-
-        self::assertSame([], $this->lire($client, $b));
-        $this->call($client, 'PUT', '/api/user/recommendations/'.$this->recoId($jeu, 'rcv-s02-a2@example.test').'/dismiss', null, $b);
-        self::assertResponseStatusCodeSame(404);
-        $this->call($client, 'PUT', '/api/user/recommendations/999999999/dismiss', null, $b);
-        self::assertResponseStatusCodeSame(404);
-    }
-
     /** F23-S03 */
     public function testToutesLesRecommandationsTousApparaissentSaufChezLAuteur(): void
     {
@@ -109,7 +87,7 @@ final class ReceivedRecommendationTest extends ApiTestCase
         $a = $this->register($client, 'rcv-s03-m1@example.test');
         $b = $this->register($client, 'rcv-s03-m2@example.test');
         $jeu = $this->jeu('Zzrcv S03');
-        $this->envoyer($client, $anim, $jeu, 'all');
+        $this->envoyer($client, $anim, $jeu);
         // Arrivé après l'envoi : il la voit aussi.
         $tard = $this->register($client, 'rcv-s03-m3@example.test');
 
@@ -129,7 +107,7 @@ final class ReceivedRecommendationTest extends ApiTestCase
         $a = $this->register($client, 'rcv-s04-m@example.test');
         $b = $this->register($client, 'rcv-s04-n@example.test');
         $jeu = $this->jeu('Zzrcv S04');
-        $this->envoyer($client, $anim, $jeu, 'all');
+        $this->envoyer($client, $anim, $jeu);
         $id = $this->recoId($jeu);
 
         $this->call($client, 'PUT', "/api/user/recommendations/$id/dismiss", null, $a);
@@ -152,7 +130,7 @@ final class ReceivedRecommendationTest extends ApiTestCase
         $bof = $this->jeu('Zzrcv S05 bof');
         $ok = $this->jeu('Zzrcv S05 ok');
         foreach ([$expiree, $refuse, $bof, $ok] as $j) {
-            $this->envoyer($client, $anim, $j, 'all');
+            $this->envoyer($client, $anim, $j);
         }
         $this->conn()->executeStatement("UPDATE association_recommendation SET expires_at = NOW() - INTERVAL '1 minute' WHERE game_id = ?", [$expiree]);
         $this->call($client, 'PUT', "/api/games/$refuse/feedback", ['verdict' => 'not_interested'], $a);
@@ -175,11 +153,11 @@ final class ReceivedRecommendationTest extends ApiTestCase
         $jeux = [];
         for ($i = 1; $i <= 7; ++$i) {
             $jeux[$i] = $this->jeu("Zzrcv S06 $i");
-            $this->envoyer($client, $anim, $jeux[$i], 'all');
+            $this->envoyer($client, $anim, $jeux[$i]);
             $this->conn()->executeStatement('UPDATE association_recommendation SET created_at = NOW() - make_interval(mins => ?) WHERE game_id = ?', [8 - $i, $jeux[$i]]);
         }
-        // Même jeu conseillé deux fois (à moi, puis à tous) : la plus récente l'emporte.
-        $this->envoyer($client, $autre, $jeux[7], ['email' => 'rcv-s06-m@example.test'], 'Mot le plus récent', 'Dana');
+        // Même jeu conseillé de nouveau par un autre animateur : le dernier conseil remplace le premier.
+        $this->envoyer($client, $autre, $jeux[7], 'Mot le plus récent', 'Dana');
 
         $liste = $this->lire($client, $a);
 
@@ -195,8 +173,8 @@ final class ReceivedRecommendationTest extends ApiTestCase
         $client = static::createClient();
         $anim = $this->animateur($client, 'rcv-s07-a@example.test');
         $a = $this->register($client, 'rcv-s07-m@example.test');
-        $this->envoyer($client, $anim, $this->jeu('Zzrcv S07'), ['email' => 'rcv-s07-m@example.test']);
-        $this->envoyer($client, $anim, $this->jeu('Zzrcv S07 bis'), 'all');
+        $this->envoyer($client, $anim, $this->jeu('Zzrcv S07'));
+        $this->envoyer($client, $anim, $this->jeu('Zzrcv S07 bis'));
 
         $this->call($client, 'GET', '/api/user/recommendations', null, $a);
         $brut = (string) $client->getResponse()->getContent();
@@ -227,7 +205,7 @@ final class ReceivedRecommendationTest extends ApiTestCase
         $anim = $this->animateur($client, 'rcv-s08-a@example.test');
         $a = $this->register($client, 'rcv-s08-m@example.test');
         $jeu = $this->jeu('Zzrcv S08');
-        $this->envoyer($client, $anim, $jeu, 'all');
+        $this->envoyer($client, $anim, $jeu);
         $id = $this->recoId($jeu);
 
         for ($i = 1; $i <= 120; ++$i) {
@@ -249,8 +227,8 @@ final class ReceivedRecommendationTest extends ApiTestCase
         $b = $this->register($client, 'rcv-s09-n@example.test');
         $jeu1 = $this->jeu('Zzrcv S09 un');
         $jeu2 = $this->jeu('Zzrcv S09 deux');
-        $this->envoyer($client, $anim, $jeu1, 'all');
-        $this->envoyer($client, $anim, $jeu2, 'all');
+        $this->envoyer($client, $anim, $jeu1);
+        $this->envoyer($client, $anim, $jeu2);
         $id1 = $this->recoId($jeu1);
         $id2 = $this->recoId($jeu2);
         foreach ([$a, $b] as $token) {
