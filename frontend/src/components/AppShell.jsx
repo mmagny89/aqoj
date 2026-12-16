@@ -95,24 +95,25 @@ function SideRail({ user, onLogout, collapsed, onToggle }) {
       id="rail"
       className={`sticky top-0 hidden h-dvh shrink-0 flex-col gap-6 overflow-y-auto border-r-[3px] border-ink/15 bg-paper py-6 lg:flex ${collapsed ? 'w-20 px-3' : 'w-68 px-5'}`}
     >
-      <div className={`flex gap-2 ${collapsed ? 'flex-col items-center' : 'items-center justify-between'}`}>
+      <div className={collapsed ? 'flex justify-center' : ''}>
         <Brand iconOnly={collapsed} />
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={!collapsed}
-          aria-controls="rail"
-          aria-label={collapsed ? 'Déployer le menu' : 'Réduire le menu'}
-          title={collapsed ? 'Déployer le menu' : 'Réduire le menu'}
-          className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-lg text-stone-600 hover:bg-amber-200 hover:text-ink"
-        >
-          <CollapseIcon width={22} height={22} className={collapsed ? 'rotate-180' : ''} />
-        </button>
       </div>
       <nav aria-label="Navigation principale" className="flex flex-col gap-1.5">
         {MAIN_LINKS.map(link => <RailLink key={link.to} {...link} collapsed={collapsed} />)}
       </nav>
       <div className="mt-auto flex flex-col gap-3">
+        {/* Replier le menu : en bas, comme une entrée du rail, pour ne jamais chevaucher la marque. */}
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={!collapsed}
+          aria-controls="rail"
+          title={collapsed ? 'Déployer le menu' : undefined}
+          className={`flex min-h-11 items-center gap-2 self-start rounded-lg text-sm text-stone-500 hover:text-ink ${collapsed ? 'w-full justify-center' : 'px-4'}`}
+        >
+          <CollapseIcon width={16} height={16} className={`shrink-0 ${collapsed ? 'rotate-180' : ''}`} />
+          <span className={collapsed ? 'sr-only' : ''}>{collapsed ? 'Déployer le menu' : 'Réduire le menu'}</span>
+        </button>
         <RailLink to="/aide" label="Aide" Icon={HelpIcon} collapsed={collapsed} />
         {/* Un animateur n'y voit que les jeux repères ; un administrateur, tout. */}
         {(user?.isAnimator || user?.isAdmin) && <RailLink to="/admin" label="Administration" Icon={ToolIcon} collapsed={collapsed} />}

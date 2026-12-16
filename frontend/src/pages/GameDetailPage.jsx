@@ -298,77 +298,50 @@ export default function GameDetailPage() {
           {/* Infos */}
           <div className="flex-1 p-5 flex flex-col gap-4">
 
-            {/* Identité : nom, édition d'origine (éditeur, année), édition française, puis le résumé automatique */}
+            {/* Identité : nom, éditions sur une ligne, puis le résumé (familles et gestes ; les chiffres sont dans les faits clés) */}
             <div>
-              {(hasFrName || game.isExpansion || reco) && (
+              {(hasFrName || game.isExpansion) && (
                 <div className="mb-1 flex flex-wrap items-start gap-2">
                   {hasFrName && <span className="badge bg-board">Titre français</span>}
                   {game.isExpansion && <span className="badge bg-cream">Extension</span>}
-                  {reco && <span className="badge bg-brand-yellow">Conseillé par l’asso</span>}
                 </div>
               )}
               <h1 className="text-4xl leading-[1.05] sm:text-5xl">{displayName}</h1>
               {hasFrName && <p className="mt-0.5 text-sm text-stone-500">{game.nameOriginal}</p>}
-              {origine && (
-                <p className="mt-1 text-sm text-stone-600">Édition d'origine : <strong className="text-ink">{origine}</strong></p>
-              )}
-              {editionFr && (
-                <p className="mt-0.5 text-sm text-stone-600">Édition française : <strong className="text-ink">{editionFr}</strong></p>
+              {(origine || editionFr) && (
+                <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-stone-600">
+                  {origine && <span>Édition d'origine : <strong className="text-ink">{origine}</strong></span>}
+                  {editionFr && <span>Édition française : <strong className="text-ink">{editionFr}</strong></span>}
+                </p>
               )}
               {game.summary?.text && (
-                <p className="mt-3 max-w-prose text-base text-stone-700 break-words">{game.summary.text}</p>
+                <p className="mt-2 max-w-prose text-base text-stone-700 break-words">{game.summary.text}</p>
               )}
             </div>
 
-            {/* Notes */}
-            {(game.bggUserRating != null || game.ratingBgg != null) && (
-              <div className="flex gap-3 flex-wrap">
-                {game.ratingBgg != null && (
-                  <div className="rounded-xl border-[3px] border-ink bg-brand-yellow px-4 py-2.5 text-center min-w-[72px]">
-                    <div className="font-display text-3xl leading-none">{game.ratingBgg.toFixed(1)}</div>
-                    <div className="text-xs font-bold">note BGG /10</div>
-                    {game.usersRated != null && (
-                      <div className="text-xs text-stone-700">{game.usersRated.toLocaleString('fr')} votes</div>
-                    )}
-                  </div>
-                )}
-                {game.bggUserRating != null && (
-                  <div className="rounded-xl border-[3px] border-ink bg-brand-green px-4 py-2.5 text-center text-paper min-w-[72px]">
-                    <div className="font-display text-3xl leading-none">{game.bggUserRating}</div>
-                    <div className="text-xs font-bold">ma note /10</div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Conseil de l'association (F22), le même pour tous les membres */}
-            {reco && (
-              <aside aria-label="Conseil de l’asso" className="max-w-prose rounded-xl border-[3px] border-ink bg-brand-yellow px-4 py-3">
-                <p className="m-0 flex items-center gap-2 font-bold">
-                  <StarIcon aria-hidden="true" className="h-5 w-5 shrink-0" />
-                  L’asso vous conseille ce jeu
-                </p>
-                {reco.note && <p className="m-0 mt-1 break-words">« {reco.note} »</p>}
-                <p className="m-0 mt-1 text-sm">— {reco.authorName}</p>
-              </aside>
-            )}
-            <AssociationNote
-              key={`note-${game.id}`}
-              gameId={game.id}
-              note={game.associationNote}
-              canEdit={canAnimate}
-              dialogOpen={dialog === 'note'}
-              onDialogClose={closeDialog}
-            />
-
-            {/* Faits clés */}
-            <dl className="m-0 flex flex-wrap gap-3">
-              <div className="min-w-28 rounded-xl border-[3px] border-ink bg-cream px-4 py-2.5">
+            {/* Faits clés et notes, sur une seule rangée de pavés bas */}
+            <dl className="m-0 flex flex-wrap gap-2">
+              {game.ratingBgg != null && (
+                <div className="rounded-xl border-[3px] border-ink bg-brand-yellow px-3 py-1.5">
+                  <dt className="text-xs font-bold uppercase">note BGG /10</dt>
+                  <dd className="m-0 flex items-baseline gap-1.5">
+                    <span className="font-display text-2xl leading-tight">{game.ratingBgg.toFixed(1)}</span>
+                    {game.usersRated != null && <span className="text-xs text-stone-700">{game.usersRated.toLocaleString('fr')} votes</span>}
+                  </dd>
+                </div>
+              )}
+              {game.bggUserRating != null && (
+                <div className="rounded-xl border-[3px] border-ink bg-brand-green px-3 py-1.5 text-paper">
+                  <dt className="text-xs font-bold uppercase">ma note /10</dt>
+                  <dd className="m-0 font-display text-2xl leading-tight">{game.bggUserRating}</dd>
+                </div>
+              )}
+              <div className="rounded-xl border-[3px] border-ink bg-cream px-3 py-1.5">
                 <dt className="text-xs font-bold uppercase text-stone-600">Joueurs</dt>
                 <dd className="m-0 font-display text-2xl leading-tight">{playerRange}</dd>
               </div>
               {game.playingTime > 0 && (
-                <div className="min-w-28 rounded-xl border-[3px] border-ink bg-cream px-4 py-2.5">
+                <div className="rounded-xl border-[3px] border-ink bg-cream px-3 py-1.5">
                   <dt className="text-xs font-bold uppercase text-stone-600">Durée</dt>
                   <dd className="m-0 font-display text-2xl leading-tight">
                     {game.playingTime < 60
@@ -379,18 +352,41 @@ export default function GameDetailPage() {
                 </div>
               )}
               {game.minAge != null && game.minAge > 0 && (
-                <div className="min-w-28 rounded-xl border-[3px] border-ink bg-cream px-4 py-2.5">
+                <div className="rounded-xl border-[3px] border-ink bg-cream px-3 py-1.5">
                   <dt className="text-xs font-bold uppercase text-stone-600">Âge</dt>
                   <dd className="m-0 font-display text-2xl leading-tight">{game.minAge} ans +</dd>
                 </div>
               )}
               {game.complexity > 0 && (
-                <div className="min-w-44 flex-1 rounded-xl border-[3px] border-ink bg-cream px-4 py-2.5">
-                  <dt className="mb-1.5 text-xs font-bold uppercase text-stone-600">Complexité</dt>
+                <div className="min-w-44 flex-1 rounded-xl border-[3px] border-ink bg-cream px-3 py-1.5">
+                  <dt className="mb-1 text-xs font-bold uppercase text-stone-600">Complexité</dt>
                   <dd className="m-0"><ComplexityBar value={game.complexity} /></dd>
                 </div>
               )}
             </dl>
+
+            {/* Conseil de l'asso (F22, le même pour tous) et « Bon à savoir » côte à côte au bureau */}
+            <div className="grid gap-3 empty:hidden lg:grid-cols-2">
+              {reco && (
+                <aside aria-label="Conseil de l’asso" className="rounded-xl border-[3px] border-ink bg-brand-yellow px-4 py-2.5">
+                  <p className="m-0 flex items-center gap-2 font-bold">
+                    <StarIcon aria-hidden="true" className="h-5 w-5 shrink-0" />
+                    L’asso vous conseille ce jeu
+                  </p>
+                  <p className="m-0 mt-1 break-words">
+                    {reco.note && <>« {reco.note} » </>}<span className="text-sm whitespace-nowrap">— {reco.authorName}</span>
+                  </p>
+                </aside>
+              )}
+              <AssociationNote
+                key={`note-${game.id}`}
+                gameId={game.id}
+                note={game.associationNote}
+                canEdit={canAnimate}
+                dialogOpen={dialog === 'note'}
+                onDialogClose={closeDialog}
+              />
+            </div>
 
             <Explainers
               key={`${game.id}-${owned ?? game.owned}`}
@@ -411,7 +407,7 @@ export default function GameDetailPage() {
                 <IconButton label="Noter une partie" help="Enregistrez une partie jouée et votre avis." Icon={AddPlayIcon} onClick={openSessionForm} className="btn btn-primary" />
                 <RuleVideo key={`video-${game.id}`} video={game.ruleVideo} />
                 {canAnimate && (
-                  <IconButton label="Mot de l’asso" help="Écrire ou modifier le mot de l’association, affiché sur cette fiche." Icon={NoteIcon} onClick={() => setDialog('note')} />
+                  <IconButton label="Bon à savoir" help="Une remarque durable de l’asso sur ce jeu (règle maison, matériel, astuce), affichée sur cette fiche." Icon={NoteIcon} onClick={() => setDialog('note')} />
                 )}
                 {canAnimate && (
                   <IconButton

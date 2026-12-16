@@ -39,7 +39,8 @@ final class GameSummary
      */
     public function forUser(Game $game, ?User $user): ?array
     {
-        $text = self::text($game);
+        // Sur la fiche, joueurs, durée, âge et niveau sont déjà dans les faits clés : le résumé ne les répète pas.
+        $text = self::text($game, withFacts: false);
         if ('' === $text) {
             return null;
         }
@@ -53,7 +54,7 @@ final class GameSummary
     }
 
     /** Le résumé commun à tous les membres, sans la phrase finale. Chaîne vide si aucune donnée exploitable. */
-    public static function text(Game $game): string
+    public static function text(Game $game, bool $withFacts = true): string
     {
         $parts = [];
 
@@ -64,20 +65,20 @@ final class GameSummary
             $parts[] = implode(', ', $families).'.';
         }
 
-        $players = self::players($game);
+        $players = $withFacts ? self::players($game) : null;
         if (null !== $players) {
             $parts[] = $players.'.';
         }
 
-        if ($game->getPlayingTime() > 0) {
+        if ($withFacts && $game->getPlayingTime() > 0) {
             $parts[] = self::duration($game->getPlayingTime()).'.';
         }
 
-        if (null !== $game->getMinAge() && $game->getMinAge() > 0) {
+        if ($withFacts && null !== $game->getMinAge() && $game->getMinAge() > 0) {
             $parts[] = 'Dès '.$game->getMinAge().' ans.';
         }
 
-        $level = self::level($game->getComplexity());
+        $level = $withFacts ? self::level($game->getComplexity()) : null;
         if (null !== $level) {
             $parts[] = 'Niveau '.$level.'.';
         }

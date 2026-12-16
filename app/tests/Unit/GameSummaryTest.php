@@ -26,6 +26,18 @@ final class GameSummaryTest extends TestCase
         );
     }
 
+    // Fiche : sans les faits clés, affichés à côté, le résumé ne garde que familles et gestes
+    public function testSansLesFaitsLeResumeNeRepetePasLesChiffres(): void
+    {
+        $jeu = (new Game())
+            ->setAudienceFamilies(['familial'])
+            ->setMinPlayers(2)->setMaxPlayers(4)->setBestPlayers([2])
+            ->setPlayingTime(45)->setMinAge(8)->setComplexity(1.8)
+            ->setActionVerbs(['tuiles']);
+
+        self::assertSame('Familial. On y pose des tuiles.', GameSummary::text($jeu, withFacts: false));
+    }
+
     // Revue : les joueurs 1/1 par défaut d'une fiche jamais enrichie ne s'affichent pas
     public function testLesJoueursParDefautNeSAffichentPas(): void
     {

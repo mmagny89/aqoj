@@ -5,7 +5,7 @@ import { ErrorMessage, inputClass } from './forms'
 
 const MAX = 280
 
-/* « Le mot de l'asso » (F15) : texte brut (React l'échappe), absent = rien. Les animateurs et admins voient en plus
+/* « Bon à savoir » (F15, ancien « mot de l'asso ») : texte brut (React l'échappe), absent = rien. Les animateurs et admins voient en plus
    un petit formulaire (`canEdit`, déjà exclu pour une extension). Le serveur reste seul juge des droits.
    Avec `onDialogClose` (fiche d'un jeu), la page ne montre que le mot : le formulaire s'ouvre en fenêtre (`dialogOpen`),
    déclenchée par le menu « Plus d'actions ». */
@@ -43,7 +43,7 @@ export default function AssociationNote({ gameId, note, canEdit, dialogOpen = fa
       onSubmit={(e) => { e.preventDefault(); submit(draft) }}
     >
       <label htmlFor={fieldId} className="block font-bold">
-        Mot de l’asso <span className="font-normal text-stone-600">({draft.length}/{MAX})</span>
+        Bon à savoir <span className="font-normal text-stone-600">({draft.length}/{MAX})</span>
       </label>
       <textarea
         id={fieldId}
@@ -69,10 +69,10 @@ export default function AssociationNote({ gameId, note, canEdit, dialogOpen = fa
   return (
     <>
       {(saved || (canEdit && !inDialog)) && (
-        <section aria-label="Le mot de l’asso" className="mt-3 max-w-prose rounded-xl border-[3px] border-ink bg-cream px-4 py-3">
+        <section aria-label="Bon à savoir" className="rounded-xl border-[3px] border-ink bg-cream px-4 py-2.5">
           {saved && (
             <>
-              <h2 className="font-display text-lg leading-tight">Le mot de l’asso</h2>
+              <h2 className="font-display text-lg leading-tight">Bon à savoir</h2>
               <p className="mt-1 whitespace-pre-line break-words text-base">{saved}</p>
             </>
           )}
@@ -82,14 +82,14 @@ export default function AssociationNote({ gameId, note, canEdit, dialogOpen = fa
               onClick={() => setEditing(true)}
               className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4"
             >
-              {saved ? 'Modifier le mot de l’asso' : 'Ajouter un mot de l’asso'}
+              {saved ? 'Modifier le « Bon à savoir »' : 'Ajouter un « Bon à savoir »'}
             </button>
           )}
           {canEdit && !inDialog && editing && form}
         </section>
       )}
       {canEdit && inDialog && (
-        <ActionDialog open={dialogOpen} title="Le mot de l’asso" onClose={() => { setDraft(saved ?? ''); setError(''); onDialogClose() }}>
+        <ActionDialog open={dialogOpen} title="Bon à savoir" onClose={() => { setDraft(saved ?? ''); setError(''); onDialogClose() }}>
           {form}
         </ActionDialog>
       )}

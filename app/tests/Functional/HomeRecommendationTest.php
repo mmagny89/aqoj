@@ -194,6 +194,24 @@ final class HomeRecommendationTest extends ApiTestCase
         self::assertSame(['Zzrd Costaud'], array_column(array_column($collection, 'game'), 'name'));
     }
 
+    public function testChaqueEpoqueProposeDixJeux(): void
+    {
+        $client = static::createClient();
+        $token = $this->register($client, 'epoques@example.test');
+        for ($i = 1; $i <= 35; ++$i) {
+            $this->creerJeu(\sprintf('Zzepo %02d', $i), 2012, 2.0, 7.0 + $i / 100, 2000 + $i, ['familial']);
+        }
+        // Sans profil, l'accueil est en démarrage à froid et n'a pas d'époques : un goût déclaré suffit.
+        $this->call($client, 'PUT', '/api/user/taste', ['families' => ['familial']], $token);
+
+        $reco = $this->call($client, 'GET', '/api/games/home-reco', token: $token);
+
+        self::assertCount(10, $reco['byDecade']['2010s']);
+        foreach ($reco['byDecade'] as $liste) {
+            self::assertLessThanOrEqual(10, \count($liste));
+        }
+    }
+
     public function testLaRecommandationSePagineParSoixante(): void
     {
         $client = static::createClient();

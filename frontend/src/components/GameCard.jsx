@@ -95,8 +95,19 @@ export default function GameCard({ game, onAddSession, userRating, owned, simila
           <span className="badge absolute right-2.5 top-2.5 bg-paper">★ {game.ratingBgg.toFixed(1)}</span>
         ) : null}
 
-        {/* « Idéal à N » : posé sur l'image, comme la note, pour ne pas s'ajouter aux étiquettes du texte. */}
-        {fit && <span className="badge absolute bottom-2.5 left-2.5 bg-brand-green text-paper">{fit}</span>}
+        {/* « Idéal à N » et, discret, « ? » quand BGG ne dit rien d'un filtre actif (le jeu reste affiché) :
+            posés sur l'image, pour ne pas s'ajouter aux étiquettes du texte. Le détail est en infobulle et en texte caché. */}
+        {(fit || unknown.length > 0) && (
+          <span className="absolute bottom-2.5 left-2.5 flex gap-1">
+            {fit && <span className="badge bg-brand-green text-paper">{fit}</span>}
+            {unknown.length > 0 && (
+              <span title={unknown.join(' · ')} className="badge bg-paper !px-2">
+                <span aria-hidden="true">?</span>
+                {unknown.map(label => <span key={label} className="sr-only">{label}</span>)}
+              </span>
+            )}
+          </span>
+        )}
 
         {userRating != null && (
           <span className="badge absolute bottom-2.5 right-2.5 bg-brand-yellow">Ma note {userRating}/10</span>
@@ -130,12 +141,6 @@ export default function GameCard({ game, onAddSession, userRating, owned, simila
             </span>
           )}
         </p>
-
-        {unknown.length > 0 && (
-          <p className="flex flex-wrap gap-1">
-            {unknown.map(label => <span key={label} className="badge bg-cream">{label}</span>)}
-          </p>
-        )}
 
         {families.length > 0 && (
           <ul className="m-0 flex list-none flex-wrap gap-1 p-0">

@@ -200,7 +200,7 @@ describe('GameDetailPage : résumé en 30 secondes', () => {
   })
 })
 
-describe('GameDetailPage : mot de l’asso', () => {
+describe('GameDetailPage : bon à savoir', () => {
   beforeEach(() => { vi.clearAllMocks(); useAuth.mockReturnValue({ user: { id: 1, isAnimator: false, isAdmin: false } }) })
 
   // F15-S05 : le HTML reste du texte
@@ -208,7 +208,7 @@ describe('GameDetailPage : mot de l’asso', () => {
     renderPage({ associationNote: '<b>Top</b> à six' })
 
     expect(await screen.findByText('<b>Top</b> à six')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Le mot de l’asso' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Bon à savoir' })).toBeInTheDocument()
     expect(document.querySelector('section[aria-label] b')).toBeNull()
   })
 
@@ -217,7 +217,7 @@ describe('GameDetailPage : mot de l’asso', () => {
     renderPage({ associationNote: null })
 
     await screen.findByRole('heading', { level: 1, name: 'Azul' })
-    expect(screen.queryByText(/mot de l’asso/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/bon à savoir/i)).not.toBeInTheDocument()
   })
 
   // F15-S08 : formulaire absent pour un membre, même avec un mot
@@ -225,7 +225,7 @@ describe('GameDetailPage : mot de l’asso', () => {
     renderPage({ associationNote: 'Un mot' })
 
     await screen.findByText('Un mot')
-    expect(screen.queryByRole('button', { name: /mot de l’asso/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /bon à savoir/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 
@@ -235,16 +235,16 @@ describe('GameDetailPage : mot de l’asso', () => {
     putAssociationNote.mockResolvedValueOnce({ associationNote: 'Notre coup de cœur' }).mockResolvedValueOnce({ associationNote: null })
     renderPage({ associationNote: null })
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Mot de l’asso' }))
-    const dialog = screen.getByRole('dialog', { name: 'Le mot de l’asso' })
-    await userEvent.type(within(dialog).getByRole('textbox', { name: /Mot de l’asso/ }), 'Notre coup de cœur')
+    await userEvent.click(await screen.findByRole('button', { name: 'Bon à savoir' }))
+    const dialog = screen.getByRole('dialog', { name: 'Bon à savoir' })
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /Bon à savoir/ }), 'Notre coup de cœur')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
 
     expect(putAssociationNote).toHaveBeenLastCalledWith(7, 'Notre coup de cœur')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(screen.getByText('Notre coup de cœur')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Mot de l’asso' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Bon à savoir' }))
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer' }))
 
     expect(putAssociationNote).toHaveBeenLastCalledWith(7, null)
@@ -298,7 +298,7 @@ describe('GameDetailPage : mot de l’asso', () => {
     renderPage({ isExpansion: true, associationNote: null })
 
     await screen.findByRole('heading', { level: 1, name: 'Azul' })
-    expect(screen.queryByRole('button', { name: /mot de l’asso/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /bon à savoir/i })).not.toBeInTheDocument()
   })
 })
 

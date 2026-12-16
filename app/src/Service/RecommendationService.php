@@ -230,7 +230,7 @@ class RecommendationService
      * Retourne :
      *   - `families`  : les 4 verbes ou familles grand public les plus joués
      *   - `recent`    : top 10 jeux récents (≥ année courante - 3) correspondant au profil
-     *   - `byDecade`  : tableau ['2020s' => [...], '2010s' => [...], ...] top 5 par décennie
+     *   - `byDecade`  : tableau ['2020s' => [...], '2010s' => [...], ...] 10 par décennie, tirés parmi les 30 premiers
      *   - `coldStart` : true quand ni l'historique ni le questionnaire ne donnent de profil ;
      *                   `recent` propose alors des nouveautés accessibles, sans filtre de mécanique
      *   - `declared`  : goûts déclarés par le joueur (pour préremplir le questionnaire)
@@ -281,7 +281,7 @@ class RecommendationService
                 players: null,
                 maxTime: null,
                 familyKeys: $library ? [] : $topFamilies,
-                limit: 20,
+                limit: 40,
                 minYear: $min,
                 maxYear: $max,
                 excludeIds: $excludeIds,
@@ -293,7 +293,7 @@ class RecommendationService
                 continue;
             }
 
-            $scored = $this->pickRandom($this->scoreGames($games, $topFamilies, recentBoost: false), 15, 5);
+            $scored = $this->pickRandom($this->scoreGames($games, $topFamilies, recentBoost: false), 30, 10);
             if (!empty($scored)) {
                 $byDecade[$label] = $scored;
             }
