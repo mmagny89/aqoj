@@ -1,6 +1,6 @@
 # F25 — Codes-barres : table de liens et alimentation par l'import MyLudo
 
-Statut : validée (2026-12-16) · Taille : M · Dépend de : F00 (complément scan)
+Statut : livrée (2026-12-16, mergée dans develop) · Taille : M · Dépend de : F00 (complément scan)
 
 ## Récit
 En tant que membre, je veux que mon import MyLudo apprenne au site les codes-barres de mes boîtes, afin que les scans les reconnaissent.
@@ -19,12 +19,12 @@ En tant que membre, je veux que mon import MyLudo apprenne au site les codes-bar
 - La ludothèque est importée comme aujourd'hui, avec ou sans codes.
 
 ## Critères d'acceptation
-- [ ] La migration s'applique deux fois sans erreur, puis la suite complète passe
-- [ ] Un import MyLudo avec `EAN` crée les liens ; sans la colonne, il se comporte comme avant
-- [ ] Un lien validé ne change jamais par un import
-- [ ] Une ligne rapprochée à la main par un membre ne crée qu'une proposition
-- [ ] Un code à clé fausse n'est pas enregistré
-- [ ] La page d'aide et `PrivacyPage` disent que les codes-barres des imports sont conservés
+- [x] La migration s'applique deux fois sans erreur, puis la suite complète passe
+- [x] Un import MyLudo avec `EAN` crée les liens ; sans la colonne, il se comporte comme avant
+- [x] Un lien validé ne change jamais par un import
+- [x] Une ligne rapprochée à la main par un membre ne crée qu'une proposition
+- [x] Un code à clé fausse n'est pas enregistré
+- [x] La page d'aide et `PrivacyPage` disent que les codes-barres des imports sont conservés
 
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
