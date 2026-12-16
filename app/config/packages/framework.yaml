@@ -88,6 +88,11 @@ framework:
             policy: sliding_window
             limit: 60
             interval: '1 hour'
+        # Recommandation de groupe (F24) : 60 recherches par heure et par membre.
+        group_recommendation:
+            policy: sliding_window
+            limit: 60
+            interval: '1 hour'
         # Mot de passe oublié et réinitialisation : par adresse et par e-mail ciblé, contre l'inondation de
         # boîtes aux lettres et le balayage de jetons.
         password_reset:

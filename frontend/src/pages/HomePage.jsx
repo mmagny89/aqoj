@@ -31,7 +31,10 @@ function Hero({ table, onTableChange, difficulty, onDifficultyChange, saved, sco
     <section aria-labelledby="titre-hero" className="panel px-4 py-4 sm:px-6 sm:py-5">
       <div className="flex min-w-0 flex-col gap-2.5">
         <h1 id="titre-hero" className="text-2xl leading-tight sm:text-3xl">À quoi on joue {momentDeLaJournee()}&nbsp;?</h1>
-        <Link to="/ce-soir" className="btn btn-primary self-start">Choisir pour ce soir</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/ce-soir" className="btn btn-primary">Choisir pour ce soir</Link>
+          <Link to="/groupe" className="btn btn-secondary">On joue à plusieurs ?</Link>
+        </div>
 
         <FilterRow id="filtre-joueurs" label="Joueurs">
           {PLAYERS.map(n => (

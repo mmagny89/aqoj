@@ -4,6 +4,7 @@ import AppShell from './components/AppShell'
 import ProtectedRoute from './components/ProtectedRoute'
 import HomePage from './pages/HomePage'
 import CeSoirPage from './pages/CeSoirPage'
+import GroupPage from './pages/GroupPage'
 import LandingPage from './pages/LandingPage'
 import { useAuth } from './context/AuthContext'
 import RecommendationPage from './pages/RecommendationPage'
@@ -51,6 +52,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/ce-soir" element={<Members><CeSoirPage /></Members>} />
+          <Route path="/groupe" element={<Members><GroupPage /></Members>} />
           <Route path="/recommander" element={<Members><RecommendationPage /></Members>} />
           <Route path="/rechercher" element={<Members><SearchPage /></Members>} />
           <Route path="/games/:id" element={<Members><GameDetailPage /></Members>} />
