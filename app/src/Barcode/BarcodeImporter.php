@@ -25,7 +25,7 @@ final class BarcodeImporter
 
     /**
      * @param list<array{gameId: int, codes: list<string>, title: string, subtitle: string, year: ?int, isExpansion: bool}> $items
-     *                                                                                                        jeux existants, codes déjà normalisés
+     *                                                                                                                             jeux existants, codes déjà normalisés
      */
     public function import(array $items, User $user, bool $forAssociation): void
     {
