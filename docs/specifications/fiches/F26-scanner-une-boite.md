@@ -1,6 +1,6 @@
 # F26 — Scanner une boîte
 
-Statut : validée (2026-12-16) · Taille : M · Dépend de : F25, F00 (complément scan)
+Statut : livrée (develop), essai sur iPhone et Android à faire · Taille : M · Dépend de : F25, F00 (complément scan)
 
 ## Récit
 En tant que membre, je veux scanner le code-barres d'une boîte afin d'ouvrir la fiche du jeu sans taper son titre.

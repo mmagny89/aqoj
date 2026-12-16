@@ -199,6 +199,7 @@ export default function ScannerPage() {
         <video
           ref={videoRef}
           muted
+          autoPlay
           playsInline
           aria-label="Aperçu de la caméra"
           className={camera === 'on' ? 'max-h-[60vh] w-full rounded-xl border-[3px] border-ink bg-ink object-contain' : 'hidden'}
