@@ -3,7 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Footer from './Footer'
 import {
-  DiceIcon, HelpIcon, HomeIcon, LogoutIcon, SearchIcon, ShelfIcon, SparkIcon, ToolIcon, UserIcon,
+  DiceIcon, HelpIcon, HomeIcon, LogoutIcon, ScanIcon, SearchIcon, ShelfIcon, SparkIcon, ToolIcon, UserIcon,
 } from './icons'
 
 /* Liens du rail (bureau). Le « À quoi on joue » est la page de recommandation. */
@@ -115,6 +115,9 @@ function TopBar() {
           className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-stone-400"
         />
       </form>
+      <Link to="/scanner" aria-label="Scanner une boîte" title="Scanner une boîte" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-[3px] border-ink bg-paper shadow-token-sm lg:h-14 lg:w-14">
+        <ScanIcon />
+      </Link>
     </header>
   )
 }

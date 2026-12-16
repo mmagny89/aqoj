@@ -283,7 +283,7 @@ export default function RecommendationPage() {
   }, [type, activeTab, baseLoaded, extList.data, extList.loadingMore, extList.error])
 
   if (!user) return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
+    <div className="px-4 py-8 sm:px-6 lg:px-10">
       <section className="panel mx-auto flex max-w-xl flex-col items-center gap-3 p-8 text-center">
         <img src="/edj-mascotte.png" alt="" width="120" height="133" className="h-28 w-auto" />
         <h1 className="text-4xl">Connexion requise</h1>
@@ -296,7 +296,7 @@ export default function RecommendationPage() {
   const activeFiltersCount = selectedFamilies.length + selectedVerbs.length + selectedCategories.length
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+    <div className="px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
 
       <div className="mb-6">
         <h1 className="text-4xl leading-tight sm:text-5xl">À quoi on joue…</h1>

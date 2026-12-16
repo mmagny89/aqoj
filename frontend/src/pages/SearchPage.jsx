@@ -134,7 +134,7 @@ export default function SearchPage() {
   const shownCount = baseGames.length + expansions.length
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+    <div className="flex flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
       {/* Bandeau Explorer : jaune, pour ne pas se confondre avec les pages de recommandation */}
       <section aria-labelledby="titre-explorer" className="panel flex flex-col gap-3 bg-brand-yellow p-4 shadow-token-lg sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

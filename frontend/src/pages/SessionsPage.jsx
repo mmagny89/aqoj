@@ -178,7 +178,7 @@ export default function SessionsPage() {
   for (let y = new Date().getFullYear(); y >= (firstYear ?? new Date().getFullYear()); y--) years.push(y)
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+    <div className="flex flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-4xl leading-tight sm:text-5xl">Mes parties</h1>

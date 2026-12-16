@@ -28,7 +28,7 @@ export function weightDots(complexity) {
 }
 
 /* `context` : filtres de contexte actifs ; la carte dit si le jeu est idéal à ce nombre de joueurs et sur quoi on ne sait rien de lui.
-   `owned` (booléen) ajoute le badge et le bouton « Je l'ai » / « Je ne l'ai plus » ; `onOwnedChange(next)` prévient la page quand l'API a accepté.
+   `owned` (booléen) ajoute le bouton « Je l'ai » / « Je ne l'ai plus » ; `onOwnedChange(next)` prévient la page quand l'API a accepté.
    Sans `owned` ni `onFeedback`, la carte prend la possession et le retour chargés pour le membre (`MyGamesContext`) : toutes
    les listes offrent ainsi les mêmes actions (`GameActions`). `onFeedback` reste celui de la page quand elle doit retirer un jeu écarté. */
 export default function GameCard({ game, rank, onAddSession, userRating, owned, similarity, why, verdict, onFeedback, context, onOwnedChange }) {
@@ -90,7 +90,6 @@ export default function GameCard({ game, rank, onAddSession, userRating, owned, 
           <span className="badge absolute right-2.5 top-2.5 bg-paper">★ {game.ratingBgg.toFixed(1)}</span>
         ) : null}
 
-        {ownedKnown && <span className="badge absolute bottom-2.5 left-2.5 bg-brand-green text-paper">✓ Possédé</span>}
 
         {userRating != null && (
           <span className="badge absolute bottom-2.5 right-2.5 bg-brand-yellow">Ma note {userRating}/10</span>

@@ -432,7 +432,7 @@ export default function HomePage() {
   ].filter(Boolean)
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+    <div className="flex flex-col gap-10 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
       <Hero table={table} onTableChange={changeTable} difficulty={difficulty} onDifficultyChange={changeDifficulty} saved={tableSaved}
         scopeSwitch={!authLoading && user ? <ScopeSwitch scope={scope} onChange={changeScope} /> : null} />
 

@@ -237,7 +237,7 @@ export default function LibraryPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
+      <div className="px-4 py-8 sm:px-6 lg:px-10">
         <section className="panel mx-auto flex max-w-xl flex-col items-center gap-3 p-8 text-center">
           <img src="/edj-mascotte.png" alt="" width="120" height="133" className="h-28 w-auto" />
           <h1 className="text-4xl">Ma ludothèque</h1>
@@ -258,7 +258,7 @@ export default function LibraryPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+    <div className="flex flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
 
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
@@ -379,8 +379,8 @@ export default function LibraryPage() {
             </h2>
             {subTab === 'base' && tabDef.emptyHint && <p className="text-stone-600">{tabDef.emptyHint}</p>}
             {activeTab !== 'unplayed' && subTab === 'base' && (
-              <ul className="m-0 mt-2 flex w-full list-none flex-col gap-2 p-0 sm:flex-row sm:justify-center">
-                <li><Link to="/ludotheque/construire" className="btn btn-primary w-full">Construire ma ludothèque</Link></li>
+              <ul className="m-0 mt-2 grid w-full list-none gap-2 p-0 sm:grid-cols-2">
+                <li className="sm:col-span-2"><Link to="/ludotheque/construire" className="btn btn-primary w-full">Construire ma ludothèque</Link></li>
                 <li><Link to="/compte#bgg" className="btn btn-secondary w-full">Renseigner mon compte BGG</Link></li>
                 <li><Link to="/ludotheque?import=myludo" className="btn btn-secondary w-full">Importer ma ludothèque MyLudo</Link></li>
                 <li><Link to="/parties?import=myludo" className="btn btn-secondary w-full">Importer mes parties MyLudo</Link></li>

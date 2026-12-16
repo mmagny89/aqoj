@@ -189,7 +189,7 @@ export default function CeSoirPage() {
   /* ── Résultat ───────────────────────────────────────────────────── */
   const loading = state.status === 'loading' || state.status === 'idle'
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+    <main className="px-4 py-6 sm:px-6 lg:px-10">
       <h1 ref={titleRef} tabIndex={-1} className="m-0 mb-2 text-3xl outline-none sm:text-4xl">Pour ce soir</h1>
       <p className="mb-4 mt-0 text-stone-600">
         {answers.players ?? '?'} joueur{answers.players > 1 ? 's' : ''} · {DURATIONS.find(d => d.url === answers.duration)?.label ?? 'peu importe'} · {MOODS.find(m => m.key === mood)?.label ?? 'peu importe'}

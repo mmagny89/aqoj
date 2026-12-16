@@ -16,7 +16,7 @@ const CAPTURES = [
 
 export default function LandingPage() {
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className="flex flex-col gap-12 px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
       <section aria-labelledby="titre-accueil" className="panel flex flex-col items-center gap-5 px-5 py-8 text-center sm:px-10 sm:py-12">
         <img src="/edj-mascotte.png" alt="" width="120" height="120" className="h-24 w-auto sm:h-32" />
         <h1 id="titre-accueil" className="text-3xl leading-tight sm:text-5xl">À quoi on joue&nbsp;?</h1>

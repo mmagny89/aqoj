@@ -241,7 +241,7 @@ export default function GameDetailPage() {
   )
 
   if (error || !game) return (
-    <div className="max-w-6xl mx-auto px-4 py-16 text-center text-stone-500">
+    <div className="px-4 py-16 text-center text-stone-500 sm:px-6 lg:px-10">
       <div className="text-5xl mb-4">😕</div>
       <p className="font-medium">{error || 'Jeu introuvable'}</p>
       <button onClick={() => navigate(-1)} className="mt-4 text-amber-600 hover:underline text-sm">← Retour</button>
@@ -273,7 +273,7 @@ export default function GameDetailPage() {
   const reco        = game.associationRecommendation ?? null
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 space-y-5">
+    <div className="space-y-5 px-4 py-6 sm:px-6 lg:px-10">
 
       {/* Nav */}
       <button type="button" onClick={() => navigate(-1)} className="inline-flex min-h-11 items-center gap-2 font-bold hover:underline underline-offset-4">

@@ -94,7 +94,7 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+    <div className="flex flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
       <div className="flex items-center gap-4">
         <span aria-hidden="true" className="grid h-14 w-14 shrink-0 place-items-center rounded-full border-[3px] border-ink bg-brand-yellow text-2xl font-bold uppercase shadow-token-sm">
           {(user?.email ?? '?').charAt(0)}

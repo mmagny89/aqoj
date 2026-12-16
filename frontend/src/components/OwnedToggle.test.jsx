@@ -63,14 +63,13 @@ describe('OwnedToggle', () => {
 
 describe('GameCard et OwnedToggle', () => {
   // F08-S11 : bouton sur la carte, badge synchronisé ; absent pour un visiteur (owned inconnu)
-  it('affiche le bouton sur la carte d’un membre et met le badge à jour', async () => {
+  it('affiche le bouton sur la carte d’un membre et le passe à « Je ne l’ai plus »', async () => {
     addToLibrary.mockResolvedValue({})
     render(<MemoryRouter><GameCard game={game} owned={false} /></MemoryRouter>)
 
-    expect(screen.queryByText('✓ Possédé')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Je l’ai' }))
 
-    expect(await screen.findByText('✓ Possédé')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Je ne l’ai plus' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('n’affiche aucun bouton quand la possession est inconnue', () => {

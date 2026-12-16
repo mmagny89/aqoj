@@ -77,7 +77,7 @@ export default function ScannerPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8">
+    <div className="flex flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
       <div>
         <h1 className="text-4xl leading-tight sm:text-5xl">Scanner une boîte</h1>
         <p className="mt-1 text-lg text-stone-600">Lisez son code-barres pour ouvrir la fiche du jeu. L’image ne quitte pas votre appareil.</p>
