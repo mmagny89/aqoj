@@ -7,7 +7,7 @@ Cahier : `cahier-scan-code-barres.md`. Lot 0 : F00, complément scan (réalisé 
 ## Lot 1 — Apprendre les codes (rien de visible, les imports alimentent la base)
 | Fiche | Taille | Dépend de | En parallèle avec | Statut |
 |---|---|---|---|---|
-| F25 Table et alimentation par l'import | M | F00 | — | à faire |
+| F25 Table et alimentation par l'import | M | F00 | — | livrée |
 
 ## Lot 2 — Scanner et modérer (livrés ensemble : un scan inconnu crée des propositions à traiter)
 | Fiche | Taille | Dépend de | En parallèle avec | Statut |

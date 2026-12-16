@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\MyLudo;
 
+use App\Barcode\Barcode;
+
 /**
  * Lit l'export CSV de MyLudo (ma ludothèque) : séparateur « ; », guillemets, virgule décimale,
  * et une première cellule parfois précédée d'une apostrophe (« 'ID »).
@@ -12,7 +14,7 @@ final class CsvParser
 {
     /**
      * @return list<array{index: int, id: string, title: string, subtitle: string, year: ?int, type: string,
-     *                    isExpansion: bool, publisher: string, players: string, duration: string, rating: ?float}>
+     *                    isExpansion: bool, publisher: string, players: string, duration: string, rating: ?float, codes: list<string>}>
      *
      * @throws \InvalidArgumentException si le fichier n'a pas la forme d'un export MyLudo
      */
@@ -59,6 +61,8 @@ final class CsvParser
                 'players' => $cell($record, 'Joueur(s)'),
                 'duration' => $cell($record, 'Durée'),
                 'rating' => $rating > 0 && $rating <= 10 ? $rating : null,
+                // Plusieurs codes dans une cellule, séparés par une virgule.
+                'codes' => \array_slice(Barcode::normalizeAll(explode(',', $cell($record, 'EAN'))), 0, Barcode::MAX_PER_ITEM),
             ];
         }
         fclose($stream);

@@ -15,6 +15,9 @@ version devient le texte de sa release GitHub.
 
 ### Ajouté
 
+- **Codes-barres des boîtes** : l'import MyLudo (membres et association) retient les codes de la colonne `EAN` avec les jeux confirmés, en vue du
+  scan. Migration `Version20261226100000`.
+
 - **Revérification des adhésions** : chaque nuit, l'association est interrogée (par le seul numéro d'adhérent) pour les adhésions échues ou proches de
   l'échéance. Renouvelée, la date de fin est repoussée sans rien faire ; non renouvelée 7 jours après la fin de saison, le compte passe en
   « adhésion expirée » : accès fermé avec le message « Votre adhésion n'est plus à jour », mais données, ludothèque et goûts conservés, et accès rendu

@@ -48,6 +48,12 @@ class AccountController extends AbstractController
                  WHERE f.user_id = ? ORDER BY f.created_at DESC',
                 [$id],
             ),
+            'barcodeProposals' => $connection->fetchAllAssociative(
+                'SELECT p.code, g.bgg_id AS "bggId", g.name, p.created_at AS "createdAt"
+                 FROM barcode_proposal p JOIN game g ON g.id = p.game_id
+                 WHERE p.user_id = ? ORDER BY p.created_at DESC',
+                [$id],
+            ),
             'preferences' => $connection->fetchAssociative(
                 'SELECT top_engines AS "topEngines", top_support AS "topSupport", ranked_families AS "rankedFamilies", top_categories AS "topCategories",
                         declared_families AS "declaredFamilies", table_players AS "tablePlayers", table_max_time AS "tableMaxTime"
