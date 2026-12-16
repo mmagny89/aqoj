@@ -71,7 +71,7 @@ porte() {
 		return
 	fi
 	local id
-	id="porte-$(printf '%s' "$nom" | tr -cd 'A-Za-z0-9' | cut -c1-40)"
+	id="porte-$(printf '%s' "$nom" | sed -e 's/é/e/g' -e 's/è/e/g' -e 's/ê/e/g' -e 's/É/E/g' -e 's/à/a/g' -e 's/ô/o/g' -e 's/î/i/g' -e 's/ç/c/g' | LC_ALL=C tr -cs 'A-Za-z0-9' '-' | cut -c1-40 | sed 's/-*$//')"
 	signal debut test "$id"
 	if "$@" > "$journal" 2>&1; then
 		signal fin test "$id"
