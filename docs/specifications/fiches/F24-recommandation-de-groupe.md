@@ -14,7 +14,7 @@ En tant que membre, je veux décrire les personnes présentes par quelques jeux 
 - **Exclusions** (toutes concernent le membre seul) : jeux avec un verdict `not_interested` ou `played_meh`, jeux déjà joués (verdict `played_*` ou partie enregistrée) ; les jeux de ses invités ne sont pas exclus (inconnus). Extensions exclues.
 - **Bonus** : jeux de la ludothèque de l'asso d'abord, puis de la ludothèque du membre ; jamais d'autres membres, jamais leurs noms.
 - **Contexte** : `players` par défaut = 1 + nombre d'invités (jouable), `maxTime` facultatif, mêmes règles que `ContextFilters` ; `scope` par défaut `library`.
-- Réponse : 20 jeux au plus, chaque carte avec `fit` (« Idéal à N ») et l'étiquette « Plaît à tout le monde » quand le minimum atteint le seuil de similarité de 25 (le seuil de `RecommendationService::explainer`) ; aucun score ni détail par invité n'est rendu.
+- Réponse : 20 jeux au plus, chaque carte avec `fit` (« Idéal à N ») et l'étiquette « Plaît à tout le monde » quand le minimum atteint 50 (relevé de 25 à 50 en recette) ; aucun score ni détail par invité n'est rendu.
 - Interface : bouton « On joue à plusieurs ? » sur l'accueil et sur `/ce-soir`. Retour sur les jeux disponible. « Recommencer » vide l'état. Aucune persistance, pas même `localStorage`.
 - `PrivacyPage.jsx` : une phrase (invités éphémères, rien conservé), date `updated`.
 
@@ -25,7 +25,7 @@ En tant que membre, je veux décrire les personnes présentes par quelques jeux 
 - [x] 0 invité, 9 invités, 0 ou 7 jeux par invité, identifiant inconnu, extension : 422
 - [x] Membre sans profil : le résultat vient des invités seuls
 - [x] Un invité à profil vide ne fait pas disparaître tous les jeux
-- [x] « Plaît à tout le monde » présent seulement si le minimum atteint 25
+- [x] « Plaît à tout le monde » présent seulement si le minimum atteint 50
 - [x] La réponse ne contient aucun score, aucun nom de membre, aucun possesseur
 - [x] 61ᵉ appel de l'heure : 429 ; anonyme : 401
 - [x] 390 px et bureau, ajout et retrait d'invité au clavier, aucun débordement horizontal
@@ -50,6 +50,6 @@ En tant que membre, je veux décrire les personnes présentes par quelques jeux 
 - Groupe de comptes de membres, sauvegarde d'un groupe, nombre de présents au-delà de 9, explication par invité.
 
 ## Choix faits à la réalisation (à trancher en recette)
-- Similarité individuelle = part du profil (4 verbes ou familles au plus) portée par le jeu ; 25 = une clé sur quatre.
+- Similarité individuelle = part du profil (4 verbes ou familles au plus) portée par le jeu ; « Plaît à tout le monde » à 50 = deux clés sur quatre.
 - Profil vide : hors de la moyenne et du minimum.
 - Bonus : +10 jeu de l'asso, sinon +5 jeu de la ludothèque du membre.

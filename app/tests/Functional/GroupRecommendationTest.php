@@ -105,7 +105,7 @@ final class GroupRecommendationTest extends ApiTestCase
         self::assertSame([], array_intersect($ids, [...$ecartes, $joue]));
     }
 
-    // F24-S02 et « Plaît à tout le monde » : seulement si le minimum atteint 25
+    // F24-S02 et « Plaît à tout le monde » : seulement si le minimum atteint 50
     public function testJeuxCooperatifsEnTeteEtPlaitATous(): void
     {
         $client = static::createClient();
@@ -123,6 +123,12 @@ final class GroupRecommendationTest extends ApiTestCase
         // Un invité n'aime que le duo : plus aucun de ces jeux ne plaît à tout le monde.
         $reponse = $this->groupe($client, $token, [[$coop], [$duo]]);
         self::assertSame([false, false], array_column($reponse['items'], 'everyone'));
+
+        // Une clé sur quatre (25) ne suffit pas, une sur deux (50) suffit.
+        $reponse = $this->groupe($client, $token, [[$this->jeu(['cooperatif', 'duo', 'enquete', 'ambiance'])]]);
+        self::assertSame([false, false], array_column($reponse['items'], 'everyone'));
+        $reponse = $this->groupe($client, $token, [[$this->jeu(['cooperatif', 'duo'])]]);
+        self::assertTrue($reponse['items'][array_search($voulu, $this->ids($reponse), true)]['everyone']);
     }
 
     // F24-S03
