@@ -73,6 +73,19 @@ export default function HelpPage() {
         </ol>
       </Section>
 
+      <Section id="h-scan" title="Scanner une boîte">
+        <p>
+          « <Link to="/scanner" className="font-bold text-brand-blue underline underline-offset-4">Scanner</Link> » (menu, ou le
+          bouton à côté de la recherche) lit le code-barres d'une boîte et ouvre la fiche du jeu. La caméra ne s'ouvre que si
+          vous le demandez et se coupe dès que le code est lu ; l'image reste sur votre appareil. Sans caméra, saisissez les
+          chiffres inscrits sous le code-barres.
+        </p>
+        <p>
+          « Boîte inconnue » ? Choisissez le jeu : votre proposition sera vérifiée par un administrateur avant de servir à tous
+          (20 propositions par jour au plus, imports MyLudo compris).
+        </p>
+      </Section>
+
       <Section id="h-reco" title="Comment marchent les recommandations ?">
         <p>Elles combinent plusieurs signaux :</p>
         <ul className="m-0 flex list-disc flex-col gap-1 pl-5">

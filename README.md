@@ -131,6 +131,12 @@ Explications sur le fonctionnement du site, des filtres de « À quoi on joue »
 - Inclut les extensions et packs promo
 - Enrichissement automatique depuis BGG pour les jeux absents de la base
 
+### Scanner une boîte (`/scanner`, F26)
+- Depuis le menu ou le bouton à côté de la recherche : « Activer la caméra » (caméra arrière, coupée dès qu'un code est lu, en quittant la page ou quand l'onglet est masqué) ou « Saisir les chiffres ». EAN-13, EAN-8 et UPC-A.
+- Code lié : la fiche du jeu s'ouvre. Boîte inconnue : on choisit le jeu, ce qui crée une **proposition** à modérer (jamais un lien validé), 20 par jour et par membre, imports MyLudo compris.
+- L'image ne quitte pas le navigateur ; lecture par `barcode-detector` (WebAssembly servi par le site, aucun CDN). API : `GET /api/barcodes/{code}` et `POST /api/barcodes/{code}/proposals {gameId}`, membres connectés, aucun appel à BGG.
+- Essai sur téléphone : HTTPS local à la demande, voir `README.docker.md`.
+
 ### Administration
 - Gestion des mappings mécaniques BGG → verbes d'action, attribut (solo, campagne) ou neutre ; les mécaniques « à classer » sont en tête et n'écartent rien
 - Gestion des catégories BGG → univers (ou masquées)
