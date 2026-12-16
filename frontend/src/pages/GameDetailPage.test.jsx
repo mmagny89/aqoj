@@ -290,7 +290,7 @@ describe('GameDetailPage : bon à savoir', () => {
     expect(within(toolbar).queryByRole('button', { name: 'Je veux bien expliquer' })).not.toBeInTheDocument()
   })
 
-  it('affiche le conseil de l’asso, le même pour tous, après le nom, les éditions, le résumé et la note BGG', async () => {
+  it('affiche le conseil de l’asso, le même pour tous, après le nom et ses notes, les éditions et le résumé', async () => {
     renderPage({
       publisherOriginal: 'Plan B', yearPublished: 2017, editionFrPublisher: 'Next Move', editionFrYear: 2018,
       summary: { text: 'Un jeu de tuiles.' }, ratingBgg: 7.8,
@@ -301,7 +301,7 @@ describe('GameDetailPage : bon à savoir', () => {
     expect(conseil).toHaveTextContent('Parfait pour débuter')
     expect(conseil).toHaveTextContent('Camille')
     const texte = document.body.textContent
-    const ordre = ['Azul', 'Plan B · 2017', 'Next Move · 2018', 'Un jeu de tuiles.', 'note BGG', 'L’asso vous conseille'].map(t => texte.indexOf(t))
+    const ordre = ['Azul', 'note BGG', 'Plan B · 2017', 'Next Move · 2018', 'Un jeu de tuiles.', 'L’asso vous conseille'].map(t => texte.indexOf(t))
     expect(ordre.every(i => i >= 0)).toBe(true)
     expect([...ordre].sort((x, y) => x - y)).toEqual(ordre)
   })

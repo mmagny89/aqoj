@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { putExplain, deleteExplain } from '../api'
 import ActionDialog from './ActionDialog'
+import { TeachIcon } from './icons'
 import { ErrorMessage, inputClass } from './forms'
 
 const NAME_MAX = 30
@@ -115,17 +116,8 @@ export default function Explainers({ gameId, owned, explainers, explain, dialogO
     return (
       <>
         {(names.length > 0 || others > 0 || volunteer) && (
-          <section aria-label="Qui peut m’expliquer ce jeu" className="mt-3 max-w-prose rounded-xl border-[3px] border-ink bg-paper px-4 py-3">
-            {(names.length > 0 || others > 0) && (
-              <>
-                <h2 className="font-display text-lg leading-tight">Ils peuvent vous l’expliquer</h2>
-                <p className="mt-1 break-words text-base">
-                  {names.join(', ')}
-                  {others > 0 && `${names.length > 0 ? ' ' : ''}et ${others} ${others > 1 ? 'autres' : 'autre'}`}
-                </p>
-              </>
-            )}
-            {volunteer && <p className="m-0 mt-1 font-bold text-brand-green">Vous vous proposez de l’expliquer.</p>}
+          <section aria-label="Qui peut m’expliquer ce jeu" className="rounded-xl border-[3px] border-ink bg-paper px-4 py-2.5">
+            <ExplainerList names={names} others={others} volunteer={volunteer} />
           </section>
         )}
         {owned && (
@@ -138,17 +130,40 @@ export default function Explainers({ gameId, owned, explainers, explain, dialogO
   }
 
   return (
-    <section aria-label="Qui peut m’expliquer ce jeu" className="mt-3 max-w-prose rounded-xl border-[3px] border-ink bg-paper px-4 py-3">
-      {(names.length > 0 || others > 0) && (
-        <>
-          <h2 className="font-display text-lg leading-tight">Ils peuvent vous l’expliquer</h2>
-          <p className="mt-1 break-words text-base">
-            {names.join(', ')}
-            {others > 0 && `${names.length > 0 ? ' ' : ''}et ${others} ${others > 1 ? 'autres' : 'autre'}`}
-          </p>
-        </>
-      )}
+    <section aria-label="Qui peut m’expliquer ce jeu" className="rounded-xl border-[3px] border-ink bg-paper px-4 py-2.5">
+      {(names.length > 0 || others > 0) && <ExplainerList names={names} others={others} volunteer={false} />}
       {owned && volunteerForm}
     </section>
+  )
+}
+
+/* Volontaires en pastilles (initiale + prénom), « +N » pour le reste ; « Vous » en vert quand on s'est proposé. */
+function ExplainerList({ names, others, volunteer }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <h2 className="m-0 flex items-center gap-2 font-display text-lg leading-tight">
+        <TeachIcon aria-hidden="true" width={20} height={20} className="shrink-0" />
+        Ils peuvent vous l’expliquer
+      </h2>
+      <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+        {volunteer && (
+          <li className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-brand-green py-0.5 pl-0.5 pr-2.5 text-sm font-bold text-paper">
+            <span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-full bg-paper text-xs text-brand-green">✓</span>
+            Vous
+          </li>
+        )}
+        {names.map(name => (
+          <li key={name} className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-cream py-0.5 pl-0.5 pr-2.5 text-sm font-bold">
+            <span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-full bg-brand-yellow text-xs">{name.charAt(0).toUpperCase()}</span>
+            {name}
+          </li>
+        ))}
+        {others > 0 && (
+          <li className="inline-flex items-center rounded-full border-2 border-ink/30 px-2.5 py-0.5 text-sm text-stone-700">
+            et {others} {others > 1 ? 'autres' : 'autre'}
+          </li>
+        )}
+      </ul>
+    </div>
   )
 }

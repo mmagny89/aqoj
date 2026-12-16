@@ -26,13 +26,16 @@ describe('Explainers', () => {
   it('liste les noms puis « et N autres »', () => {
     const names = Array.from({ length: 20 }, (_, i) => `Membre ${String(i + 1).padStart(2, '0')}`)
     render(<Explainers gameId={1} owned={false} explainers={{ names, others: 5 }} explain={null} />)
-    expect(screen.getByText(/Membre 01, Membre 02/)).toHaveTextContent(/Membre 20 et 5 autres$/)
+    const items = screen.getAllByRole('listitem')
+    expect(items[0]).toHaveTextContent('Membre 01')
+    expect(items.at(-2)).toHaveTextContent('Membre 20')
+    expect(items.at(-1)).toHaveTextContent('et 5 autres')
     expect(screen.queryByRole('checkbox')).toBeNull()
   })
 
   it('accorde « et 1 autre » au singulier', () => {
     render(<Explainers gameId={1} owned={false} explainers={{ names: ['Zoé'], others: 1 }} explain={null} />)
-    expect(screen.getByText(/Zoé et 1 autre$/)).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem').at(-1)).toHaveTextContent(/^et 1 autre$/)
   })
 
   // F18-S11 : case décochée par défaut, avec libellé, atteignable au clavier
