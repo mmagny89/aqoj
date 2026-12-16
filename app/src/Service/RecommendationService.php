@@ -60,7 +60,7 @@ class RecommendationService
 
     /** Jeux aimés comparés à chaque proposition pour la phrase « parce que vous avez aimé… » ; ressemblance minimale (comme `findSimilar`). */
     private const EXPLAIN_LIKED_GAMES = 12;
-    private const EXPLAIN_MIN_SIMILARITY = 25;
+    public const EXPLAIN_MIN_SIMILARITY = 25;
 
     public function __construct(
         private readonly GameRepository $gameRepository,
@@ -498,6 +498,32 @@ class RecommendationService
         }
 
         return $this->pickRandom($popular, 20, 10);
+    }
+
+    /**
+     * Le profil du membre (quatre verbes ou familles au plus) : goûts déclarés, puis déduits de ses notes, parties et retours.
+     *
+     * @return list<string>
+     */
+    public function memberProfile(User $user): array
+    {
+        return $this->getUserTopFamilies($user, $this->getDeclaredFamilies($user));
+    }
+
+    /**
+     * Même règle pour qui n'a pas de compte (invité, F24) : les quatre clés les plus fréquentes de ses jeux aimés.
+     * À fréquence égale, l'ordre d'apparition l'emporte.
+     *
+     * @param list<list<string>> $likedGamesKeys les clés de chaque jeu aimé
+     *
+     * @return list<string>
+     */
+    public static function profileFromLiked(array $likedGamesKeys): array
+    {
+        $counts = array_count_values(array_merge([], ...array_map('array_unique', $likedGamesKeys)));
+        arsort($counts);
+
+        return \array_slice(array_map('strval', array_keys($counts)), 0, 4);
     }
 
     /** Les 4 verbes ou familles grand public du profil : goûts déclarés d'abord, puis ceux des jeux aimés. */
