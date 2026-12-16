@@ -20,6 +20,9 @@ class GroupRecommendationService
 {
     public const MAX_RESULTS = 20;
 
+    /** Similarité minimale de chaque présent pour « Plaît à tout le monde » : deux clés sur un profil de quatre. */
+    private const EVERYONE_MIN_SIMILARITY = 50;
+
     private const AVERAGE_WEIGHT = 0.6;
     private const MINIMUM_WEIGHT = 0.4;
 
@@ -120,7 +123,7 @@ class GroupRecommendationService
             $ranked[] = [
                 'game' => $game,
                 'score' => $score,
-                'everyone' => [] !== $similarities && $minimum >= RecommendationService::EXPLAIN_MIN_SIMILARITY,
+                'everyone' => [] !== $similarities && $minimum >= self::EVERYONE_MIN_SIMILARITY,
             ];
         }
 

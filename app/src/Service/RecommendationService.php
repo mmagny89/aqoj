@@ -60,7 +60,7 @@ class RecommendationService
 
     /** Jeux aimés comparés à chaque proposition pour la phrase « parce que vous avez aimé… » ; ressemblance minimale (comme `findSimilar`). */
     private const EXPLAIN_LIKED_GAMES = 12;
-    public const EXPLAIN_MIN_SIMILARITY = 25;
+    private const EXPLAIN_MIN_SIMILARITY = 25;
 
     public function __construct(
         private readonly GameRepository $gameRepository,
