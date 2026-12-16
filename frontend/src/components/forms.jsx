@@ -55,10 +55,10 @@ export function SelectField({ label, className = '', children, ...props }) {
   )
 }
 
-export function ErrorMessage({ children }) {
+export function ErrorMessage({ children, id }) {
   if (!children) return null
   return (
-    <p role="alert" className="rounded-xl border-[3px] border-brand-red bg-amber-100 p-3 font-bold">
+    <p id={id} role="alert" className="rounded-xl border-[3px] border-brand-red bg-amber-100 p-3 font-bold">
       {children}
     </p>
   )

@@ -15,7 +15,7 @@ final class SessionDeleteTest extends ApiTestCase
         $autre = $this->register($client, 'suppr-autre@example.test');
         $conn = static::getContainer()->get(Connection::class);
         $conn->executeStatement(
-            "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, mechanic_families, created_at)
+            "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, action_verbs, created_at)
              VALUES ('zzsuppr', 'Zzsuppr', 2, 4, 30, 2.0, '[]', '[]', '[]', NOW())"
         );
         $gameId = (int) $conn->fetchOne("SELECT id FROM game WHERE bgg_id = 'zzsuppr'");
@@ -44,7 +44,7 @@ final class SessionDeleteTest extends ApiTestCase
         $token = $this->register($client, 'suppr-import@example.test');
         $conn = static::getContainer()->get(Connection::class);
         $conn->executeStatement(
-            "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, mechanic_families, created_at)
+            "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, action_verbs, created_at)
              VALUES ('zzimport', 'Zzimport', 2, 4, 30, 2.0, '[]', '[]', '[]', NOW())"
         );
         $conn->executeStatement(

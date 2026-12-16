@@ -66,4 +66,29 @@ describe('ImportBggTab', () => {
     expect(unlinkBgg).toHaveBeenCalledWith(false)
     expect(await screen.findByRole('status')).toHaveTextContent('ludothèque conservée')
   })
+
+  // F07-S09
+  it('annonce les jeux saisis à la main conservés au détachement', async () => {
+    currentUser = { email: 'a@example.test', bggUsername: 'Kiki' }
+    unlinkBgg.mockResolvedValue({ unlinked: true, cleared: true, removed: 2, kept: 3 })
+    getMe.mockResolvedValue({ email: 'a@example.test', bggUsername: null })
+    render(<MemoryRouter><ImportBggTab /></MemoryRouter>)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Désynchroniser' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Vider ma ludothèque' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('3 jeux saisis à la main conservés')
+  })
+
+  it('n’annonce rien quand aucune saisie n’est conservée', async () => {
+    currentUser = { email: 'a@example.test', bggUsername: 'Kiki' }
+    unlinkBgg.mockResolvedValue({ unlinked: true, cleared: true, removed: 2, kept: 0 })
+    getMe.mockResolvedValue({ email: 'a@example.test', bggUsername: null })
+    render(<MemoryRouter><ImportBggTab /></MemoryRouter>)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Désynchroniser' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Vider ma ludothèque' }))
+
+    expect(await screen.findByRole('status')).not.toHaveTextContent('à la main')
+  })
 })

@@ -13,7 +13,7 @@ class GameEnrichmentService
     public function __construct(
         private readonly BggApiService $bggApi,
         private readonly EntityManagerInterface $em,
-        private readonly MechanicFamilyResolver $familyResolver,
+        private readonly ActionVerbResolver $verbResolver,
         private readonly GameRepository $gameRepository,
     ) {
     }
@@ -95,9 +95,7 @@ class GameEnrichmentService
             ->setLastSyncedAt($now = new \DateTimeImmutable())
             ->setLastFetchAttemptAt($now);
 
-        $resolved = $this->familyResolver->resolve($game->getMechanics());
-        $game->setMechanicFamilies($resolved['families']);
-        $game->setDetectedEngines($resolved['detectedEngines']);
+        $this->recomputeFamilies($game);
 
         // Si c'est une extension, lier le(s) jeu(x) de base
         if ('boardgameexpansion' === $bggType && !empty($data['baseGameIds'])) {
@@ -137,11 +135,16 @@ class GameEnrichmentService
         return !empty($merged) ? $merged : $existing;
     }
 
-    /** Recalcule les familles et engines d'un jeu déjà enrichi sans rappeler l'API BGG. */
+    /**
+     * Pose verbes, attributs et familles grand public d'un jeu d'après ses données, sans rappeler l'API BGG.
+     */
     public function recomputeFamilies(Game $game): void
     {
-        $resolved = $this->familyResolver->resolveForGame($game);
-        $game->setMechanicFamilies($resolved['families']);
-        $game->setDetectedEngines($resolved['detectedEngines']);
+        $resolved = $this->verbResolver->classifyGame($game);
+        $game
+            ->setActionVerbs($resolved['verbs'])
+            ->setIsSolo($resolved['solo'])
+            ->setIsCampaign($resolved['campagne'])
+            ->setAudienceFamilies($resolved['audience']);
     }
 }

@@ -19,8 +19,10 @@ while read -r _ref_locale sha_local ref_distante _sha_distant; do
 			# Suppression de branche : rien à contrôler.
 			[ "$sha_local" = "0000000000000000000000000000000000000000" ] && continue
 			arbre=$(git rev-parse "$sha_local^{tree}" 2> /dev/null) || continue
-			if [ -x outils/controles.sh ] && outils/controles.sh verifier "$arbre"; then
-				echo "pre-push : $ref_distante — contenu déjà contrôlé en complet avant la fusion."
+			niveau=complet
+			[ "$ref_distante" = refs/heads/develop ] && niveau=integration
+			if [ -x outils/controles.sh ] && outils/controles.sh verifier "$arbre" "$niveau"; then
+				echo "pre-push : $ref_distante — contenu déjà contrôlé avant la fusion."
 			else
 				tous_controles=0
 			fi
@@ -35,7 +37,7 @@ if [ "$protegee" = "1" ]; then
 		echo "           (SKIP_CHECKS=1 git push, à justifier)" >&2
 		exit 1
 	fi
-	echo "pre-push : contenu jamais contrôlé en complet → contrôle léger…"
+	echo "pre-push : contenu jamais contrôlé à ce niveau → contrôle léger…"
 	outils/controles.sh leger || { echo "pre-push : le contrôle léger a échoué, push annulé." >&2; exit 1; }
 	exit 0
 fi

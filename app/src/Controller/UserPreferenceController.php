@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Repository\UserPreferenceRepository;
-use App\Service\MechanicFamilyResolver;
+use App\Service\AudienceFamilies;
 use App\Service\UserPreferenceService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -17,14 +17,7 @@ class UserPreferenceController extends AbstractController
 {
     use CurrentUser;
 
-    /** Familles proposées par le questionnaire de goûts (moteurs, support, caractéristiques). */
-    private const TASTE_FAMILIES = [
-        ...MechanicFamilyResolver::ENGINE_FAMILIES,
-        'card_play', 'spatial_placement', 'movement', 'resource_management',
-        'resolution', 'uncertainty', 'cooperation', 'scoring',
-        ...MechanicFamilyResolver::EXTRA_FAMILIES,
-    ];
-
+    /** Goûts proposés par le questionnaire : les huit familles grand public (`AudienceFamilies::LABELS`). */
     private const TASTE_MAX = 6;
 
     /** Retourne les préférences de l'utilisateur connecté (null si pas encore calculées). */
@@ -106,7 +99,7 @@ class UserPreferenceController extends AbstractController
         }
 
         $families = array_values(array_unique(array_filter($families, 'is_string')));
-        if ([] !== array_diff($families, self::TASTE_FAMILIES)) {
+        if ([] !== array_diff($families, array_keys(AudienceFamilies::LABELS))) {
             return $this->json(['error' => 'Famille inconnue.'], 400);
         }
         if (\count($families) > self::TASTE_MAX) {

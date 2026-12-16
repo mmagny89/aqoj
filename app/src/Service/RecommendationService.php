@@ -35,6 +35,17 @@ class RecommendationService
         'heavy' => [3.0, null],
     ];
 
+    /**
+     * Ambiances de l'assistant « Ce soir » (F21) : clé envoyée en `mood` => familles grand public (au moins une).
+     * Liste vide = aucun filtre de famille. La correspondance vit ici, jamais dans React.
+     */
+    public const MOODS = [
+        'calme' => ['strategie', 'enquete'],
+        'rires' => ['ambiance', 'rapide', 'familial'],
+        'ensemble' => ['cooperatif'],
+        'peu_importe' => [],
+    ];
+
     /** Un jeu n'est « joué par les autres membres » qu'à partir de ce nombre de joueurs distincts : jamais le choix d'une seule personne. */
     private const POPULAR_MIN_PLAYERS = 2;
 
@@ -78,7 +89,7 @@ class RecommendationService
      *   - collection de l'utilisateur uniquement
      *   - nombre de joueurs (si fourni)
      *   - durée max (si fournie)
-     *   - moteurs Engelstein (si fournis)
+     *   - verbes d'action et familles grand public (si fournis)
      *
      * Scoring : personnel > qualité > durée
      */
@@ -217,9 +228,9 @@ class RecommendationService
      * Recommandations page d'accueil — hors collection, basées sur le profil mécanique de l'utilisateur.
      *
      * Retourne :
-     *   - `families`  : les 4 familles Engelstein les plus jouées
+     *   - `families`  : les 4 verbes ou familles grand public les plus joués
      *   - `recent`    : top 10 jeux récents (≥ année courante - 3) correspondant au profil
-     *   - `byDecade`  : tableau ['2020s' => [...], '2010s' => [...], ...] top 5 par décennie
+     *   - `byDecade`  : tableau ['2020s' => [...], '2010s' => [...], ...] 10 par décennie, tirés parmi les 30 premiers
      *   - `coldStart` : true quand ni l'historique ni le questionnaire ne donnent de profil ;
      *                   `recent` propose alors des nouveautés accessibles, sans filtre de mécanique
      *   - `declared`  : goûts déclarés par le joueur (pour préremplir le questionnaire)
@@ -270,7 +281,7 @@ class RecommendationService
                 players: null,
                 maxTime: null,
                 familyKeys: $library ? [] : $topFamilies,
-                limit: 20,
+                limit: 40,
                 minYear: $min,
                 maxYear: $max,
                 excludeIds: $excludeIds,
@@ -282,7 +293,7 @@ class RecommendationService
                 continue;
             }
 
-            $scored = $this->pickRandom($this->scoreGames($games, $topFamilies, recentBoost: false), 15, 5);
+            $scored = $this->pickRandom($this->scoreGames($games, $topFamilies, recentBoost: false), 30, 10);
             if (!empty($scored)) {
                 $byDecade[$label] = $scored;
             }
@@ -489,25 +500,51 @@ class RecommendationService
         return $this->pickRandom($popular, 20, 10);
     }
 
-    /** Les 4 familles Engelstein du profil : goûts déclarés d'abord, puis celles des jeux aimés. */
+    /**
+     * Le profil du membre (quatre verbes ou familles au plus) : goûts déclarés, puis déduits de ses notes, parties et retours.
+     *
+     * @return list<string>
+     */
+    public function memberProfile(User $user): array
+    {
+        return $this->getUserTopFamilies($user, $this->getDeclaredFamilies($user));
+    }
+
+    /**
+     * Même règle pour qui n'a pas de compte (invité, F24) : les quatre clés les plus fréquentes de ses jeux aimés.
+     * À fréquence égale, l'ordre d'apparition l'emporte.
+     *
+     * @param list<list<string>> $likedGamesKeys les clés de chaque jeu aimé
+     *
+     * @return list<string>
+     */
+    public static function profileFromLiked(array $likedGamesKeys): array
+    {
+        $counts = array_count_values(array_merge([], ...array_map('array_unique', $likedGamesKeys)));
+        arsort($counts);
+
+        return \array_slice(array_map('strval', array_keys($counts)), 0, 4);
+    }
+
+    /** Les 4 verbes ou familles grand public du profil : goûts déclarés d'abord, puis ceux des jeux aimés. */
     private function getUserTopFamilies(User $user, array $declared = []): array
     {
         // Les jeux « j'ai joué, et j'aime » ou « j'aimerais jouer » comptent comme des jeux aimés.
-        $positiveFamilies = "SELECT json_array_elements_text(g.mechanic_families) AS family_key
+        $positiveFamilies = "SELECT jsonb_array_elements_text(g.action_verbs::jsonb || g.audience_families::jsonb) AS family_key
                  FROM game_feedback f
                  JOIN game g ON g.id = f.game_id
-                 WHERE f.user_id = ? AND f.source = 'user' AND f.verdict IN (".self::POSITIVE_VERDICTS.") AND g.mechanic_families::text != '[]'";
+                 WHERE f.user_id = ? AND f.source = 'user' AND f.verdict IN (".self::POSITIVE_VERDICTS.") AND (g.action_verbs::text != '[]' OR g.audience_families::text != '[]')";
 
         // Priorité 1 : jeux bien notés sur BGG (>= 6) — signal fort "j'aime"
         $rows = $this->conn->fetchAllAssociative(
             "SELECT family_key, COUNT(*) AS cnt
              FROM (
-                 SELECT json_array_elements_text(g.mechanic_families) AS family_key
+                 SELECT jsonb_array_elements_text(g.action_verbs::jsonb || g.audience_families::jsonb) AS family_key
                  FROM user_game ug
                  JOIN game g ON g.id = ug.game_id
                  WHERE ug.user_id = ?
                    AND ug.bgg_user_rating >= 6
-                   AND g.mechanic_families::text != '[]'
+                   AND (g.action_verbs::text != '[]' OR g.audience_families::text != '[]')
                  UNION ALL
                  ".$positiveFamilies.'
              ) sub
@@ -524,12 +561,12 @@ class RecommendationService
             $rows = $this->conn->fetchAllAssociative(
                 "SELECT family_key, COUNT(*) AS cnt
                  FROM (
-                     SELECT json_array_elements_text(g.mechanic_families) AS family_key
+                     SELECT jsonb_array_elements_text(g.action_verbs::jsonb || g.audience_families::jsonb) AS family_key
                      FROM game_session gs
                      JOIN game g ON g.id = gs.game_id
                      WHERE gs.user_id = ?
                        AND gs.rating = 5
-                       AND g.mechanic_families::text != '[]'
+                       AND (g.action_verbs::text != '[]' OR g.audience_families::text != '[]')
                      UNION ALL
                      ".$positiveFamilies.'
                  ) sub
@@ -554,12 +591,12 @@ class RecommendationService
             $rows = $this->conn->fetchAllAssociative(
                 "SELECT family_key, COUNT(*) AS cnt
                  FROM (
-                     SELECT json_array_elements_text(g.mechanic_families) AS family_key
+                     SELECT jsonb_array_elements_text(g.action_verbs::jsonb || g.audience_families::jsonb) AS family_key
                      FROM user_game ug
                      JOIN game g ON g.id = ug.game_id
                      WHERE ug.user_id = ?
                        AND (ug.bgg_user_rating IS NULL OR ug.bgg_user_rating >= 5)
-                       AND g.mechanic_families::text != '[]'
+                       AND (g.action_verbs::text != '[]' OR g.audience_families::text != '[]')
                  ) sub
                  GROUP BY family_key
                  ORDER BY cnt DESC
@@ -627,10 +664,10 @@ class RecommendationService
     {
         return array_map('strval', $this->conn->fetchFirstColumn(
             "SELECT family_key FROM (
-                 SELECT json_array_elements_text(g.mechanic_families) AS family_key
+                 SELECT jsonb_array_elements_text(g.action_verbs::jsonb || g.audience_families::jsonb) AS family_key
                  FROM game_feedback f
                  JOIN game g ON g.id = f.game_id
-                 WHERE f.user_id = ? AND f.verdict = 'played_meh' AND g.mechanic_families::text != '[]'
+                 WHERE f.user_id = ? AND f.verdict = 'played_meh' AND (g.action_verbs::text != '[]' OR g.audience_families::text != '[]')
              ) sub
              GROUP BY family_key
              HAVING COUNT(*) >= ".self::AVOIDED_MIN_GAMES,
@@ -673,7 +710,7 @@ class RecommendationService
         $liked = [] === $ids ? [] : $this->gameRepository->findBy(['id' => array_map('intval', $ids)]);
 
         return function (Game $game) use ($profile, $liked): ?array {
-            $families = array_values(array_intersect($profile, $game->getMechanicFamilies()));
+            $families = array_values(array_intersect($profile, self::taxonomyKeys($game)));
 
             $best = null;
             $bestScore = self::EXPLAIN_MIN_SIMILARITY - 1;
@@ -695,6 +732,7 @@ class RecommendationService
             return [
                 'liked' => null === $best ? null : ['id' => $best->getId(), 'name' => $best->getName()],
                 'families' => $families,
+                'labels' => array_map(static fn (string $key): string => self::taxonomyLabel($key), $families),
             ];
         };
     }
@@ -710,7 +748,7 @@ class RecommendationService
         $currentYear = (int) date('Y');
 
         $scored = array_map(function (Game $game) use ($topFamilies, $recentBoost, $currentYear): array {
-            $gameFamilies = $game->getMechanicFamilies();
+            $gameFamilies = self::taxonomyKeys($game);
             $overlap = \count(array_intersect($topFamilies, $gameFamilies));
             $rating = $this->qualityRating($game, $currentYear);
             $year = $game->getYearPublished();
@@ -729,8 +767,8 @@ class RecommendationService
             }
 
             $reason = match (true) {
-                $overlap >= 3 => "Correspond à {$overlap} de vos mécaniques préférées",
-                2 === $overlap => 'Partage 2 de vos mécaniques préférées',
+                $overlap >= 3 => "Correspond à {$overlap} de vos goûts",
+                2 === $overlap => 'Partage 2 de vos goûts',
                 default => 'Correspond à votre style de jeu',
             };
 
@@ -747,7 +785,7 @@ class RecommendationService
      *
      * Pondération (une mesure sans donnée des deux côtés est écartée et les autres sont rééchelonnées,
      * au lieu de valoir un « neutre » qui gonflait le score des fiches pauvres) :
-     *   familles de mécaniques   30 %  Jaccard pondéré : un moteur Engelstein compte triple
+     *   verbes d'action          30 %  Jaccard pondéré : un verbe structurant compte triple
      *   mécaniques BGG brutes    15 %  Jaccard
      *   catégories BGG           20 %  Jaccard
      *   complexité               15 %  écart de 2,5 points = rien en commun
@@ -758,9 +796,13 @@ class RecommendationService
     {
         $parts = [];
 
-        $engines = array_unique([...$ref->getDetectedEngines(), ...$candidate->getDetectedEngines()]);
-        $weight = static fn (string $family): int => \in_array($family, $engines, true) ? 3 : 1;
-        $parts[] = [30, $this->weightedJaccard($ref->getMechanicFamilies(), $candidate->getMechanicFamilies(), $weight)];
+        // Verbes d'action : un verbe structurant pèse 3, les autres 1. Mesure écartée dès qu'un des deux jeux n'a aucun verbe.
+        $refVerbs = $ref->getActionVerbs();
+        $candidateVerbs = $candidate->getActionVerbs();
+        $verbScore = [] === $refVerbs || [] === $candidateVerbs
+            ? null
+            : $this->weightedJaccard($refVerbs, $candidateVerbs, static fn (string $verb): int => ActionVerbs::isStructurant($verb) ? 3 : 1);
+        $parts[] = [30, $verbScore];
         $parts[] = [15, $this->weightedJaccard($ref->getMechanics(), $candidate->getMechanics(), static fn () => 1)];
         $parts[] = [20, $this->weightedJaccard($ref->getCategories(), $candidate->getCategories(), static fn () => 1)];
 
@@ -841,10 +883,29 @@ class RecommendationService
         );
     }
 
+    /**
+     * Clés de verbes et de familles grand public d'un jeu (disjointes), celles du profil.
+     *
+     * @return list<string>
+     */
+    private static function taxonomyKeys(Game $game): array
+    {
+        return array_values(array_unique([...$game->getActionVerbs(), ...$game->getAudienceFamilies()]));
+    }
+
+    /** Libellé en langage courant d'un verbe ou d'une famille grand public. */
+    private static function taxonomyLabel(string $key): string
+    {
+        return ActionVerbs::LABELS[$key] ?? AudienceFamilies::LABELS[$key] ?? $key;
+    }
+
     private function buildSimilarReason(Game $ref, Game $candidate, int $sim): string
     {
-        // Ce qu'ils ont concrètement en commun : mécaniques BGG d'abord, sinon catégories.
-        $shared = array_values(array_intersect($ref->getMechanics(), $candidate->getMechanics()));
+        // Ce qu'ils ont concrètement en commun : verbes d'action d'abord, puis mécaniques BGG, sinon catégories.
+        $shared = ActionVerbs::summary(array_values(array_intersect($ref->getActionVerbs(), $candidate->getActionVerbs())));
+        if ([] === $shared) {
+            $shared = array_values(array_intersect($ref->getMechanics(), $candidate->getMechanics()));
+        }
         if ([] === $shared) {
             $shared = array_values(array_intersect($ref->getCategories(), $candidate->getCategories()));
         }

@@ -103,7 +103,7 @@ final class AdminGamesController extends AbstractController
             return $this->json(['error' => 'Jeu introuvable.'], 404);
         }
 
-        foreach (['categories', 'mechanics', 'mechanic_families', 'detected_engines', 'expansion_bgg_ids', 'implements_bgg_ids'] as $json) {
+        foreach (['categories', 'mechanics', 'action_verbs', 'audience_families', 'expansion_bgg_ids', 'implements_bgg_ids'] as $json) {
             $row[$json] = json_decode((string) $row[$json], true);
         }
         $row['description'] = null === $row['description'] ? null : mb_substr((string) $row['description'], 0, 1500);

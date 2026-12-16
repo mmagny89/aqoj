@@ -103,6 +103,15 @@ export function unknownFields(game, filters) {
 }
 
 /** « Idéal à 4 » ou « Conseillé à 4 » d'après le sondage BGG, pour le nombre de joueurs choisi ; null sinon. */
+/* [2, 3, 4] → « 2 à 4 », [2, 4] → « 2 ou 4 », [3] → « 3 » ; null si inconnu (sondage BGG absent). */
+export function playerCounts(list) {
+  const n = [...new Set((list ?? []).filter(x => Number.isInteger(x) && x > 0))].sort((a, b) => a - b)
+  if (n.length === 0) return null
+  if (n.length === 1) return String(n[0])
+  const suite = n.every((x, i) => i === 0 || x === n[i - 1] + 1)
+  return suite ? `${n[0]} à ${n.at(-1)}` : `${n.slice(0, -1).join(', ')} ou ${n.at(-1)}`
+}
+
 export function fitBadge(game, filters) {
   if (!filters.players) return null
   if (game.bestPlayers?.includes(filters.players)) return `Idéal à ${filters.players}`

@@ -8,6 +8,7 @@ use App\Enum\UserRole;
 use App\Repository\UserRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\UserInterface;
 
@@ -36,6 +37,10 @@ class User implements \JsonSerializable, UserInterface
     #[ORM\Column(options: ['default' => false])]
     private bool $isAdmin = false;
 
+    /** Animateur : peut écrire le mot de l'asso, sans accès à l'administration (F13). */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $isAnimator = false;
+
     #[ORM\Column(length: 20, enumType: UserRole::class, options: ['default' => 'member'])]
     private UserRole $role = UserRole::Member;
 
@@ -44,9 +49,26 @@ class User implements \JsonSerializable, UserInterface
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?InvitationCode $invitationCode = null;
 
-    /** Numéro d'adhérent à l'association (EDJ-0001), saisi par la personne et non vérifié. */
-    #[ORM\Column(length: 16, nullable: true)]
-    private ?string $memberNumber = null;
+    /**
+     * Numéro d'adhérent VÉRIFIÉ auprès d'edj (F11), unique : un numéro = un compte. L'e-mail d'adhésion n'est jamais conservé.
+     */
+    #[ORM\Column(length: 16, nullable: true, unique: true)]
+    private ?string $membershipNumber = null;
+
+    /** Fin de la saison d'adhésion annoncée par edj lors de la dernière vérification. */
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $membershipValidUntil = null;
+
+    /** Dispensé d'adhésion par le code d'invitation d'origine (case « dispense d'adhésion »). */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $membershipExempt = false;
+
+    /**
+     * Adhésion non renouvelée (F12) : posée par la revérification nocturne, levée par un nouveau rattachement.
+     * Le compte, la ludothèque et les goûts restent intacts ; seul l'accès à l'API est fermé.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $membershipExpired = false;
 
     /** Date de confirmation de l'adresse par le lien reçu par e-mail ; null tant qu'elle n'est pas confirmée. */
     #[ORM\Column(nullable: true)]
@@ -71,6 +93,7 @@ class User implements \JsonSerializable, UserInterface
             'ROLE_USER',
             ...$this->role->securityRoles(),
             ...($this->isAdmin ? ['ROLE_ADMIN'] : []),
+            ...($this->isAnimator ? ['ROLE_ANIMATOR'] : []),
         ]));
     }
 
@@ -87,8 +110,11 @@ class User implements \JsonSerializable, UserInterface
             'email' => $this->email,
             'bggUsername' => $this->bggUsername,
             'isAdmin' => $this->isAdmin,
+            'isAnimator' => $this->isAnimator,
             'role' => $this->role->value,
-            'memberNumber' => $this->memberNumber,
+            'membershipNumber' => $this->membershipNumber,
+            'membershipValidUntil' => $this->membershipValidUntil?->format('Y-m-d'),
+            'membershipExpired' => $this->membershipExpired,
             'emailVerified' => null !== $this->emailVerifiedAt,
             'createdAt' => $this->createdAt->format('c'),
         ];
@@ -149,16 +175,59 @@ class User implements \JsonSerializable, UserInterface
         return $this;
     }
 
-    public function getMemberNumber(): ?string
+    public function getMembershipNumber(): ?string
     {
-        return $this->memberNumber;
+        return $this->membershipNumber;
     }
 
-    public function setMemberNumber(?string $memberNumber): static
+    public function getMembershipValidUntil(): ?\DateTimeImmutable
     {
-        $this->memberNumber = $memberNumber;
+        return $this->membershipValidUntil;
+    }
+
+    /** Adhésion vérifiée par edj : le numéro et la fin de saison, rien d'autre. */
+    public function attachMembership(string $number, \DateTimeImmutable $validUntil): static
+    {
+        $this->membershipNumber = $number;
+        $this->membershipValidUntil = $validUntil;
+        $this->membershipExpired = false;
 
         return $this;
+    }
+
+    public function isMembershipExpired(): bool
+    {
+        return $this->membershipExpired;
+    }
+
+    /** Adhésion non renouvelée : l'accès se ferme (403 `adhesion_requise`) jusqu'à un nouveau rattachement. */
+    public function expireMembership(): static
+    {
+        $this->membershipExpired = true;
+
+        return $this;
+    }
+
+    public function isMembershipExempt(): bool
+    {
+        return $this->membershipExempt;
+    }
+
+    public function setMembershipExempt(bool $exempt): static
+    {
+        $this->membershipExempt = $exempt;
+
+        return $this;
+    }
+
+    /**
+     * Vrai pour un compte `member` qui n'a ni adhésion rattachée ni dispense, ou dont l'adhésion a expiré (F12) :
+     * en mode `adhesion`, l'API lui est fermée hors rattachement. Les rôles `vip` et l'administration en sont exemptés.
+     */
+    public function requiresMembership(): bool
+    {
+        return UserRole::Member === $this->role && !$this->isAdmin && !$this->membershipExempt
+            && (null === $this->membershipNumber || $this->membershipExpired);
     }
 
     public function getBggUsername(): ?string
@@ -200,6 +269,18 @@ class User implements \JsonSerializable, UserInterface
     public function setIsAdmin(bool $v): static
     {
         $this->isAdmin = $v;
+
+        return $this;
+    }
+
+    public function isAnimator(): bool
+    {
+        return $this->isAnimator;
+    }
+
+    public function setIsAnimator(bool $v): static
+    {
+        $this->isAnimator = $v;
 
         return $this;
     }

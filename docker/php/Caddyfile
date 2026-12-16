@@ -62,7 +62,7 @@ defer
 X-Content-Type-Options nosniff
 X-Frame-Options DENY
 Referrer-Policy strict-origin-when-cross-origin
-Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=()"
 -Server
 -X-Powered-By
 }
@@ -81,8 +81,8 @@ php_server
 
 handle {
 # CSP du front seulement : le profileur Symfony (dev) a besoin de scripts en ligne. Le build de
-# production de Vite n'emet ni script en ligne ni eval. Images des jeux : CDN de BoardGameGeek.
-header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.geekdo-images.com; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+# production de Vite n'emet ni script en ligne ni eval. 'wasm-unsafe-eval' compile le WebAssembly du lecteur de codes-barres (F26), sans autoriser eval ; la camera (Permissions-Policy) n'est ouverte qu'a l'origine du site. Images des jeux : CDN de BoardGameGeek. Videos de regles (F17) : cadre youtube-nocookie.com et miniature i.ytimg.com, charges seulement apres un clic.
+header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.geekdo-images.com https://i.ytimg.com; font-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 root * /srv/frontend
 try_files {path} /index.html
 file_server

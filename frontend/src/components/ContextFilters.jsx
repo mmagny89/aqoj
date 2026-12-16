@@ -52,8 +52,9 @@ export function ClearFilters({ filters, onChange }) {
     <button
       type="button"
       onClick={() => onChange({ ...NO_FILTERS })}
-      className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
+      className="chip chip-sm gap-1.5 self-start"
     >
+      <span aria-hidden="true">×</span>
       Effacer les filtres
     </button>
   )
@@ -79,6 +80,12 @@ export function Gauge({ label, steps, value, onChange, format, marks = [] }) {
         onChange={e => onChange(steps[Number(e.target.value)])}
         className="h-9 w-full accent-brand-red"
       />
+      {/* Un cran visible par valeur possible ; px-2 = demi-curseur natif, pour tomber sous ses positions. */}
+      <div aria-hidden="true" className="-mt-2 mb-1 flex justify-between px-2">
+        {steps.map((step, i) => (
+          <span key={String(step)} className={`h-2.5 w-0.5 rounded-full ${i <= index ? 'bg-brand-red' : 'bg-stone-400'}`} />
+        ))}
+      </div>
       {marks.length > 0 && (
         <div aria-hidden="true" className="flex justify-between text-xs text-stone-600">
           {marks.map(mark => <span key={mark}>{mark}</span>)}

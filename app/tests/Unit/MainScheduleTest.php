@@ -16,7 +16,7 @@ final class MainScheduleTest extends TestCase
 {
     public function testLesTachesBggPuisLeMenageSontPlanifieesDansLOrdre(): void
     {
-        $schedule = new MainSchedule('0 1 * * *', '0 2 * * *', '0 3 * * *', '0 4 * * *', '*/10 * * * *', new ArrayAdapter(), new LockFactory(new InMemoryStore()));
+        $schedule = new MainSchedule('0 1 * * *', '0 2 * * *', '0 3 * * *', '0 4 * * *', '*/10 * * * *', '0 6 * * 1', new ArrayAdapter(), new LockFactory(new InMemoryStore()));
 
         $commands = [];
         $provided = $schedule->getSchedule();
@@ -36,6 +36,9 @@ final class MainScheduleTest extends TestCase
             'app:bgg:sync-new',
             'app:bgg:import-csv',
             'app:translate:descriptions --limit=60 --time-budget=180',
+            'app:videos:sync',
+            'app:membership:reverify',
+            'app:recommendations:purge',
             'app:maintenance:purge',
         ], $commands);
     }

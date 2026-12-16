@@ -25,3 +25,6 @@ app/vendor/
 frontend/.env.local
 frontend/node_modules/
 frontend/dist/
+
+# Certificats du HTTPS local (F26) : jamais dans une image.
+docker/certs-lan/

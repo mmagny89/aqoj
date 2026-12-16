@@ -13,7 +13,7 @@ describe('Aide et mentions légales', () => {
     expect(screen.getByRole('heading', { name: 'Les filtres de « À quoi on joue »' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Vos retours sur les propositions' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Trouver un jeu pour ce soir' })).toHaveAttribute('href', '/recommander')
-    expect(screen.getByRole('link', { name: 'Importer ma collection' })).toHaveAttribute('href', '/importer')
+    expect(screen.getByRole('link', { name: 'Importer ma collection' })).toHaveAttribute('href', '/ludotheque?import=myludo')
   })
 
   it('affiche les mentions légales avec leur date de mise à jour', () => {

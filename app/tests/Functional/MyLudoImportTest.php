@@ -144,7 +144,7 @@ final class MyLudoImportTest extends ApiTestCase
         $conn = static::getContainer()->get(Connection::class);
         $conn->executeStatement(
             "INSERT INTO game (bgg_id, name, name_original, min_players, max_players, playing_time, complexity, categories, mechanics,
-                               year_published, users_rated, is_expansion, mechanic_families, created_at)
+                               year_published, users_rated, is_expansion, action_verbs, created_at)
              VALUES (?, ?, ?, 2, 4, 30, 2, '[]', '[]', ?, ?, ?, '[]', NOW())",
             ['zzml'.md5($nom.$annee.($extension ? 'e' : 'b')), $nom, $original, $annee, $votes, $extension ? 't' : 'f'],
         );

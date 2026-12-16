@@ -3,7 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Footer from './Footer'
 import {
-  DiceIcon, DownloadIcon, HelpIcon, HomeIcon, LogoutIcon, SearchIcon, ShelfIcon, SparkIcon, ToolIcon, UserIcon,
+  CollapseIcon, DiceIcon, HelpIcon, HomeIcon, LogoutIcon, ScanIcon, SearchIcon, ShelfIcon, SparkIcon, ToolIcon, UserIcon,
 } from './icons'
 
 /* Liens du rail (bureau). Le « À quoi on joue » est la page de recommandation. */
@@ -13,15 +13,16 @@ const MAIN_LINKS = [
   { to: '/rechercher', label: 'Explorer', Icon: SearchIcon },
   { to: '/ludotheque', label: 'Ma ludothèque', Icon: ShelfIcon },
   { to: '/parties', label: 'Mes parties', Icon: DiceIcon },
-  { to: '/importer', label: 'Import', Icon: DownloadIcon },
 ]
 
-function Brand({ compact = false }) {
+const RAIL_KEY = 'aqoj_rail_replie'
+
+function Brand({ compact = false, iconOnly = false }) {
   return (
     <Link to="/" aria-label="Envie de Jouer, accueil" className="flex items-center gap-3 min-w-0">
-      <img src="/edj-mascotte.png" alt="" width="60" height="60" className={compact ? 'h-11 w-11 object-contain' : 'h-[60px] w-[60px] object-contain'} />
+      <img src="/edj-mascotte.png" alt="" width="60" height="60" className={compact || iconOnly ? 'h-11 w-11 object-contain' : 'h-[60px] w-[60px] object-contain'} />
       {/* Sur téléphone, la mascotte seule : la place va à la recherche. */}
-      <span className={compact ? 'hidden min-w-0 sm:block' : 'block min-w-0'}>
+      <span className={iconOnly ? 'hidden' : compact ? 'hidden min-w-0 sm:block' : 'block min-w-0'}>
         <strong className="block font-display text-[1.65rem] leading-none whitespace-nowrap">Envie de Jouer</strong>
         <span className="text-xs font-bold uppercase text-stone-500">À quoi on joue</span>
       </span>
@@ -29,36 +30,51 @@ function Brand({ compact = false }) {
   )
 }
 
-function RailLink({ to, label, Icon, end }) {
+/* Rail replié : l'icône seule, le libellé reste le nom accessible (`sr-only`) et s'affiche au survol (`title`). */
+function RailLink({ to, label, Icon, end, collapsed = false }) {
   return (
     <NavLink
       to={to}
       end={end}
+      title={collapsed ? label : undefined}
       className={({ isActive }) =>
-        'flex min-h-12 items-center gap-3 rounded-xl border-[3px] px-3.5 font-bold transition-colors ' +
+        `flex min-h-12 items-center gap-3 rounded-xl border-[3px] font-bold transition-colors ${collapsed ? 'justify-center px-0' : 'px-3.5'} ` +
         (isActive
           ? 'border-ink bg-brand-yellow shadow-token-sm'
           : 'border-transparent text-stone-700 hover:bg-amber-200')
       }
     >
-      <Icon />
-      {label}
+      <Icon className="shrink-0" />
+      <span className={collapsed ? 'sr-only' : ''}>{label}</span>
     </NavLink>
   )
 }
 
-function Account({ user, onLogout }) {
+function Account({ user, onLogout, collapsed = false }) {
   if (!user) {
     return <Link to="/connexion" className="btn btn-secondary w-full">Connexion</Link>
   }
   const initial = (user.email ?? '?').charAt(0).toUpperCase()
+  if (collapsed) {
+    return (
+      <div className="flex flex-col items-center gap-1">
+        <Link to="/compte" title="Mon compte" className="grid min-h-12 min-w-12 place-items-center">
+          <span className="grid h-11 w-11 place-items-center rounded-full border-[3px] border-ink bg-brand-red font-display text-xl" aria-hidden="true">{initial}</span>
+          <span className="sr-only">Mon compte</span>
+        </Link>
+        <button type="button" onClick={onLogout} title="Se déconnecter" aria-label="Se déconnecter" className="grid min-h-11 min-w-11 place-items-center rounded-lg text-stone-600 hover:bg-amber-200">
+          <LogoutIcon width={20} height={20} />
+        </button>
+      </div>
+    )
+  }
   return (
     <div className="rounded-xl border-[3px] border-ink bg-cream p-3">
       <Link to="/compte" className="flex min-h-11 items-center gap-3">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-[3px] border-ink bg-brand-red font-display text-xl" aria-hidden="true">{initial}</span>
         <span className="block min-w-0">
           <strong className="block truncate">Mon compte</strong>
-          {user.memberNumber && <span className="block text-sm text-stone-600">{user.memberNumber}</span>}
+          {user.membershipNumber && <span className="block text-sm text-stone-600">{user.membershipNumber}</span>}
           <span className="flex flex-wrap gap-1">
             <span className={`badge ${user.role === 'vip' ? 'bg-brand-yellow' : 'bg-paper'}`}>{user.role === 'vip' ? 'VIP' : 'Membre'}</span>
             {user.isAdmin && <span className="badge bg-brand-red">Admin</span>}
@@ -72,19 +88,44 @@ function Account({ user, onLogout }) {
   )
 }
 
-function SideRail({ user, onLogout }) {
+/* Rail du bureau, repliable en icônes seules ; le choix est gardé dans `localStorage` (`aqoj_rail_replie`). */
+function SideRail({ user, onLogout, collapsed, onToggle }) {
   return (
-    <aside className="sticky top-0 hidden h-dvh w-68 shrink-0 flex-col gap-6 overflow-y-auto border-r-[3px] border-ink/15 bg-paper px-5 py-6 lg:flex">
-      <Brand />
+    // Le rail défile (overflow) : la languette de repli est posée à côté, dans un conteneur collant, pour déborder sur sa bordure.
+    <div className="sticky top-0 z-20 hidden h-dvh shrink-0 lg:block">
+    <aside
+      id="rail"
+      className={`flex h-full flex-col gap-6 overflow-y-auto border-r-[3px] border-ink/15 bg-paper py-6 ${collapsed ? 'w-20 px-3' : 'w-68 px-5'}`}
+    >
+      <div className={collapsed ? 'flex justify-center' : ''}>
+        <Brand iconOnly={collapsed} />
+      </div>
       <nav aria-label="Navigation principale" className="flex flex-col gap-1.5">
-        {MAIN_LINKS.map(link => <RailLink key={link.to} {...link} />)}
+        {MAIN_LINKS.map(link => <RailLink key={link.to} {...link} collapsed={collapsed} />)}
       </nav>
       <div className="mt-auto flex flex-col gap-3">
-        <RailLink to="/aide" label="Aide" Icon={HelpIcon} />
-        {user?.isAdmin && <RailLink to="/admin" label="Administration" Icon={ToolIcon} />}
-        <Account user={user} onLogout={onLogout} />
+        <RailLink to="/aide" label="Aide" Icon={HelpIcon} collapsed={collapsed} />
+        {/* Un animateur n'y voit que les jeux repères ; un administrateur, tout. */}
+        {(user?.isAnimator || user?.isAdmin) && <RailLink to="/admin" label="Administration" Icon={ToolIcon} collapsed={collapsed} />}
+        <Account user={user} onLogout={onLogout} collapsed={collapsed} />
       </div>
     </aside>
+      {/* Languette de repli : à cheval sur la bordure du rail, toujours au même endroit, sous la marque ;
+          44 px de zone cliquable pour un rond visible de 28 px. */}
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={!collapsed}
+        aria-controls="rail"
+        aria-label={collapsed ? 'Déployer le menu' : 'Réduire le menu'}
+        title={collapsed ? 'Déployer le menu' : 'Réduire le menu'}
+        className="group absolute top-24 -right-[22px] grid h-11 w-11 cursor-pointer place-items-center"
+      >
+        <span className="grid h-7 w-7 place-items-center rounded-full border-2 border-ink/30 bg-paper text-stone-600 shadow-sm group-hover:border-ink group-hover:text-ink group-focus-visible:border-ink">
+          <CollapseIcon width={14} height={14} className={collapsed ? 'rotate-180' : ''} />
+        </span>
+      </button>
+    </div>
   )
 }
 
@@ -115,6 +156,9 @@ function TopBar() {
           className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-stone-400"
         />
       </form>
+      <Link to="/scanner" aria-label="Scanner une boîte" title="Scanner une boîte" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-[3px] border-ink bg-paper shadow-token-sm lg:h-14 lg:w-14">
+        <ScanIcon />
+      </Link>
     </header>
   )
 }
@@ -170,6 +214,12 @@ function GuestShell({ children }) {
 export default function AppShell({ children }) {
   const { user, loading, logout } = useAuth()
   const navigate = useNavigate()
+  const [railCollapsed, setRailCollapsed] = useState(() => localStorage.getItem(RAIL_KEY) === '1')
+  const toggleRail = () => {
+    const next = !railCollapsed
+    localStorage.setItem(RAIL_KEY, next ? '1' : '0')
+    setRailCollapsed(next)
+  }
 
   if (!user && !loading) return <GuestShell>{children}</GuestShell>
 
@@ -183,7 +233,7 @@ export default function AppShell({ children }) {
       <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-brand-yellow focus:px-4 focus:py-2 focus:font-bold">
         Aller au contenu
       </a>
-      <SideRail user={user} onLogout={handleLogout} />
+      <SideRail user={user} onLogout={handleLogout} collapsed={railCollapsed} onToggle={toggleRail} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
         <main id="contenu" className="flex-1 pb-24 lg:pb-0">{children}</main>

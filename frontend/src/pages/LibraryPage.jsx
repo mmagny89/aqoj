@@ -1,13 +1,19 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Link } from 'react-router-dom'
-import { getLibrary, getUserPreferences, recomputeUserPreferences } from '../api'
+import { Link, useSearchParams } from 'react-router-dom'
+import { getLibrary, getUserPreferences, importBgg, recomputeUserPreferences } from '../api'
 import { useAuth } from '../context/AuthContext'
 import GameCard from '../components/GameCard'
-import { familyLabel, familyColor, SUPPORT_COLOR } from '../utils/engelstein'
+import { familyLabel, isFamily } from '../utils/verbes'
+import { useThemeMappings } from '../hooks/useThemeMappings'
+import IconButton from '../components/IconButton'
+import LibraryImportPanel from '../components/LibraryImportPanel'
+import { ErrorMessage } from '../components/forms'
+import { PlusIcon, ScanIcon, SyncIcon, UploadIcon } from '../components/icons'
 
 /* ── Hook pour un onglet paginé ────────────────────────────────────────── */
 // isExpansion: true = extensions seulement, false = base seulement, null = tous
-function useLibraryTab(played, active, isExpansion = null) {
+// `version` change après un import ou une synchronisation : l'onglet actif se recharge, les autres au prochain affichage.
+function useLibraryTab(played, active, isExpansion = null, version = 0) {
   const [games, setGames]           = useState([])
   const [userRatings, setUserRatings] = useState({})
   const [bggUsername, setBggUsername] = useState(null)
@@ -18,6 +24,7 @@ function useLibraryTab(played, active, isExpansion = null) {
   const [initialLoading, setInitialLoading] = useState(true)
   const [error, setError]           = useState(null)
   const loaded                      = useRef(false)
+  const seenVersion                 = useRef(version)
 
   const fetchPage = useCallback(async (pageNum, replace) => {
     setLoading(true)
@@ -55,6 +62,17 @@ function useLibraryTab(played, active, isExpansion = null) {
     }
   }, [active, fetchPage])
 
+  useEffect(() => {
+    if (version === seenVersion.current) return
+    seenVersion.current = version
+    if (active) {
+      setPage(1)
+      fetchPage(1, true)
+    } else {
+      loaded.current = false
+    }
+  }, [version, active, fetchPage])
+
   // Pages suivantes
   useEffect(() => {
     if (page > 1) fetchPage(page, false)
@@ -64,7 +82,13 @@ function useLibraryTab(played, active, isExpansion = null) {
     if (hasMore && !loading) setPage(p => p + 1)
   }, [hasMore, loading])
 
-  return { games, userRatings, bggUsername, hasMore, total, loading, initialLoading, error, loadMore }
+  // « Je ne l'ai plus » depuis une carte : le jeu quitte la liste, le total suit.
+  const removeGame = useCallback((id) => {
+    setGames(prev => prev.filter(g => g.id !== id))
+    setTotal(t => (t === null ? t : Math.max(0, t - 1)))
+  }, [])
+
+  return { games, userRatings, bggUsername, hasMore, total, loading, initialLoading, error, loadMore, removeGame }
 }
 
 /* ── Sentinelle d'infinite scroll ─────────────────────────────────────── */
@@ -85,6 +109,7 @@ function InfiniteScrollSentinel({ onVisible }) {
 
 /* ── Composant principal ──────────────────────────────────────────────── */
 const TABS = [
+  { key: 'all',      label: 'Tous',              played: null,  emptyMsg: 'Votre ludothèque est vide pour l’instant.', emptyHint: 'Ajoutez les jeux que vous possédez, ou importez votre collection.' },
   { key: 'played',   label: 'Déjà joués',        played: true,  emptyMsg: 'Aucun jeu joué pour l’instant.', emptyHint: 'Vos notes BGG et vos parties alimentent cette liste, et ajustent vos suggestions.' },
   { key: 'unplayed', label: 'Pas encore joués',   played: false, emptyMsg: 'Tous vos jeux ont été joués !',        emptyHint: null },
 ]
@@ -100,11 +125,12 @@ function PrefGroup({ title, children }) {
 }
 
 function MechanicPrefsBlock({ prefs }) {
+  const { byBgg } = useThemeMappings()
   if (!prefs) return null
-  const engines   = prefs.topEngines   ?? []
-  const support   = prefs.topSupport   ?? []
-  const cats      = prefs.topCategories ?? []
-  if (engines.length + support.length + cats.length === 0 && !(prefs.coverage?.total > 0)) return null
+  // Familles grand public (les verbes d'action restent dans les filtres avancés) et univers des catégories favorites.
+  const families  = (prefs.rankedFamilies ?? []).filter(isFamily).slice(0, 4)
+  const universes = [...new Map((prefs.topCategories ?? []).map(c => byBgg.get(c)).filter(Boolean).map(u => [u.key, u])).values()]
+  if (families.length + universes.length === 0 && !(prefs.coverage?.total > 0)) return null
 
   return (
     <section aria-labelledby="titre-styles" className="panel flex flex-col gap-4 p-5">
@@ -113,28 +139,25 @@ function MechanicPrefsBlock({ prefs }) {
         <span className="text-sm text-stone-600">Calculés depuis votre collection (BGG ou MyLudo), vos notes et vos parties</span>
       </div>
 
-      {engines.length > 0 && (
-        <PrefGroup title="Moteurs favoris">
-          {engines.map((key, i) => (
-            <span key={key} className={`rounded-full border px-3 py-1.5 text-sm font-bold ${familyColor(key)}`}>
+      {families.length > 0 && (
+        <PrefGroup title="Genres favoris">
+          {families.map((key, i) => (
+            <span key={key} className="rounded-full border-2 border-ink/40 bg-cream px-3 py-1.5 text-sm font-bold">
               {i === 0 && <span aria-hidden="true">★ </span>}
               {familyLabel(key)}
+              {i === 0 && <span className="sr-only"> (le plus fréquent)</span>}
             </span>
           ))}
         </PrefGroup>
       )}
 
-      {support.length > 0 && (
-        <PrefGroup title="Mécaniques de support">
-          {support.map(key => (
-            <span key={key} className={`rounded-full border px-3 py-1.5 text-sm font-bold ${SUPPORT_COLOR}`}>{familyLabel(key)}</span>
+      {universes.length > 0 && (
+        <PrefGroup title="Univers favoris">
+          {universes.map(u => (
+            <span key={u.key} className="badge bg-amber-100 !text-sm">
+              {u.emoji && <span aria-hidden="true" className="mr-1">{u.emoji}</span>}{u.label}
+            </span>
           ))}
-        </PrefGroup>
-      )}
-
-      {cats.length > 0 && (
-        <PrefGroup title="Thèmes favoris">
-          {cats.map(cat => <span key={cat} className="badge bg-amber-100 !text-sm">{cat}</span>)}
         </PrefGroup>
       )}
 
@@ -154,10 +177,29 @@ function MechanicPrefsBlock({ prefs }) {
 
 export default function LibraryPage() {
   const { user }     = useAuth()
-  const [activeTab, setActiveTab] = useState('played')
+  const [activeTab, setActiveTab] = useState('all')
   const [subTab,    setSubTab]    = useState('base')  // 'base' | 'ext'
   const [userPrefs, setUserPrefs] = useState(null)
   const [prefsLoading, setPrefsLoading] = useState(false)
+  const [version, setVersion] = useState(0)
+  const [params, setParams] = useSearchParams()
+  const importOpen = params.get('import') === 'myludo'
+  const [sync, setSync] = useState({ loading: false, result: null, error: null })
+
+  const toggleImport = () => setParams(importOpen ? {} : { import: 'myludo' }, { replace: true })
+  const refresh = () => setVersion(v => v + 1)
+
+  // Synchronisation de la collection BGG liée au compte (le pseudo se règle dans « Mon compte »).
+  const syncBgg = async () => {
+    setSync({ loading: true, result: null, error: null })
+    try {
+      const data = await importBgg(user.bggUsername, 'me')
+      setSync({ loading: false, result: data, error: null })
+      refresh()
+    } catch (err) {
+      setSync({ loading: false, result: null, error: err.message || 'La synchronisation a échoué.' })
+    }
+  }
 
   // Charger les préférences, et recalculer si elles n'existent pas encore
   useEffect(() => {
@@ -184,17 +226,18 @@ export default function LibraryPage() {
 
   const isExpansionFilter = subTab === 'ext' ? true : false
 
-  const playedTab   = useLibraryTab(true,  activeTab === 'played',   isExpansionFilter)
-  const unplayedTab = useLibraryTab(false, activeTab === 'unplayed', isExpansionFilter)
+  const allTab      = useLibraryTab(null,  activeTab === 'all',      isExpansionFilter, version)
+  const playedTab   = useLibraryTab(true,  activeTab === 'played',   isExpansionFilter, version)
+  const unplayedTab = useLibraryTab(false, activeTab === 'unplayed', isExpansionFilter, version)
 
-  const tab    = activeTab === 'played' ? playedTab : unplayedTab
+  const tab    = { all: allTab, played: playedTab, unplayed: unplayedTab }[activeTab]
   const tabDef = TABS.find(t => t.key === activeTab)
   // Pluriel irrégulier : « jeux », pas « jeus ».
   const countLabel = (n) => `${n} ${subTab === 'ext' ? 'extension' : 'jeu'}${n > 1 ? (subTab === 'ext' ? 's' : 'x') : ''}`
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
+      <div className="px-4 py-8 sm:px-6 lg:px-10">
         <section className="panel mx-auto flex max-w-xl flex-col items-center gap-3 p-8 text-center">
           <img src="/edj-mascotte.png" alt="" width="120" height="133" className="h-28 w-auto" />
           <h1 className="text-4xl">Ma ludothèque</h1>
@@ -215,7 +258,7 @@ export default function LibraryPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+    <div className="flex flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
 
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
@@ -224,12 +267,56 @@ export default function LibraryPage() {
             <p className="mt-1 text-lg text-stone-600">Collection BGG de <strong className="text-ink">{tab.bggUsername}</strong></p>
           )}
         </div>
-        {tab.total !== null && (
-          <p className="badge bg-cream !text-base tabular-nums" aria-live="polite">
-            {countLabel(tab.total)}
-          </p>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {tab.total !== null && (
+            <p className="badge bg-cream !text-base tabular-nums" aria-live="polite">
+              {countLabel(tab.total)}
+            </p>
+          )}
+          <div role="toolbar" aria-label="Actions sur la ludothèque" className="flex flex-wrap gap-2">
+            {user.bggUsername ? (
+              <IconButton
+                label={sync.loading ? 'Synchronisation avec BGG en cours…' : 'Synchroniser avec BGG'}
+                help={`Reprend la collection BGG de ${user.bggUsername} (1 à 2 minutes).`}
+                Icon={SyncIcon}
+                onClick={syncBgg}
+                disabled={sync.loading}
+                className={`btn bg-paper ${sync.loading ? 'animate-pulse' : ''}`}
+              />
+            ) : (
+              <IconButton label="Lier mon compte BGG" help="Renseignez votre pseudo BGG dans votre compte pour synchroniser votre collection." Icon={SyncIcon} to="/compte#bgg" />
+            )}
+            <IconButton
+              label="Importer depuis MyLudo"
+              help="Depuis le fichier CSV exporté de MyLudo."
+              Icon={UploadIcon}
+              onClick={toggleImport}
+              aria-expanded={importOpen}
+              aria-controls="import-myludo"
+            />
+            <IconButton label="Scanner une boîte" help="Lisez le code-barres d’une boîte pour retrouver le jeu." Icon={ScanIcon} to="/scanner" />
+            <IconButton label="Ajouter des jeux" help="Cochez vos jeux un à un, ou scannez vos boîtes en série." Icon={PlusIcon} to="/ludotheque/construire" align="end" className="btn btn-secondary" />
+          </div>
+        </div>
       </div>
+
+      {sync.loading && <p role="status" className="panel bg-cream p-4">Patientez, on parle à BoardGameGeek.</p>}
+      {sync.result && (
+        <p role="status" className="panel bg-cream p-4">
+          Collection BGG synchronisée : {sync.result.imported} {sync.result.imported > 1 ? 'nouveaux jeux' : 'nouveau jeu'}, {sync.result.skipped} déjà {sync.result.skipped > 1 ? 'présents' : 'présent'}.
+        </p>
+      )}
+      <ErrorMessage>{sync.error}</ErrorMessage>
+
+      {importOpen && (
+        <section id="import-myludo" className="panel flex flex-col gap-4 p-5 sm:p-6" aria-labelledby="titre-import-myludo">
+          <div className="flex items-start justify-between gap-3">
+            <h2 id="titre-import-myludo" className="m-0 text-2xl">Importer depuis MyLudo</h2>
+            <button type="button" onClick={toggleImport} className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Fermer</button>
+          </div>
+          <LibraryImportPanel onImported={refresh} />
+        </section>
+      )}
 
       {prefsLoading ? (
         <p role="status" className="panel flex items-center gap-3 p-4 text-stone-600">
@@ -243,7 +330,7 @@ export default function LibraryPage() {
       {/* Onglets principaux */}
       <div role="tablist" aria-label="Jeux joués ou non" className="tab-list">
         {TABS.map(t => {
-          const total = (t.key === 'played' ? playedTab : unplayedTab).total
+          const total = { all: allTab, played: playedTab, unplayed: unplayedTab }[t.key].total
           return (
             <button
               key={t.key}
@@ -291,10 +378,12 @@ export default function LibraryPage() {
               {subTab === 'ext' ? 'Aucune extension dans cette catégorie.' : tabDef.emptyMsg}
             </h2>
             {subTab === 'base' && tabDef.emptyHint && <p className="text-stone-600">{tabDef.emptyHint}</p>}
-            {activeTab === 'played' && subTab === 'base' && (
-              <ul className="m-0 mt-2 flex w-full list-none flex-col gap-2 p-0 sm:flex-row sm:justify-center">
-                <li><Link to="/importer?onglet=bgg" className="btn btn-primary w-full">Renseigner mon compte BGG</Link></li>
-                <li><Link to="/importer?onglet=parties" className="btn btn-secondary w-full">Importer mes parties MyLudo</Link></li>
+            {activeTab !== 'unplayed' && subTab === 'base' && (
+              <ul className="m-0 mt-2 grid w-full list-none gap-2 p-0 sm:grid-cols-2">
+                <li className="sm:col-span-2"><Link to="/ludotheque/construire" className="btn btn-primary w-full">Construire ma ludothèque</Link></li>
+                <li><Link to="/compte#bgg" className="btn btn-secondary w-full">Renseigner mon compte BGG</Link></li>
+                <li><Link to="/ludotheque?import=myludo" className="btn btn-secondary w-full">Importer ma ludothèque MyLudo</Link></li>
+                <li><Link to="/parties?import=myludo" className="btn btn-secondary w-full">Importer mes parties MyLudo</Link></li>
                 <li><Link to="/parties" className="btn btn-secondary w-full">Enregistrer des parties</Link></li>
               </ul>
             )}
@@ -302,10 +391,15 @@ export default function LibraryPage() {
         )}
 
         {tab.games.length > 0 && (
-          <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 2xl:grid-cols-5">
+          <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
             {tab.games.map(game => (
               <li key={game.id}>
-                <GameCard game={game} userRating={tab.userRatings[game.id] ?? null} />
+                <GameCard
+                  game={game}
+                  userRating={tab.userRatings[game.id] ?? null}
+                  owned
+                  onOwnedChange={(next) => { if (!next) tab.removeGame(game.id) }}
+                />
               </li>
             ))}
           </ul>

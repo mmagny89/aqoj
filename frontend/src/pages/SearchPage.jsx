@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { searchGames } from '../api'
 import GameCard from '../components/GameCard'
 import FilterRow from '../components/FilterRow'
-import { ENGINES, familyLabel } from '../utils/engelstein'
-import { FILTER_THEMES, FILTER_TYPES, categoryInfo } from '../utils/categories'
+import VerbFilters from '../components/VerbFilters'
+import { useThemeMappings } from '../hooks/useThemeMappings'
+import { verbLabel } from '../utils/verbes'
 
 function useDebounce(value, delay) {
   const [debounced, setDebounced] = useState(value)
@@ -65,23 +66,28 @@ export default function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()
 
   const [query, setQuery]               = useState(searchParams.get('q') || '')
-  const [selectedEngines, setSelectedEngines]     = useState([])
-  const [selectedCategory, setSelectedCategory]   = useState(null)
+  const [selectedVerbs, setSelectedVerbs]         = useState([])
+  const [selectedUniverse, setSelectedUniverse]   = useState(null)
+  const { universes } = useThemeMappings()
   const [results, setResults]           = useState([])
   const [loading, setLoading]           = useState(false)
   const [searched, setSearched]         = useState(false)
   const [error, setError]               = useState(null)
   const [activeTab, setActiveTab]       = useState('base')  // 'base' | 'expansions'
-  const [advancedOpen, setAdvancedOpen]   = useState(false)
 
   const debouncedQuery = useDebounce(query, 400)
+  const universeCategories = useMemo(
+    () => universes.find(u => u.key === selectedUniverse)?.bggCategories ?? null,
+    [universes, selectedUniverse],
+  )
 
-  const doSearch = useCallback(async (q, engines, category) => {
+  // Un univers regroupe des catégories BGG : l'API les reçoit en `categories[]` (OU entre elles, ET avec les verbes).
+  const doSearch = useCallback(async (q, verbs, universe) => {
     const hasQuery    = q.trim().length > 0
-    const hasEngines  = engines.length > 0
-    const hasCategory = !!category
+    const hasVerbs    = verbs.length > 0
+    const hasUniverse = !!universe?.length
 
-    if (!hasQuery && !hasEngines && !hasCategory) {
+    if (!hasQuery && !hasVerbs && !hasUniverse) {
       setResults([])
       setSearched(false)
       return
@@ -90,7 +96,7 @@ export default function SearchPage() {
     setLoading(true)
     setError(null)
     try {
-      const data = await searchGames({ q: q.trim() || undefined, engines, category: category || undefined })
+      const data = await searchGames({ q: q.trim() || undefined, verbs, categories: universe ?? [] })
       setResults(data)
       setSearched(true)
       setActiveTab('base')
@@ -102,19 +108,20 @@ export default function SearchPage() {
   }, [])
 
   useEffect(() => {
-    doSearch(debouncedQuery, selectedEngines, selectedCategory)
+    doSearch(debouncedQuery, selectedVerbs, universeCategories)
     if (debouncedQuery) {
       setSearchParams({ q: debouncedQuery }, { replace: true })
     }
-  }, [debouncedQuery, selectedEngines, selectedCategory, doSearch, setSearchParams])
+  }, [debouncedQuery, selectedVerbs, universeCategories, doSearch, setSearchParams])
 
-  const toggleEngine = (key) =>
-    setSelectedEngines(prev =>
+  const toggleVerb = (key) =>
+    setSelectedVerbs(prev =>
       prev.includes(key) ? prev.filter(e => e !== key) : [...prev, key]
     )
 
-  const toggleCategory = (cat) =>
-    setSelectedCategory(prev => prev === cat ? null : cat)
+  const toggleUniverse = (key) =>
+    setSelectedUniverse(prev => prev === key ? null : key)
+
 
   // Séparation jeux de base / extensions, triés par possession puis note
   const baseGames  = sortResults(results.filter(g => !g.isExpansion))
@@ -124,16 +131,15 @@ export default function SearchPage() {
   const hasExpansions = expansions.length > 0
 
   const ownedCount = visibleGames.filter(g => g.owned).length
-  const activeFilters = selectedEngines.length + (selectedCategory ? 1 : 0)
-  const browsingByEngine = !query.trim() && selectedEngines.length > 0
+  const shownCount = baseGames.length + expansions.length
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+    <div className="flex flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
       {/* Bandeau Explorer : jaune, pour ne pas se confondre avec les pages de recommandation */}
       <section aria-labelledby="titre-explorer" className="panel flex flex-col gap-3 bg-brand-yellow p-4 shadow-token-lg sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h1 id="titre-explorer" className="text-3xl leading-tight sm:text-4xl">Explorer le catalogue</h1>
-          <p className="m-0 text-sm font-bold">Par son nom, son style ou son thème</p>
+          <p className="m-0 text-sm font-bold">Par son nom, son univers ou sa façon de jouer</p>
         </div>
 
         <form role="search" onSubmit={e => e.preventDefault()} className="relative">
@@ -155,49 +161,19 @@ export default function SearchPage() {
           )}
         </form>
 
-        {/* Filtres avancés : repliés par défaut, absents dès qu'un nom est saisi */}
+        {/* Univers visibles ; verbes d'action en filtres avancés, repliés ; tous absents dès qu'un nom est saisi */}
         {!query.trim() && (
           <>
-            <button
-              type="button"
-              onClick={() => setAdvancedOpen(v => !v)}
-              aria-expanded={advancedOpen}
-              aria-controls="filtres-avances"
-              className="chip chip-sm self-start"
-            >
-              Filtres avancés{activeFilters > 0 && ` (${activeFilters})`}
-              <span aria-hidden="true" className="ml-1.5">{advancedOpen ? '−' : '+'}</span>
-            </button>
-
-            <div id="filtres-avances" hidden={!advancedOpen} className="flex flex-col gap-2">
-              <FilterRow scroll id="f-styles" label="Style">
-                {Object.keys(ENGINES).map(key => (
-                  <Chip key={key} active={selectedEngines.includes(key)} onClick={() => toggleEngine(key)}>
-                    {familyLabel(key)}
+            {universes.length > 0 && (
+              <FilterRow scroll id="f-univers" label="Univers">
+                {universes.filter(u => u.bggCategories?.length > 0).map(u => (
+                  <Chip key={u.key} active={selectedUniverse === u.key} onClick={() => toggleUniverse(u.key)}>
+                    {u.emoji && <span aria-hidden="true" className="mr-1">{u.emoji}</span>}{u.label}
                   </Chip>
                 ))}
               </FilterRow>
-              <FilterRow scroll id="f-themes" label="Thème">
-                {FILTER_THEMES.map(cat => {
-                  const { label, emoji } = categoryInfo(cat)
-                  return (
-                    <Chip key={cat} active={selectedCategory === cat} onClick={() => toggleCategory(cat)}>
-                      {emoji && <span aria-hidden="true" className="mr-1">{emoji}</span>}{label}
-                    </Chip>
-                  )
-                })}
-              </FilterRow>
-              <FilterRow scroll id="f-types" label="Type">
-                {FILTER_TYPES.map(cat => {
-                  const { label, emoji } = categoryInfo(cat)
-                  return (
-                    <Chip key={cat} active={selectedCategory === cat} onClick={() => toggleCategory(cat)}>
-                      {emoji && <span aria-hidden="true" className="mr-1">{emoji}</span>}{label}
-                    </Chip>
-                  )
-                })}
-              </FilterRow>
-            </div>
+            )}
+            <VerbFilters selected={selectedVerbs} onToggle={toggleVerb} id="filtres-avances" />
           </>
         )}
       </section>
@@ -207,11 +183,11 @@ export default function SearchPage() {
       )}
 
       {/* État vide */}
-      {!query.trim() && selectedEngines.length === 0 && !selectedCategory && (
+      {!query.trim() && selectedVerbs.length === 0 && !selectedUniverse && (
         <p className="m-0 text-center text-stone-700">Tapez un nom, ou ouvrez les filtres avancés : les jeux sont cherchés dans la base, puis sur BGG si besoin.</p>
       )}
 
-      {searched && results.length === 0 && !loading && (
+      {searched && shownCount === 0 && !loading && (
         <section className="panel mx-auto max-w-xl p-8 text-center">
           <h2 className="text-2xl">
             {query.trim() ? `Aucun résultat pour « ${query} »` : 'Aucun jeu avec ce filtre'}
@@ -219,20 +195,20 @@ export default function SearchPage() {
           <p className="mt-2 text-stone-600">
             {query.trim()
               ? "Vérifiez l'orthographe ou essayez le titre en anglais."
-              : 'Importez votre collection ou essayez un autre style.'}
+              : 'Importez votre collection ou essayez un autre filtre.'}
           </p>
         </section>
       )}
 
-      {results.length > 0 && (
+      {shownCount > 0 && (
         <section aria-label="Résultats">
           <p className="mb-4 flex flex-wrap items-center gap-2 text-stone-600" aria-live="polite">
-            <span className="font-bold text-ink">{results.length} résultat{results.length > 1 ? 's' : ''}</span>
+            <span className="font-bold text-ink">{shownCount} résultat{shownCount > 1 ? 's' : ''}</span>
             {ownedCount > 0 && (
               <span className="badge bg-brand-green text-paper">{ownedCount} possédé{ownedCount > 1 ? 's' : ''}</span>
             )}
-            {browsingByEngine && selectedEngines.map(e => (
-              <span key={e} className="badge bg-cream">{familyLabel(e)}</span>
+            {!query.trim() && selectedVerbs.map(v => (
+              <span key={v} className="badge bg-cream">{verbLabel(v)}</span>
             ))}
           </p>
 
@@ -246,7 +222,7 @@ export default function SearchPage() {
             id="resultats-panneau"
             role={hasExpansions ? 'tabpanel' : undefined}
             aria-labelledby={hasExpansions ? `resultats-${activeTab}` : undefined}
-            className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 2xl:grid-cols-5"
+            className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4"
           >
             {visibleGames.map(game => (
               <li key={game.id}>

@@ -1,16 +1,19 @@
 import { useEffect, useId, useState } from 'react'
-import { familyColor, familyLabel } from '../utils/engelstein'
+import { familyLabel, isFamily } from '../utils/verbes'
 import { BookmarkIcon, NotInterestedIcon, SparkIcon, ThumbDownIcon, ThumbUpIcon } from './icons'
 
-/* « Parce que vous avez aimé X, et que vous aimez les mécaniques Y » : un lien discret « Pourquoi ce jeu ? » qui déplie la raison de la proposition. */
+/* « Parce que vous avez aimé X, et que vous aimez le style Y » : un lien discret « Pourquoi ce jeu ? » qui déplie la raison de la proposition. */
 const WHY_CHIPS = 3
 
 export function WhyLine({ why }) {
   if (!why) return null
-  const { liked, families = [] } = why
+  const { liked } = why
+  // Seules les familles grand public s'affichent : un verbe d'action n'apparaît que dans les filtres avancés.
+  const families = (why.families ?? []).filter(isFamily)
+  if (!liked && families.length === 0) return null
   const shown = families.slice(0, WHY_CHIPS)
   const extra = families.length - shown.length
-  const plural = families.length > 1 ? 'les mécaniques' : 'la mécanique'
+  const plural = families.length > 1 ? 'ces styles de jeu' : 'ce style de jeu'
 
   return (
     <details data-testid="why" className="relative z-10 text-sm">
@@ -28,7 +31,7 @@ export function WhyLine({ why }) {
         {families.length > 0 && (
           <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
             {shown.map(f => (
-              <li key={f} className={`rounded-full border px-2 py-0.5 text-xs font-medium ${familyColor(f)}`}>{familyLabel(f)}</li>
+              <li key={f} className="rounded-full border border-ink/40 bg-cream px-2 py-0.5 text-xs font-medium">{familyLabel(f)}</li>
             ))}
             {extra > 0 && <li className="rounded-full border border-stone-300 bg-paper px-2 py-0.5 text-xs font-medium">+{extra}</li>}
           </ul>

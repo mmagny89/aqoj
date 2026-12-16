@@ -1,7 +1,14 @@
 /// <reference types="vitest/config" />
+import { readFileSync } from 'node:fs'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+
+// HTTPS à la demande (« make https-mobile ») : la caméra d'un téléphone l'exige hors de localhost. Certificats
+// hors de la racine de Vite, donc jamais servis.
+const https = process.env.VITE_HTTPS === '1'
+  ? { cert: readFileSync('/certs/dev.crt'), key: readFileSync('/certs/dev.key') }
+  : undefined
 
 // Contrat de build (headless-react.md, section 2) : sortie dans dist/, copiée
 // dans /srv/frontend de l'image PHP. Même origine : l'API s'appelle en relatif.
@@ -25,6 +32,7 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     strictPort: true,
+    https,
     // Sans port explicite, le websocket de rechargement à chaud échoue en
     // silence alors que la page s'affiche.
     hmr: { clientPort: Number(process.env.NODE_PORT ?? 5173) },

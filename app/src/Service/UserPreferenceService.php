@@ -20,7 +20,7 @@ class UserPreferenceService
     }
 
     /**
-     * Recalcule et sauvegarde les préférences mécaniques de l'utilisateur.
+     * Recalcule et sauvegarde les préférences de l'utilisateur : verbes d'action et familles grand public.
      * À appeler après un import BGG ou une nouvelle partie aimée.
      */
     public function recompute(User $user): UserPreference
@@ -30,11 +30,11 @@ class UserPreferenceService
         $families = $this->computeFamilyScores($user);
         $categories = $this->computeTopCategories($user);
 
-        // Séparer moteurs, support et extra d'après les constantes Engelstein
+        // Séparer les verbes structurants (moteurs) du reste : autres verbes et familles grand public
         $engines = [];
         $support = [];
         foreach ($families as $key => $score) {
-            if (\in_array($key, self::ENGINE_FAMILIES, true)) {
+            if (ActionVerbs::isStructurant((string) $key)) {
                 $engines[$key] = $score;
             } else {
                 $support[$key] = $score;
@@ -69,17 +69,17 @@ class UserPreferenceService
         $rows = $this->conn->fetchAllAssociative(
             "SELECT family_key, SUM(points) AS score
              FROM (
-                 SELECT json_array_elements_text(g.mechanic_families) AS family_key,
+                 SELECT jsonb_array_elements_text(g.action_verbs::jsonb || g.audience_families::jsonb) AS family_key,
                         CASE WHEN ug.bgg_user_rating >= 6 THEN (ug.bgg_user_rating - 5) * 2 ELSE 0 END
                         + CASE WHEN ug.bgg_user_rating IS NULL OR ug.bgg_user_rating >= 5 THEN 1 ELSE 0 END AS points
                  FROM user_game ug
                  JOIN game g ON g.id = ug.game_id
-                 WHERE ug.user_id = ? AND g.mechanic_families::text != '[]'
+                 WHERE ug.user_id = ? AND (g.action_verbs::text != '[]' OR g.audience_families::text != '[]')
                  UNION ALL
-                 SELECT json_array_elements_text(g.mechanic_families) AS family_key, 2 AS points
+                 SELECT jsonb_array_elements_text(g.action_verbs::jsonb || g.audience_families::jsonb) AS family_key, 2 AS points
                  FROM game_session gs
                  JOIN game g ON g.id = gs.game_id
-                 WHERE gs.user_id = ? AND gs.rating = 5 AND g.mechanic_families::text != '[]'
+                 WHERE gs.user_id = ? AND gs.rating = 5 AND (g.action_verbs::text != '[]' OR g.audience_families::text != '[]')
              ) sub
              GROUP BY family_key",
             [$user->getId(), $user->getId()]
@@ -138,7 +138,7 @@ class UserPreferenceService
     {
         $row = $this->conn->fetchAssociative(
             "SELECT COUNT(*) AS total,
-                    COUNT(*) FILTER (WHERE g.mechanic_families::text != '[]') AS analysed
+                    COUNT(*) FILTER (WHERE (g.action_verbs::text != '[]' OR g.audience_families::text != '[]')) AS analysed
              FROM user_game ug JOIN game g ON g.id = ug.game_id
              WHERE ug.user_id = ? AND g.is_expansion = false",
             [$user->getId()]
@@ -146,14 +146,4 @@ class UserPreferenceService
 
         return ['total' => (int) $row['total'], 'analysed' => (int) $row['analysed']];
     }
-
-    // Familles Engelstein identifiées comme moteurs (pour la séparation engines/support)
-    private const ENGINE_FAMILIES = [
-        'worker_placement',
-        'deck_building',
-        'engine_building',
-        'area_control',
-        'hand_management',
-        'auction',
-    ];
 }

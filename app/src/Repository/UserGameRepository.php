@@ -13,8 +13,27 @@ use Doctrine\DBAL\Connection;
  */
 class UserGameRepository
 {
+    public const ORIGIN_BGG = 'bgg';
+    public const ORIGIN_MYLUDO = 'myludo';
+    public const ORIGIN_MANUAL = 'manual';
+
+    /** Un jeu possédé par moins de membres n'est jamais classé d'après ce compte : à ce niveau il désignerait presque un membre. */
+    public const SUGGESTION_MIN_OWNERS = 3;
+    /** 60 : divisible par 2, 3 et 4 colonnes, la dernière rangée de la grille est toujours pleine. */
+    public const SUGGESTION_PAGE_SIZE = 60;
+
     public function __construct(private readonly Connection $conn)
     {
+    }
+
+    /** F18 : un jeu qui quitte la ludothèque emporte le volontariat à l'expliquer, dans la même opération. */
+    private function withdrawUnownedExplainers(int $userId): void
+    {
+        $this->conn->executeStatement(
+            'DELETE FROM explainer e WHERE e.user_id = ?
+             AND NOT EXISTS (SELECT 1 FROM user_game ug WHERE ug.user_id = e.user_id AND ug.game_id = e.game_id)',
+            [$userId],
+        );
     }
 
     /**
@@ -35,6 +54,26 @@ class UserGameRepository
             $map[(int) $row['game_id']] = null !== $row['bgg_user_rating']
                 ? (float) $row['bgg_user_rating']
                 : null;
+        }
+
+        return $map;
+    }
+
+    /**
+     * Origine de chaque jeu de la ludothèque : `bgg`, `myludo` ou `manual`.
+     *
+     * @return array<int, string> gameId => origine
+     */
+    public function getOrigins(User $user): array
+    {
+        $rows = $this->conn->fetchAllAssociative(
+            'SELECT game_id, origin FROM user_game WHERE user_id = ?',
+            [$user->getId()]
+        );
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[(int) $row['game_id']] = (string) $row['origin'];
         }
 
         return $map;
@@ -90,9 +129,11 @@ class UserGameRepository
      *
      * @param array<int, float|null> $ratingsByGameId gameId => note (null = pas de note)
      *
+     * Un jeu déjà présent garde son origine : un import ne requalifie jamais une ligne
+     *
      * @return array{added: int, existing: int}
      */
-    public function addMany(User $user, array $ratingsByGameId): array
+    public function addMany(User $user, array $ratingsByGameId, string $origin = self::ORIGIN_MYLUDO): array
     {
         if ([] === $ratingsByGameId) {
             return ['added' => 0, 'existing' => 0];
@@ -102,10 +143,10 @@ class UserGameRepository
 
         foreach ($ratingsByGameId as $gameId => $rating) {
             $this->conn->executeStatement(
-                'INSERT INTO user_game (user_id, game_id, bgg_user_rating) VALUES (?, ?, ?)
+                'INSERT INTO user_game (user_id, game_id, bgg_user_rating, origin) VALUES (?, ?, ?, ?)
                  ON CONFLICT (user_id, game_id) DO UPDATE
                  SET bgg_user_rating = COALESCE(EXCLUDED.bgg_user_rating, user_game.bgg_user_rating)',
-                [$user->getId(), $gameId, $rating],
+                [$user->getId(), $gameId, $rating, $origin],
             );
         }
 
@@ -113,10 +154,98 @@ class UserGameRepository
     }
 
     /**
-     * Vide la ludothèque d'un joueur (notes personnelles comprises) et rend le nombre de jeux retirés.
+     * « Je l'ai » : pose une ligne `manual` pour ce jeu. Idempotent, sûr en concurrence (clé unique) : un jeu déjà présent
+     * garde son origine et sa note.
+     *
+     * @return bool vrai si la ligne vient d'être créée
      */
-    public function clearForUser(User $user): int
+    public function addManual(User $user, int $gameId): bool
     {
-        return (int) $this->conn->executeStatement('DELETE FROM user_game WHERE user_id = ?', [$user->getId()]);
+        return 1 === (int) $this->conn->executeStatement(
+            'INSERT INTO user_game (user_id, game_id, origin) VALUES (?, ?, ?) ON CONFLICT (user_id, game_id) DO NOTHING',
+            [$user->getId(), $gameId, self::ORIGIN_MANUAL],
+        );
+    }
+
+    /**
+     * « Je ne l'ai plus » : supprime la ligne, quelle que soit son origine. Idempotent.
+     *
+     * @return bool vrai si une ligne a été supprimée
+     */
+    public function remove(User $user, int $gameId): bool
+    {
+        return $this->conn->transactional(function () use ($user, $gameId): bool {
+            $removed = (int) $this->conn->executeStatement(
+                'DELETE FROM user_game WHERE user_id = ? AND game_id = ?',
+                [$user->getId(), $gameId],
+            ) > 0;
+            $this->withdrawUnownedExplainers((int) $user->getId());
+
+            return $removed;
+        });
+    }
+
+    /**
+     * Retire de la ludothèque d'un joueur les jeux venus d'un import (`bgg`, `myludo`), notes personnelles comprises ;
+     * les jeux saisis à la main (`manual`) restent.
+     *
+     * @return array{removed: int, kept: int}
+     */
+    public function clearForUser(User $user): array
+    {
+        $removed = $this->conn->transactional(function () use ($user): int {
+            $removed = (int) $this->conn->executeStatement(
+                'DELETE FROM user_game WHERE user_id = ? AND origin IN (?, ?)',
+                [$user->getId(), self::ORIGIN_BGG, self::ORIGIN_MYLUDO],
+            );
+            $this->withdrawUnownedExplainers((int) $user->getId());
+
+            return $removed;
+        });
+        $kept = (int) $this->conn->fetchOne('SELECT COUNT(*) FROM user_game WHERE user_id = ?', [$user->getId()]);
+
+        return ['removed' => $removed, 'kept' => $kept];
+    }
+
+    /**
+     * Jeux de base à proposer à un membre qui construit sa ludothèque : ceux qu'il n'a pas, la ludothèque de l'association
+     * d'abord, puis par nombre décroissant de membres qui les possèdent (l'appelant n'est pas compté), enfin par popularité BGG.
+     * `owners` reste null sous le seuil d'anonymat et ne sert alors pas au classement. Ni nom ni identifiant de membre ne sortent.
+     * Demande une ligne de plus que la page pour savoir s'il y en a une suivante.
+     *
+     * @return list<array{id: int, inAssociation: bool, owners: int|null}>
+     */
+    public function suggestions(User $user, int $page): array
+    {
+        $rows = $this->conn->fetchAllAssociative(
+            'SELECT g.id, (ag.game_id IS NOT NULL) AS in_association,
+                    CASE WHEN c.n >= :min THEN c.n END AS owners
+             FROM game g
+             LEFT JOIN association_game ag ON ag.game_id = g.id
+             LEFT JOIN (SELECT game_id, COUNT(*) AS n FROM user_game WHERE user_id <> :uid GROUP BY game_id) c ON c.game_id = g.id
+             WHERE g.is_expansion = false
+               AND NOT EXISTS (SELECT 1 FROM user_game mine WHERE mine.user_id = :uid AND mine.game_id = g.id)
+             ORDER BY (ag.game_id IS NOT NULL) DESC,
+                      COALESCE(CASE WHEN c.n >= :min THEN c.n END, 0) DESC,
+                      g.users_rated DESC NULLS LAST, g.id
+             LIMIT :limit OFFSET :offset',
+            [
+                'uid' => $user->getId(),
+                'min' => self::SUGGESTION_MIN_OWNERS,
+                'limit' => self::SUGGESTION_PAGE_SIZE + 1,
+                'offset' => ($page - 1) * self::SUGGESTION_PAGE_SIZE,
+            ],
+        );
+
+        return array_map(static fn (array $r): array => [
+            'id' => (int) $r['id'],
+            'inAssociation' => (bool) $r['in_association'],
+            'owners' => null === $r['owners'] ? null : (int) $r['owners'],
+        ], $rows);
+    }
+
+    public function countOwned(User $user): int
+    {
+        return (int) $this->conn->fetchOne('SELECT COUNT(*) FROM user_game WHERE user_id = ?', [$user->getId()]);
     }
 }

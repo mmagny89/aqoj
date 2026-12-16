@@ -207,19 +207,19 @@ export function AdminMappingsPage() {
     <WithStats>
       {({ mappings: m, themes: th }) => (
         <>
-          <PageHeader title="Mappings" intro="Comment les données de BGG deviennent des familles de jeu et des thèmes affichés aux membres." />
+          <PageHeader title="Mappings" intro="Comment les données de BGG deviennent des verbes d’action et des univers affichés aux membres." />
 
-          <Section id="mecaniques" title="Mécaniques Engelstein" intro="Relie les mécaniques BGG aux familles du modèle d’Engelstein : elles pilotent les styles de jeu et les recommandations.">
+          <Section id="mecaniques" title="Mécaniques et verbes d’action" intro="Relie chaque mécanique BGG à un verbe d’action : les verbes pilotent les filtres avancés et les recommandations.">
             <StatGrid columns={3}>
               <StatCard label="Mappings actifs" value={fmtNum(m.total_mappings)} />
-              <StatCard label="Familles utilisées" value={fmtNum(m.families_used)} />
+              <StatCard label="Verbes utilisés" value={fmtNum(m.families_used)} />
               <StatCard label="Mécaniques BGG non mappées" value={fmtNum(m.unmapped_bgg_mechanics)} warn={Number(m.unmapped_bgg_mechanics) > 0}
                 sub={Number(m.unmapped_bgg_mechanics) > 0 ? 'À mapper' : 'Tout est mappé'} to="/admin/mappings/mecaniques?tab=unmapped" />
             </StatGrid>
             <p className="m-0"><Link to="/admin/mappings/mecaniques" className="btn btn-primary">Gérer les mécaniques</Link></p>
           </Section>
 
-          <Section id="themes" title="Thèmes" intro="Regroupe les catégories BGG en thèmes et types de jeu : ce sont les filtres de « À quoi on joue ».">
+          <Section id="themes" title="Thèmes" intro="Regroupe les catégories BGG en dix univers : ce sont les filtres de « À quoi on joue » et d’Explorer.">
             <StatGrid>
               <StatCard label="Catégories BGG mappées" value={fmtNum(th.total_mappings)} />
               <StatCard label="Thèmes français" value={fmtNum(th.distinct_labels)} />

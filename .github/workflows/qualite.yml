@@ -8,8 +8,22 @@ name: Qualité et déploiement
 on:
   push:
     branches: [main, develop]
+    paths-ignore: ['docs/**', '*.md']
   pull_request:
     branches: [main, develop]
+    # ready_for_review : un brouillon passé en revue lance enfin les portes.
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ['docs/**', '*.md']
+  workflow_dispatch:
+
+# Un nouveau push sur la même PR annule le passage précédent ; jamais hors PR :
+# un déploiement ne s'interrompt pas en route.
+concurrency:
+  group: qualite-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 # Le code applicatif vit dans app/, la racine ne porte que l'infrastructure
 # (section manifeste/fichiers). Le job de deploiement, qui ne fait aucun checkout, remet ce
@@ -33,6 +47,14 @@ env:
   MAILER_DSN: 'null://null'
   MAILER_FROM: 'noreply@aqoj.test'
   LIBRETRANSLATE_URL: 'http://libretranslate.invalid:5000'
+  # Inscription et verification d'adhesion (F11) : aucun appel reel, aucun secret en CI (les tests fournissent un faux client).
+  REGISTRATION_MODE: 'libre'
+  EDJ_URL: 'http://edj.invalid'
+  AQOJ_PARTAGE_SECRET: ''
+  # Vidéos LudoChrono (F16) : aucun appel réel, aucun secret en CI (les tests fournissent un faux client).
+  YOUTUBE_API_KEY: ''
+  LUDOCHRONO_PLAYLIST_ID: ''
+  VIDEOS_SYNC_CRON: '0 6 * * 1'
 
 jobs:
   # --- Porte 1 — rien en amont : c'est la moins chere, elle garde les autres.
@@ -40,7 +62,7 @@ jobs:
     name: Cohérence du dépôt
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/php
 
       - name: Coherence de composer.json
@@ -57,7 +79,7 @@ jobs:
     name: Audit des dépendances
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/php
 
       # Bloquant : « cmd || true » avalerait une vulnerabilite connue.
@@ -70,7 +92,7 @@ jobs:
     needs: coherence
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/php
 
       # Une porte ignoree doit se voir sans ouvrir le job : d'ou le resume
@@ -90,7 +112,7 @@ jobs:
     needs: coherence
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/php
 
       - name: Analyse statique
@@ -108,7 +130,7 @@ jobs:
     needs: coherence
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/php
 
       - name: Frontieres du code
@@ -142,7 +164,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/php
 
       # Les tests fonctionnels touchent la base : le schema de test (suffixe _test
@@ -179,7 +201,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/php
 
       # Pas de « doctrine:schema:validate » : le schema evolue par migrations
@@ -201,8 +223,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 26
           cache: npm

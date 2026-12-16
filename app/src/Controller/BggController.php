@@ -190,7 +190,7 @@ class BggController extends AbstractController
     }
 
     /**
-     * Délie le compte BGG du profil ; avec `clearLibrary`, vide aussi la ludothèque du joueur
+     * Délie le compte BGG du profil ; avec `clearLibrary`, vide aussi la ludothèque du joueur, sauf ses jeux saisis à la main
      * (les parties jouées et les goûts déclarés restent). Une ludothèque vidée relance le calcul du profil.
      */
     #[Route('/api/bgg/link', name: 'api_bgg_unlink', methods: ['DELETE'])]
@@ -212,11 +212,13 @@ class BggController extends AbstractController
         $em->flush();
 
         $removed = 0;
+        $kept = 0;
         if ($clearLibrary) {
-            $removed = $userGameRepository->clearForUser($user);
+            // Les jeux saisis à la main ne partent jamais : seuls les imports (BGG, MyLudo) sont retirés.
+            ['removed' => $removed, 'kept' => $kept] = $userGameRepository->clearForUser($user);
             $prefService->recompute($user);
         }
 
-        return $this->json(['unlinked' => true, 'cleared' => $clearLibrary, 'removed' => $removed]);
+        return $this->json(['unlinked' => true, 'cleared' => $clearLibrary, 'removed' => $removed, 'kept' => $kept]);
     }
 }

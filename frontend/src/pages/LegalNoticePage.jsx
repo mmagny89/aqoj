@@ -3,7 +3,7 @@ import { publisher, host } from '../legal'
 
 export default function LegalNoticePage() {
   return (
-    <LegalPage title="Mentions légales" updated="novembre 2026">
+    <LegalPage title="Mentions légales" updated="16 décembre 2026">
       <LegalSection title="Éditeur du site">
         <p>
           « À quoi on joue » est édité par {publisher.name}, {publisher.form}, à titre non commercial.
@@ -31,7 +31,8 @@ export default function LegalNoticePage() {
             BoardGameGeek
           </a>{' '}
           et restent la propriété de leurs auteurs et de BoardGameGeek. Ce site n'est ni affilié à BoardGameGeek ni
-          soutenu par lui.
+          soutenu par lui. Les vidéos de règles sont celles de la chaîne YouTube LudoChrono, qui en reste titulaire : elles
+          sont lues depuis YouTube, sur demande, et ne sont jamais copiées sur ce site.
         </p>
       </LegalSection>
 

@@ -1,0 +1,4 @@
+# Certificats du HTTPS local (essai sur téléphone, README.docker.md) : jamais committés.
+*
+!.gitignore
+!generer.sh

@@ -113,7 +113,7 @@ final class ContextFiltersTest extends ApiTestCase
     private function jeu(Connection $conn, string $nom, int $min, int $max, int $duree, float $poids, string $mecaniques, ?int $age, ?string $ideal, ?string $conseille): void
     {
         $conn->executeStatement(
-            "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, year_published, rating_bgg, users_rated, is_expansion, mechanic_families, min_age, best_players, recommended_players, created_at)
+            "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, year_published, rating_bgg, users_rated, is_expansion, action_verbs, min_age, best_players, recommended_players, created_at)
              VALUES (?, ?, ?, ?, ?, ?, '[]', ?, 2015, 7.5, 1000, 'f', '[]', ?, ?, ?, NOW())",
             ['zz'.md5($nom), $nom, $min, $max, $duree, $poids, $mecaniques, $age, $ideal, $conseille],
         );

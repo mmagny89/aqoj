@@ -6,6 +6,8 @@ namespace App\Controller;
 
 use App\Entity\ThemeMapping;
 use App\Repository\ThemeMappingRepository;
+use App\Service\UniverseResolver;
+use App\Service\Universes;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -19,14 +21,28 @@ class ThemeMappingController extends AbstractController
 
     // ── Public ──────────────────────────────────────────────────────────────
 
-    /** Retourne tous les mappings — utilisé par le frontend pour afficher les thèmes. */
+    /** Les dix univers et leurs catégories BGG (les catégories masquées ou inconnues n'y figurent pas). */
     #[Route('/api/theme-mappings', name: 'api_theme_mappings_list', methods: ['GET'])]
-    public function list(ThemeMappingRepository $repo): JsonResponse
+    public function list(UniverseResolver $universes): JsonResponse
     {
-        return $this->json($repo->findAllSorted());
+        return $this->json($universes->catalogue());
     }
 
     // ── Admin ────────────────────────────────────────────────────────────────
+
+    /** Table complète catégorie BGG => univers, avec la liste fermée des univers pour le formulaire. */
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/api/admin/theme-mappings', name: 'api_admin_theme_mappings_index', methods: ['GET'])]
+    public function index(ThemeMappingRepository $repo): JsonResponse
+    {
+        $universes = [];
+        foreach (Universes::ALL as $key => $meta) {
+            $universes[] = ['key' => $key] + $meta;
+        }
+        $universes[] = ['key' => Universes::HIDDEN, 'label' => Universes::HIDDEN_LABEL, 'emoji' => ''];
+
+        return $this->json(['universes' => $universes, 'items' => $repo->findAllSorted()]);
+    }
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/api/admin/theme-mappings', name: 'api_admin_theme_mappings_create', methods: ['POST'])]
@@ -36,19 +52,19 @@ class ThemeMappingController extends AbstractController
         EntityManagerInterface $em,
     ): JsonResponse {
         $data = json_decode($request->getContent(), true) ?? [];
-        if (empty($data['bggCategory']) || empty($data['themeGroup']) || empty($data['themeLabel'])) {
-            return $this->json(['error' => 'Champs bggCategory, themeGroup, themeLabel requis.'], 422);
+        if (empty($data['bggCategory']) || empty($data['themeGroup'])) {
+            return $this->json(['error' => 'Champs bggCategory et themeGroup requis.'], 422);
+        }
+        if (!Universes::isGroup($data['themeGroup'])) {
+            return $this->json(['error' => 'Univers inconnu : un des dix univers ou « hidden ».'], 422);
         }
 
         if ($repo->findOneBy(['bggCategory' => $data['bggCategory']])) {
             return $this->json(['error' => 'Ce mapping existe déjà.'], 409);
         }
 
-        $mapping = (new ThemeMapping())
-            ->setBggCategory(trim($data['bggCategory']))
-            ->setThemeGroup(trim($data['themeGroup']))
-            ->setThemeLabel(trim($data['themeLabel']))
-            ->setThemeEmoji(trim($data['themeEmoji'] ?? '🏷️'));
+        $mapping = (new ThemeMapping())->setBggCategory(trim($data['bggCategory']));
+        $this->assignUniverse($mapping, $data['themeGroup']);
 
         $em->persist($mapping);
         $em->flush();
@@ -75,13 +91,10 @@ class ThemeMappingController extends AbstractController
             $mapping->setBggCategory(trim($data['bggCategory']));
         }
         if (!empty($data['themeGroup'])) {
-            $mapping->setThemeGroup(trim($data['themeGroup']));
-        }
-        if (!empty($data['themeLabel'])) {
-            $mapping->setThemeLabel(trim($data['themeLabel']));
-        }
-        if (isset($data['themeEmoji'])) {
-            $mapping->setThemeEmoji(trim($data['themeEmoji']) ?: '🏷️');
+            if (!Universes::isGroup($data['themeGroup'])) {
+                return $this->json(['error' => 'Univers inconnu : un des dix univers ou « hidden ».'], 422);
+            }
+            $this->assignUniverse($mapping, $data['themeGroup']);
         }
 
         $em->flush();
@@ -113,5 +126,12 @@ class ThemeMappingController extends AbstractController
         ThemeMappingRepository $repo,
     ): JsonResponse {
         return $this->json($repo->findUnmappedCategories());
+    }
+
+    /** Le libellé et l'emoji suivent l'univers : l'admin ne choisit que l'univers. */
+    private function assignUniverse(ThemeMapping $mapping, string $group): void
+    {
+        $meta = Universes::describe($group);
+        $mapping->setThemeGroup($group)->setThemeLabel($meta['label'])->setThemeEmoji($meta['emoji']);
     }
 }

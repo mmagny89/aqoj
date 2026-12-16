@@ -1,11 +1,19 @@
-import { useState, useEffect, useRef } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { getGame, createSession, getSimilarGames } from '../api'
 import GameCard, { coverColor, initials } from '../components/GameCard'
-import { AddPlayIcon } from '../components/icons'
+import { AddPlayIcon, AwardIcon, ChevronDownIcon, LinkIcon, NoteIcon, TeachIcon } from '../components/icons'
+import IconButton from '../components/IconButton'
+import OwnedToggle from '../components/OwnedToggle'
+import AssociationNote from '../components/AssociationNote'
+import { playerCounts } from '../utils/contexte'
+import RuleVideo from '../components/RuleVideo'
+import RecommendGame from '../components/RecommendGame'
+import ActionDialog from '../components/ActionDialog'
+import Explainers from '../components/Explainers'
+import { useAuth } from '../context/AuthContext'
 import { ErrorMessage, inputClass } from '../components/forms'
-import { familyLabel, familyColor, isEngine, isExtra } from '../utils/engelstein'
-import { groupCategories } from '../utils/categories'
+import { familyLabel, attributeLabels } from '../utils/verbes'
 import { frenchEditionLabel, gameImage, originalEditionLabel } from '../utils/game'
 
 /* ── Complexité visuelle ─────────────────────────────────────────────── */
@@ -98,11 +106,28 @@ function CartIcon() {
   )
 }
 
+/* Bloc replié par défaut : le titre (un `h2`) est le résumé, le contenu reste dans le DOM. */
+function Disclosure({ id, title, count, children }) {
+  return (
+    <details className="group panel p-4">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3">
+        <h2 id={id} className="m-0 text-xl">
+          {title}{count != null && <span className="text-base font-normal text-stone-600"> ({count})</span>}
+        </h2>
+        {/* Indicateur seul (le résumé entier est cliquable) : chevron rond qui pivote à l'ouverture. */}
+        <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-ink bg-cream transition-transform group-open:rotate-180 group-hover:bg-brand-yellow">
+          <ChevronDownIcon width={18} height={18} />
+        </span>
+      </summary>
+      <div className="mt-2">{children}</div>
+    </details>
+  )
+}
+
 function ShopButtons({ gameName }) {
   return (
     <div>
-      <h2 className="mb-2 font-display text-xl leading-none">Où l'acheter</h2>
-      <ul className="flex flex-wrap gap-2">
+      <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
         {SHOPS.map(shop => (
           <li key={shop.key}>
             <a
@@ -125,27 +150,36 @@ function ShopButtons({ gameName }) {
 /* ── Extensions : toutes, classées côté API (les nôtres, puis les mieux notées) ── */
 function ExpansionsPanel({ expansions }) {
   return (
-    <section aria-labelledby="titre-extensions" className="panel p-4">
-      <h2 id="titre-extensions" className="mb-1 text-xl">
-        Extensions <span className="text-base font-normal text-stone-600">({expansions.length})</span>
-      </h2>
+    <Disclosure id="titre-extensions" title="Extensions" count={expansions.length}>
       <p className="mb-3 mt-0 text-xs text-stone-600">Les vôtres d’abord, puis celles que l’association ou un membre peut prêter, puis les mieux notées.</p>
       <div className="space-y-2">
         {expansions.map(exp => (
           <GameRow key={exp.id} g={exp} currentId={null} />
         ))}
       </div>
-    </section>
+    </Disclosure>
   )
 }
 
 /* ── Page principale ─────────────────────────────────────────────────── */
+/* Une fiche par jeu : passer d'un jeu à l'autre (jeux similaires, extensions) remonte la page entière,
+   qui repart d'un état vierge (possession, fenêtres, formulaire) et affiche « Chargement du jeu… »
+   au lieu de laisser l'ancien jeu à l'écran ; la vue revient en haut. */
 export default function GameDetailPage() {
   const { id } = useParams()
+  useEffect(() => { window.scrollTo(0, 0) }, [id])
+  return <GameDetail key={id} id={id} />
+}
+
+function GameDetail({ id }) {
   const navigate = useNavigate()
+  // Message laissé par la page qui ouvre la fiche (F26 : proposition de code refusée pour la journée).
+  const notice = useLocation().state?.notice
+  const auth = useAuth()
   const [game, setGame] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [owned, setOwned] = useState(null)
   const [descExpanded,  setDescExpanded]  = useState(false)
   const [showOriginal,  setShowOriginal]  = useState(false)
   const [similarGames,  setSimilarGames]  = useState(null)
@@ -153,11 +187,12 @@ export default function GameDetailPage() {
   const [similarLoading, setSimilarLoading] = useState(false)
 
   const [showSessionForm, setShowSessionForm] = useState(false)
+  // Une seule fenêtre à la fois : 'note' | 'recommend' | 'explain', ouvertes par les boutons de la barre d'actions.
+  const [dialog, setDialog] = useState(null)
   const [sessionForm, setSessionForm] = useState({ playersCount: 4, rating: null, note: '' })
   const [submitting, setSubmitting] = useState(false)
   const [sessionDone, setSessionDone] = useState(false)
   const [sessionError, setSessionError] = useState('')
-  const sessionRef = useRef(null)
 
   useEffect(() => {
     getGame(id)
@@ -184,8 +219,12 @@ export default function GameDetailPage() {
   const openSessionForm = () => {
     setShowSessionForm(true)
     setSessionDone(false)
-    setTimeout(() => sessionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
   }
+
+  const closeSessionForm = () => { setShowSessionForm(false); setSessionError('') }
+  const closeDialog = () => setDialog(null)
+  // Après un conseil posé ou retiré : la fiche est relue (le conseil vient de l'API, identique pour tous).
+  const reloadGame = () => { getGame(id).then(setGame).catch(() => {}) }
 
   const handleSession = async (e) => {
     e.preventDefault()
@@ -208,13 +247,14 @@ export default function GameDetailPage() {
   }
 
   if (loading) return (
-    <div className="flex items-center justify-center min-h-[60vh]">
-      <div className="w-8 h-8 border-2 border-stone-200 border-t-amber-500 rounded-full animate-spin" />
+    <div role="status" className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
+      <div aria-hidden="true" className="h-10 w-10 animate-spin rounded-full border-4 border-ink/15 border-t-brand-red" />
+      <p className="m-0 font-bold text-stone-700">Chargement du jeu…</p>
     </div>
   )
 
   if (error || !game) return (
-    <div className="max-w-6xl mx-auto px-4 py-16 text-center text-stone-500">
+    <div className="px-4 py-16 text-center text-stone-500 sm:px-6 lg:px-10">
       <div className="text-5xl mb-4">😕</div>
       <p className="font-medium">{error || 'Jeu introuvable'}</p>
       <button onClick={() => navigate(-1)} className="mt-4 text-amber-600 hover:underline text-sm">← Retour</button>
@@ -225,15 +265,11 @@ export default function GameDetailPage() {
     ? `${game.minPlayers} joueur${game.minPlayers > 1 ? 's' : ''}`
     : `${game.minPlayers}–${game.maxPlayers} joueurs`
 
-  const primaryFamilies = game.primaryFamilies ?? []
-  const primaryKeys     = primaryFamilies.map(p => p.family)
-  const extraKeys       = (game.mechanicFamilies ?? []).filter(k => isExtra(k))
-  const supportKeys     = (game.mechanicFamilies ?? [])
-    .filter(k => !isEngine(k) && !isExtra(k) && !primaryKeys.includes(k))
-  const byFamily        = game.mechanicsByFamily ?? {}
-  const hasEngines      = primaryFamilies.some(p => p.isEngine)
-  const mappedMechanics = Object.values(byFamily).flat()
-  const unmappedBgg = (game.mechanics ?? []).filter(m => !mappedMechanics.includes(m))
+  // Familles grand public et univers : les verbes d'action n'apparaissent ni ici ni sur la fiche (filtres avancés seulement).
+  const families  = game.audienceFamilies ?? []
+  const universes = game.universes ?? []
+  const tags      = attributeLabels(game)
+  const bggMechanics = game.mechanics ?? []
 
   // game.name = nom d'affichage FR si dispo, sinon EN original
   // game.nameOriginal = nom BGG anglais original
@@ -241,84 +277,99 @@ export default function GameDetailPage() {
   const image       = gameImage(game)
   const editionFr   = frenchEditionLabel(game)
   const origine     = originalEditionLabel(game)
+  // Sondage BGG : « Idéal à » et « Conseillé à », sous le nombre de joueurs (null = sondage absent, rien d'affiché).
+  const ideal       = playerCounts(game.bestPlayers)
+  const conseille   = playerCounts(game.recommendedPlayers)
   // La traduction automatique de la description, quand elle existe, passe devant l'original anglais.
   const translated      = Boolean(game.descriptionFr) && !showOriginal
   const descriptionText = (translated ? game.descriptionFr : game.description) ?? ''
   const hasFrName   = game.nameOriginal && game.nameOriginal !== game.name
+  const canAnimate  = Boolean(auth?.user?.isAnimator || auth?.user?.isAdmin) && !game.isExpansion
+  const ownedNow    = owned ?? game.owned === true
+  const reco        = game.associationRecommendation ?? null
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 space-y-5">
+    <div className="space-y-5 px-4 py-6 sm:px-6 lg:px-10">
 
       {/* Nav */}
       <button type="button" onClick={() => navigate(-1)} className="inline-flex min-h-11 items-center gap-2 font-bold hover:underline underline-offset-4">
         <span aria-hidden="true">←</span> Retour
       </button>
 
+      {notice && <p role="status" className="panel bg-amber-100 p-4 font-bold">{notice}</p>}
+
       {/* ── Hero : image gauche + infos droite ────────────────────────── */}
       <div className="panel overflow-hidden shadow-token-lg">
         <div className="flex flex-col sm:flex-row gap-0">
 
           {/* Image */}
-          <div className={`sm:w-64 lg:w-80 flex-shrink-0 border-b-[3px] sm:border-b-0 sm:border-r-[3px] border-ink ${image ? 'bg-cream' : coverColor(game)}`}>
+          {/* Visuel en pleine largeur de sa colonne, à sa hauteur naturelle (jamais rogné) ; le fond prolonge la colonne. */}
+          <div className={`sm:w-72 lg:w-96 xl:w-[30rem] flex-shrink-0 border-b-[3px] sm:border-b-0 sm:border-r-[3px] border-ink ${image ? 'bg-cream' : coverColor(game)}`}>
             {image ? (
-              <img src={image} alt="" className="w-full h-64 sm:h-full object-cover" />
+              <img src={image} alt="" className="block h-auto w-full" />
             ) : (
-              <div className="grid h-64 w-full place-items-center font-display text-7xl sm:h-full" aria-hidden="true">{initials(game.name)}</div>
+              <div className="grid h-80 w-full place-items-center font-display text-7xl sm:h-full sm:min-h-96" aria-hidden="true">{initials(game.name)}</div>
             )}
           </div>
 
           {/* Infos */}
           <div className="flex-1 p-5 flex flex-col gap-4">
 
-            {/* Titre + badges langue */}
+            {/* Identité : nom, éditions sur une ligne, puis le résumé (familles et gestes ; les chiffres sont dans les faits clés) */}
             <div>
-              <div className="flex items-start gap-2 flex-wrap mb-1">
-                {hasFrName && (
-                  <span className="badge bg-board">Titre français</span>
-                )}
-                {game.isExpansion && (
-                  <span className="badge bg-cream">Extension</span>
+              {game.isExpansion && <span className="badge mb-1 bg-cream">Extension</span>}
+              {/* Titre (et, en petit dessous, le titre d'origine s'il diffère), notes à droite. */}
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h1 className="text-4xl leading-[1.05] sm:text-5xl">{displayName}</h1>
+                  {hasFrName && <p className="mt-0.5 text-sm text-stone-500"><span className="sr-only">Titre d'origine : </span>{game.nameOriginal}</p>}
+                </div>
+                {(game.ratingBgg != null || game.bggUserRating != null) && (
+                  <dl className="m-0 flex shrink-0 gap-2">
+                    {game.ratingBgg != null && (
+                      <div className="rounded-xl border-[3px] border-ink bg-brand-yellow px-3 py-1.5">
+                        <dt className="text-xs font-bold uppercase">note BGG /10</dt>
+                        <dd className="m-0 flex items-baseline gap-1.5">
+                          <span className="font-display text-2xl leading-tight">{game.ratingBgg.toFixed(1)}</span>
+                          {game.usersRated != null && <span className="text-xs text-stone-700">{game.usersRated.toLocaleString('fr')} votes</span>}
+                        </dd>
+                      </div>
+                    )}
+                    {game.bggUserRating != null && (
+                      <div className="rounded-xl border-[3px] border-ink bg-brand-green px-3 py-1.5 text-paper">
+                        <dt className="text-xs font-bold uppercase">ma note /10</dt>
+                        <dd className="m-0 font-display text-2xl leading-tight">{game.bggUserRating}</dd>
+                      </div>
+                    )}
+                  </dl>
                 )}
               </div>
-              <h1 className="text-4xl leading-[1.05] sm:text-5xl">{displayName}</h1>
-              {hasFrName && (
-                <p className="text-sm text-stone-500 mt-0.5">{game.nameOriginal}</p>
+              {(origine || editionFr) && (
+                <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-stone-600">
+                  {/* Même éditeur et même année des deux côtés : une seule mention. */}
+                  {origine && origine === editionFr && <span>Édition d'origine et française : <strong className="text-ink">{origine}</strong></span>}
+                  {origine && origine !== editionFr && <span>Édition d'origine : <strong className="text-ink">{origine}</strong></span>}
+                  {editionFr && editionFr !== origine && <span>Édition française : <strong className="text-ink">{editionFr}</strong></span>}
+                </p>
               )}
-              {origine && (
-                <p className="mt-0.5 text-sm text-stone-600">Édition d'origine : <strong className="text-ink">{origine}</strong></p>
-              )}
-              {editionFr && (
-                <p className="mt-0.5 text-sm text-stone-600">Édition française : <strong className="text-ink">{editionFr}</strong></p>
-              )}
-            </div>
-
-            {/* Notes */}
-            <div className="flex gap-3 flex-wrap">
-              {game.bggUserRating != null && (
-                <div className="rounded-xl border-[3px] border-ink bg-brand-green px-4 py-2.5 text-center text-paper min-w-[72px]">
-                  <div className="font-display text-3xl leading-none">{game.bggUserRating}</div>
-                  <div className="text-xs font-bold">ma note /10</div>
-                </div>
-              )}
-              {game.ratingBgg != null && (
-                <div className="rounded-xl border-[3px] border-ink bg-brand-yellow px-4 py-2.5 text-center min-w-[72px]">
-                  <div className="font-display text-3xl leading-none">{game.ratingBgg.toFixed(1)}</div>
-                  <div className="text-xs font-bold">note BGG /10</div>
-                  {game.usersRated != null && (
-                    <div className="text-xs text-stone-700">{game.usersRated.toLocaleString('fr')} votes</div>
-                  )}
-                </div>
+              {game.summary?.text && (
+                <p className="mt-2 max-w-prose text-base text-stone-700 break-words">{game.summary.text}</p>
               )}
             </div>
 
-            {/* Faits clés */}
-            <dl className="m-0 flex flex-wrap gap-3">
-              <div className="min-w-28 rounded-xl border-[3px] border-ink bg-cream px-4 py-2.5">
+            {/* Faits clés et notes, sur une seule rangée de pavés bas */}
+            <dl className="m-0 flex flex-wrap gap-2">
+              <div className="rounded-xl border-[3px] border-ink bg-cream px-3 py-1.5">
                 <dt className="text-xs font-bold uppercase text-stone-600">Joueurs</dt>
                 <dd className="m-0 font-display text-2xl leading-tight">{playerRange}</dd>
+                {(ideal || conseille) && (
+                  <dd className="m-0 text-xs text-stone-700">
+                    {[ideal && `Idéal à ${ideal}`, conseille && `Conseillé à ${conseille}`].filter(Boolean).join(' · ')}
+                  </dd>
+                )}
               </div>
               {game.playingTime > 0 && (
-                <div className="min-w-28 rounded-xl border-[3px] border-ink bg-cream px-4 py-2.5">
+                <div className="rounded-xl border-[3px] border-ink bg-cream px-3 py-1.5">
                   <dt className="text-xs font-bold uppercase text-stone-600">Durée</dt>
                   <dd className="m-0 font-display text-2xl leading-tight">
                     {game.playingTime < 60
@@ -329,35 +380,94 @@ export default function GameDetailPage() {
                 </div>
               )}
               {game.minAge != null && game.minAge > 0 && (
-                <div className="min-w-28 rounded-xl border-[3px] border-ink bg-cream px-4 py-2.5">
+                <div className="rounded-xl border-[3px] border-ink bg-cream px-3 py-1.5">
                   <dt className="text-xs font-bold uppercase text-stone-600">Âge</dt>
                   <dd className="m-0 font-display text-2xl leading-tight">{game.minAge} ans +</dd>
                 </div>
               )}
               {game.complexity > 0 && (
-                <div className="min-w-44 flex-1 rounded-xl border-[3px] border-ink bg-cream px-4 py-2.5">
-                  <dt className="mb-1.5 text-xs font-bold uppercase text-stone-600">Complexité</dt>
+                <div className="min-w-44 flex-1 rounded-xl border-[3px] border-ink bg-cream px-3 py-1.5">
+                  <dt className="mb-1 text-xs font-bold uppercase text-stone-600">Complexité</dt>
                   <dd className="m-0"><ComplexityBar value={game.complexity} /></dd>
                 </div>
               )}
             </dl>
 
-            {/* Bouton Enregistrer une partie */}
-            <div className="mt-auto pt-2 border-t border-stone-100">
-              {sessionDone ? (
-                <div role="status" className="flex items-center gap-3 font-bold text-brand-green">
-                  <span>Partie enregistrée</span>
-                  <button type="button" onClick={openSessionForm} className="ml-auto inline-flex min-h-11 items-center text-brand-blue underline underline-offset-4">
-                    + Une autre
-                  </button>
-                </div>
-              ) : (
-                <button type="button" onClick={openSessionForm} className="btn btn-primary w-full sm:w-auto sm:px-8">
-                  <AddPlayIcon aria-hidden="true" className="h-6 w-6" />
-                  Enregistrer une partie
-                </button>
+            {/* Conseil de l'asso (F22, le même pour tous) et « Bon à savoir » côte à côte au bureau */}
+            <div className="grid gap-3 empty:hidden lg:grid-cols-2">
+              {reco && (
+                <aside aria-label="Conseil de l’asso" className="rounded-xl border-[3px] border-ink bg-brand-yellow px-4 py-2.5">
+                  <p className="m-0 flex items-center gap-2 font-bold">
+                    <AwardIcon aria-hidden="true" className="h-5 w-5 shrink-0" />
+                    L’asso vous conseille ce jeu
+                  </p>
+                  <p className="m-0 mt-1 break-words">
+                    {reco.note && <>« {reco.note} » </>}<span className="text-sm whitespace-nowrap">— {reco.authorName}</span>
+                  </p>
+                </aside>
               )}
+              <AssociationNote
+                key={`note-${game.id}`}
+                gameId={game.id}
+                note={game.associationNote}
+                canEdit={canAnimate}
+                dialogOpen={dialog === 'note'}
+                onDialogClose={closeDialog}
+              />
             </div>
+
+            <Explainers
+              key={`${game.id}-${owned ?? game.owned}`}
+              gameId={game.id}
+              owned={owned ?? game.owned === true}
+              explainers={game.explainers}
+              explain={owned === null ? game.explain : { volunteer: false, displayName: game.explain?.displayName ?? '' }}
+              dialogOpen={dialog === 'explain'}
+              onDialogClose={closeDialog}
+            />
+
+            {/* Barre d'actions : possession, puis des boutons icônes (infobulle au survol et au focus), chaque action s'ouvrant en fenêtre */}
+            <div className="mt-auto flex flex-wrap items-start gap-2 border-t border-stone-100 pt-3">
+              {typeof game.owned === 'boolean' && (
+                <OwnedToggle key={`owned-${game.id}`} gameId={game.id} owned={game.owned} onChange={setOwned} />
+              )}
+              <div role="toolbar" aria-label="Actions sur ce jeu" className="flex flex-wrap gap-2">
+                <IconButton label="Noter une partie" help="Enregistrez une partie jouée et votre avis." Icon={AddPlayIcon} onClick={openSessionForm} className="btn btn-primary" />
+                <RuleVideo key={`video-${game.id}`} video={game.ruleVideo} />
+                {canAnimate && (
+                  <IconButton label="Bon à savoir" help="Une remarque durable de l’asso sur ce jeu (règle maison, matériel, astuce), affichée sur cette fiche." Icon={NoteIcon} onClick={() => setDialog('note')} />
+                )}
+                {canAnimate && (
+                  <IconButton
+                    label={reco ? 'Modifier le conseil de l’asso' : 'Conseiller ce jeu'}
+                    help="Un conseil signé, visible de tous les membres sur cette fiche et sur l’accueil."
+                    Icon={AwardIcon}
+                    onClick={() => setDialog('recommend')}
+                  />
+                )}
+                {ownedNow && (
+                  <IconButton label="Je veux bien expliquer" help="Proposez-vous pour expliquer ce jeu aux autres membres." Icon={TeachIcon} onClick={() => setDialog('explain')} />
+                )}
+                <IconButton
+                  label={`Voir la fiche sur BoardGameGeek${game.bggRank ? ` · rang #${game.bggRank.toLocaleString('fr')}` : ''} (nouvel onglet)`}
+                  help="Notes, avis et photos sur BoardGameGeek."
+                  Icon={LinkIcon}
+                  href={`https://boardgamegeek.com/${game.bggType === 'boardgameexpansion' ? 'boardgameexpansion' : 'boardgame'}/${game.bggId}`}
+                  align="end"
+                />
+              </div>
+              {sessionDone && <p role="status" className="m-0 w-full font-bold text-brand-green">Partie enregistrée, merci !</p>}
+            </div>
+            {canAnimate && (
+              <RecommendGame
+                key={`recommend-${game.id}-${reco?.id ?? 'aucun'}`}
+                gameId={game.id}
+                current={reco}
+                open={dialog === 'recommend'}
+                onClose={closeDialog}
+                onSaved={reloadGame}
+              />
+            )}
           </div>
         </div>
       </div>
@@ -395,77 +505,59 @@ export default function GameDetailPage() {
         </div>
       )}
 
-      {/* ── Fiche technique : tout ce qui relève du classement du site, en bref ─ */}
-      {(() => {
-        const { themes, types, other } = groupCategories(game.categories ?? [])
-        const rows = [
-          { label: hasEngines ? 'Moteur' : 'Style', keys: primaryKeys, tone: 'engine' },
-          { label: 'Support', keys: supportKeys },
-          { label: 'Traits', keys: extraKeys },
-        ].filter(r => r.keys.length > 0)
-        const pills = [
-          { label: 'Thèmes', items: themes.map(t => `${t.emoji ? t.emoji + ' ' : ''}${t.label}`) },
-          { label: 'Type', items: types.map(t => `${t.emoji ? t.emoji + ' ' : ''}${t.label}`) },
-          { label: 'Autres', items: other.map(o => o.name) },
-        ].filter(r => r.items.length > 0)
-        const detailFamilies = Object.entries(byFamily).filter(([, list]) => list?.length > 0)
-        if (rows.length === 0 && pills.length === 0 && detailFamilies.length === 0 && unmappedBgg.length === 0) return null
-
-        return (
-          <section aria-labelledby="titre-technique" className="panel p-4">
-            <h2 id="titre-technique" className="mb-2 text-xl">Fiche technique</h2>
+      {/* ── Fiche technique : familles grand public et univers ; les mécaniques précises restent repliées ─ */}
+      {(families.length > 0 || universes.length > 0 || tags.length > 0 || bggMechanics.length > 0) && (
+        <Disclosure id="titre-technique" title="Fiche technique">
+          {(families.length > 0 || universes.length > 0 || tags.length > 0) && (
             <dl className="m-0 grid gap-y-1.5 text-xs sm:grid-cols-[5.5rem_1fr]">
-              {rows.map(({ label, keys }) => (
-                <div key={label} className="contents">
-                  <dt className="pt-0.5 font-bold uppercase text-stone-600">{label}</dt>
+              {families.length > 0 && (
+                <div className="contents">
+                  <dt className="pt-0.5 font-bold uppercase text-stone-600">Genre</dt>
                   <dd className="m-0 flex flex-wrap gap-1">
-                    {keys.map(key => (
-                      <span key={key} className={`rounded-full border px-2 py-0.5 font-medium ${familyColor(key)}`}>{familyLabel(key)}</span>
+                    {families.map(key => (
+                      <span key={key} className="rounded-full border border-ink/40 bg-cream px-2 py-0.5 font-medium">{familyLabel(key)}</span>
                     ))}
                   </dd>
                 </div>
-              ))}
-              {pills.map(({ label, items }) => (
-                <div key={label} className="contents">
-                  <dt className="pt-0.5 font-bold uppercase text-stone-600">{label}</dt>
+              )}
+              {tags.length > 0 && (
+                <div className="contents">
+                  <dt className="pt-0.5 font-bold uppercase text-stone-600">Format</dt>
                   <dd className="m-0 flex flex-wrap gap-1">
-                    {items.map(item => (
-                      <span key={item} className="rounded-full border border-ink/30 bg-cream px-2 py-0.5">{item}</span>
+                    {tags.map(label => (
+                      <span key={label} className="rounded-full border border-ink/40 bg-cream px-2 py-0.5 font-medium">{label}</span>
                     ))}
                   </dd>
                 </div>
-              ))}
+              )}
+              {universes.length > 0 && (
+                <div className="contents">
+                  <dt className="pt-0.5 font-bold uppercase text-stone-600">Univers</dt>
+                  <dd className="m-0 flex flex-wrap gap-1">
+                    {universes.map(u => (
+                      <span key={u.key} className="rounded-full border border-ink/30 bg-cream px-2 py-0.5">
+                        {u.emoji && <span aria-hidden="true" className="mr-1">{u.emoji}</span>}{u.label}
+                      </span>
+                    ))}
+                  </dd>
+                </div>
+              )}
             </dl>
+          )}
 
-            {(detailFamilies.length > 0 || unmappedBgg.length > 0) && (
-              <details className="mt-2 text-xs">
-                <summary className="inline-flex min-h-8 cursor-pointer items-center font-bold text-brand-blue underline underline-offset-4">Détail des mécaniques BGG</summary>
-                <ul className="m-0 mt-1 list-none space-y-1 p-0 text-stone-700">
-                  {detailFamilies.map(([key, list]) => (
-                    <li key={key}><strong>{familyLabel(key)}</strong> : {list.join(', ')}</li>
-                  ))}
-                  {unmappedBgg.length > 0 && <li><strong>Autres</strong> : {unmappedBgg.join(', ')}</li>}
-                </ul>
-              </details>
-            )}
-          </section>
-        )
-      })()}
+          {bggMechanics.length > 0 && (
+            <details className="mt-2 text-xs">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center font-bold text-brand-blue underline underline-offset-4">Mécaniques précises (BGG)</summary>
+              <p className="m-0 mt-1 text-stone-700">{bggMechanics.join(', ')}</p>
+            </details>
+          )}
+        </Disclosure>
+      )}
 
-      {/* ── Achat et fiche BGG ────────────────────────────────────────────── */}
-      <section className="panel flex flex-wrap items-end justify-between gap-x-6 gap-y-4 p-4">
+      {/* ── Achat ────────────────────────────────────────────── */}
+      <Disclosure id="titre-achat" title="Où l’acheter">
         <ShopButtons gameName={game.name} />
-        <a
-          href={`https://boardgamegeek.com/${game.bggType === 'boardgameexpansion' ? 'boardgameexpansion' : 'boardgame'}/${game.bggId}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn btn-secondary font-bold"
-        >
-          Voir la fiche sur BoardGameGeek{game.bggRank ? ` · rang #${game.bggRank.toLocaleString('fr')}` : ''}
-          <span aria-hidden="true">↗</span>
-          <span className="sr-only">(nouvel onglet)</span>
-        </a>
-      </section>
+      </Disclosure>
 
       {/* ── Jeu de base (quand on consulte une extension) ─────────────────── */}
       {game.isExpansion && game.baseGames?.length > 0 && (
@@ -542,74 +634,52 @@ export default function GameDetailPage() {
         </div>
       )}
 
-      {/* ── Enregistrer une partie ────────────────────────────────────────── */}
-      <section ref={sessionRef} aria-labelledby="titre-partie" className="panel p-4">
-        {sessionDone ? (
-          <div role="status" className="flex flex-wrap items-center justify-between gap-3">
-            <p id="titre-partie" className="font-display text-xl text-brand-green">Partie enregistrée, merci !</p>
-            <button type="button" onClick={() => setSessionDone(false)} className="btn bg-paper text-sm">
-              <AddPlayIcon aria-hidden="true" className="h-5 w-5" />
-              Une autre partie
-            </button>
+      {/* ── Enregistrer une partie : fenêtre ouverte par « Noter une partie » ───────── */}
+      <ActionDialog open={showSessionForm} title="Enregistrer une partie" onClose={closeSessionForm}>
+      <form onSubmit={handleSession} className="space-y-4">
+        <fieldset>
+          <legend className="mb-2 font-bold">Combien de joueurs ?</legend>
+          <div className="flex flex-wrap gap-2">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map(n => (
+              <button key={n} type="button" aria-pressed={sessionForm.playersCount === n}
+                onClick={() => setSessionForm(f => ({ ...f, playersCount: n }))}
+                className="chip w-11 justify-center !px-0">{n}</button>
+            ))}
           </div>
-        ) : !showSessionForm ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 id="titre-partie" className="font-display text-xl leading-tight">Vous avez joué à ce jeu ?</h2>
-              <p className="text-sm text-stone-600">Gardez la trace de la partie : elle nourrit vos recommandations.</p>
-            </div>
-            <button type="button" onClick={() => setShowSessionForm(true)} className="btn bg-paper text-sm">
-              <AddPlayIcon aria-hidden="true" className="h-5 w-5" />
-              Noter une partie
-            </button>
+        </fieldset>
+        <fieldset>
+          <legend className="mb-2 font-bold">Votre avis <span className="font-normal text-stone-600">(facultatif)</span></legend>
+          <div className="flex flex-wrap gap-2">
+            {[{ val: 5, icon: '👍', label: 'Aimé' }, { val: 1, icon: '👎', label: 'Pas aimé' }].map(({ val, icon, label }) => (
+              <button key={val} type="button" aria-pressed={sessionForm.rating === val}
+                onClick={() => setSessionForm(f => ({ ...f, rating: f.rating === val ? null : val }))}
+                className="chip gap-2"><span aria-hidden="true">{icon}</span>{label}</button>
+            ))}
           </div>
-        ) : (
-          <form onSubmit={handleSession} className="space-y-4">
-            <h2 id="titre-partie" className="font-display text-xl leading-tight">Enregistrer une partie</h2>
-            <fieldset>
-              <legend className="mb-2 font-bold">Combien de joueurs ?</legend>
-              <div className="flex flex-wrap gap-2">
-                {[1, 2, 3, 4, 5, 6, 7, 8].map(n => (
-                  <button key={n} type="button" aria-pressed={sessionForm.playersCount === n}
-                    onClick={() => setSessionForm(f => ({ ...f, playersCount: n }))}
-                    className="chip w-11 justify-center !px-0">{n}</button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset>
-              <legend className="mb-2 font-bold">Votre avis <span className="font-normal text-stone-600">(facultatif)</span></legend>
-              <div className="flex flex-wrap gap-2">
-                {[{ val: 5, icon: '👍', label: 'Aimé' }, { val: 1, icon: '👎', label: 'Pas aimé' }].map(({ val, icon, label }) => (
-                  <button key={val} type="button" aria-pressed={sessionForm.rating === val}
-                    onClick={() => setSessionForm(f => ({ ...f, rating: f.rating === val ? null : val }))}
-                    className="chip gap-2"><span aria-hidden="true">{icon}</span>{label}</button>
-                ))}
-              </div>
-            </fieldset>
-            <div>
-              <label htmlFor="note-partie" className="mb-1 block font-bold">
-                Un commentaire <span className="font-normal text-stone-600">(facultatif)</span>
-              </label>
-              <textarea
-                id="note-partie"
-                value={sessionForm.note}
-                onChange={e => setSessionForm(f => ({ ...f, note: e.target.value }))}
-                rows={2}
-                className={`${inputClass} resize-none`}
-              />
-            </div>
-            {sessionError && <ErrorMessage>{sessionError}</ErrorMessage>}
-            <div className="flex flex-wrap gap-3">
-              <button type="submit" disabled={submitting} className="btn btn-primary">
-                {submitting ? 'Enregistrement…' : 'Enregistrer la partie'}
-              </button>
-              <button type="button" onClick={() => { setShowSessionForm(false); setSessionError('') }} className="btn bg-paper">
-                Annuler
-              </button>
-            </div>
-          </form>
-        )}
-      </section>
+        </fieldset>
+        <div>
+          <label htmlFor="note-partie" className="mb-1 block font-bold">
+            Un commentaire <span className="font-normal text-stone-600">(facultatif)</span>
+          </label>
+          <textarea
+            id="note-partie"
+            value={sessionForm.note}
+            onChange={e => setSessionForm(f => ({ ...f, note: e.target.value }))}
+            rows={2}
+            className={`${inputClass} resize-none`}
+          />
+        </div>
+        {sessionError && <ErrorMessage>{sessionError}</ErrorMessage>}
+        <div className="flex flex-wrap gap-3">
+          <button type="submit" disabled={submitting} className="btn btn-primary">
+            {submitting ? 'Enregistrement…' : 'Enregistrer la partie'}
+          </button>
+          <button type="button" onClick={closeSessionForm} className="btn bg-paper">
+            Annuler
+          </button>
+        </div>
+      </form>
+      </ActionDialog>
 
     </div>
   )

@@ -48,11 +48,78 @@ framework:
             policy: sliding_window
             limit: 600
             interval: '1 minute'
+        # « Je l'ai » / « Je ne l'ai plus » (F08) : 120 écritures par heure et par membre, ajouts et retraits confondus.
+        library_write:
+            policy: sliding_window
+            limit: 120
+            interval: '1 hour'
+        # « Je veux bien expliquer ce jeu » (F18) : 120 écritures par heure et par membre, volontariats et retraits confondus.
+        explain_write:
+            policy: sliding_window
+            limit: 120
+            interval: '1 hour'
+        # Saisie de parties : 120 par heure et par membre (une soirée en compte une poignée), contre le remplissage de la base.
+        session_write:
+            policy: sliding_window
+            limit: 120
+            interval: '1 hour'
+        # Repli de la recherche sur BGG : 20 textes nouveaux par jour et par membre ; au-delà, résultats locaux seuls.
+        bgg_search_fallback:
+            policy: sliding_window
+            limit: 20
+            interval: '1 day'
+        # Mot de l'asso (F15) : 120 écritures par heure et par animateur, enregistrements et suppressions confondus.
+        association_note_write:
+            policy: sliding_window
+            limit: 120
+            interval: '1 hour'
+        # Jeux repères (F19) : 120 écritures par heure et par animateur.
+        reference_games_write:
+            policy: sliding_window
+            limit: 120
+            interval: '1 hour'
+        # Recommandation signée, réception (F23) : 120 écartements par heure et par membre.
+        recommendation_dismiss:
+            policy: sliding_window
+            limit: 120
+            interval: '1 hour'
+        # Recommandation signée (F22) : 60 envois par heure et par animateur.
+        recommendation_send:
+            policy: sliding_window
+            limit: 60
+            interval: '1 hour'
+        # Recommandation de groupe (F24) : 60 recherches par heure et par membre.
+        group_recommendation:
+            policy: sliding_window
+            limit: 60
+            interval: '1 hour'
+        # Codes-barres (F25, F26) : 20 propositions de lien par jour et par membre, imports et scans confondus.
+        barcode_proposal:
+            policy: sliding_window
+            limit: 20
+            interval: '1 day'
         # Mot de passe oublié et réinitialisation : par adresse et par e-mail ciblé, contre l'inondation de
         # boîtes aux lettres et le balayage de jetons.
         password_reset:
             policy: sliding_window
             limit: 5
+            interval: '1 hour'
+        # Vérification d'adhésion (F11) : on ne compte que les ÉCHECS (numéro ou e-mail faux, adhésion expirée,
+        # numéro déjà pris). Six échecs en 10 minutes pour une même paire adresse + numéro : une paire numéro +
+        # e-mail ne se devine pas par essais successifs. Vingt par adresse (balayage de numéros), trente par
+        # heure pour un numéro toutes adresses confondues (essais répartis, sans verrouiller un adhérent à la
+        # première attaque).
+        adhesion_failure_pair:
+            policy: sliding_window
+            limit: 6
+            interval: '10 minutes'
+        adhesion_failure_ip:
+            policy: sliding_window
+            limit: 20
+            interval: '10 minutes'
+        adhesion_failure_number:
+            policy: sliding_window
+            limit: 30
             interval: '1 hour'
 
 when@test:

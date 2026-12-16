@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeCount, filtersFromParams, filtersToApi, filtersToParams, fitBadge, NO_FILTERS, unknownFields } from './contexte'
+import { activeCount, filtersFromParams, filtersToApi, filtersToParams, fitBadge, NO_FILTERS, playerCounts, unknownFields } from './contexte'
 
 describe('filtres de contexte', () => {
   it('lisent l’adresse et ignorent les valeurs inconnues', () => {
@@ -42,5 +42,15 @@ describe('filtres de contexte', () => {
     expect(fitBadge({ bestPlayers: [2], recommendedPlayers: [2] }, filters)).toBeNull()
     expect(fitBadge({ bestPlayers: null, recommendedPlayers: null }, filters)).toBeNull()
     expect(fitBadge({ bestPlayers: [4] }, NO_FILTERS)).toBeNull()
+  })
+})
+
+describe('playerCounts', () => {
+  it('résume une suite, une liste et rien', () => {
+    expect(playerCounts([4, 2, 3])).toBe('2 à 4')
+    expect(playerCounts([2, 4])).toBe('2 ou 4')
+    expect(playerCounts([3])).toBe('3')
+    expect(playerCounts(null)).toBeNull()
+    expect(playerCounts([])).toBeNull()
   })
 })

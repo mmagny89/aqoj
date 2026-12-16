@@ -15,7 +15,8 @@ export default [
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
     plugins: { react, 'react-hooks': reactHooks },
-    settings: { react: { version: 'detect' } },
+    // Version explicite : la détection d'eslint-plugin-react 7.37.5 échoue sous ESLint 10 (getFilename retiré).
+    settings: { react: { version: '19' } },
     rules: {
       ...react.configs.recommended.rules,
       ...react.configs['jsx-runtime'].rules,

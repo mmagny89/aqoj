@@ -19,8 +19,13 @@ class MechanicMapping implements \JsonSerializable
     #[ORM\Column(length: 255, unique: true)]
     private string $bggMechanic;
 
-    #[ORM\Column(length: 100)]
-    private string $engelsteinFamily;
+    /** Verbe d'action (clé de ActionVerbs::LABELS) ; null = neutre. */
+    #[ORM\Column(length: 30, nullable: true)]
+    private ?string $action = null;
+
+    /** Attribut du jeu (solo, campagne) ; null = aucun. Exclusif avec le verbe. */
+    #[ORM\Column(length: 30, nullable: true)]
+    private ?string $attribute = null;
 
     #[ORM\Column(length: 500, nullable: true)]
     private ?string $description = null;
@@ -30,7 +35,8 @@ class MechanicMapping implements \JsonSerializable
         return [
             'id' => $this->id,
             'bggMechanic' => $this->bggMechanic,
-            'engelsteinFamily' => $this->engelsteinFamily,
+            'action' => $this->action,
+            'attribute' => $this->attribute,
             'description' => $this->description,
         ];
     }
@@ -52,14 +58,26 @@ class MechanicMapping implements \JsonSerializable
         return $this;
     }
 
-    public function getEngelsteinFamily(): string
+    public function getAction(): ?string
     {
-        return $this->engelsteinFamily;
+        return $this->action;
     }
 
-    public function setEngelsteinFamily(string $v): static
+    public function setAction(?string $v): static
     {
-        $this->engelsteinFamily = $v;
+        $this->action = $v;
+
+        return $this;
+    }
+
+    public function getAttribute(): ?string
+    {
+        return $this->attribute;
+    }
+
+    public function setAttribute(?string $v): static
+    {
+        $this->attribute = $v;
 
         return $this;
     }

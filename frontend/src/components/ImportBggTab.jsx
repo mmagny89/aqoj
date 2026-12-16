@@ -90,7 +90,7 @@ export default function ImportBggTab({ target = 'me', onImported }) {
           <h2 id="titre-desync" className="text-2xl">Désynchroniser votre compte BGG ?</h2>
           <p>
             Votre pseudo BGG est retiré de votre profil. Voulez-vous aussi vider votre ludothèque ?
-            Tous les jeux de votre ludothèque et vos notes personnelles seront supprimés (vos parties jouées sont conservées).
+            Tous les jeux de votre ludothèque et vos notes personnelles seront supprimés (vos parties jouées et les jeux saisis à la main sont conservés).
           </p>
           <div className="flex flex-col gap-3 sm:flex-row">
             <button type="button" disabled={loading} onClick={() => handleUnlink(false)} className="btn btn-secondary">
@@ -109,6 +109,9 @@ export default function ImportBggTab({ target = 'me', onImported }) {
       {unlinked && (
         <p role="status" className="panel bg-cream p-4">
           Compte BGG désynchronisé{unlinked.cleared ? `, ludothèque vidée (${unlinked.removed} jeux retirés).` : ', ludothèque conservée.'}
+          {unlinked.cleared && unlinked.kept > 0 && (
+            <> {unlinked.kept} {unlinked.kept > 1 ? 'jeux saisis' : 'jeu saisi'} à la main {unlinked.kept > 1 ? 'conservés' : 'conservé'}.</>
+          )}
         </p>
       )}
 

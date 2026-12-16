@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
+import { menuAction } from '../test/menu'
 import GameCard, { initials, weightDots } from './GameCard'
 
 const game = { id: 616, name: 'Catan', minPlayers: 3, maxPlayers: 4, playingTime: 90, complexity: 2.3, ratingBgg: 7.1, yearPublished: 1995 }
@@ -15,6 +16,23 @@ describe('GameCard', () => {
     expect(screen.getByText('3–4 joueurs')).toBeInTheDocument()
     expect(screen.getByText('90 min')).toBeInTheDocument()
     expect(screen.getByText('★ 7.1')).toBeInTheDocument()
+  })
+
+  // F03-S01 : la carte affiche les familles grand public, jamais un verbe d'action ni une clé Engelstein
+  it('affiche les familles grand public et aucun verbe', () => {
+    renderCard({ game: { ...game, audienceFamilies: ['cooperatif', 'duo'], actionVerbs: ['ouvriers', 'moteur'] } })
+
+    expect(screen.getByText('Coopératif')).toBeInTheDocument()
+    expect(screen.getByText('Duo')).toBeInTheDocument()
+    expect(screen.queryByText(/ouvriers|moteur|Coopération/i)).not.toBeInTheDocument()
+  })
+
+  // F03 règle « un jeu sans famille » : rien d'affiché, pas de « inconnu »
+  it('n’affiche rien pour un jeu sans famille', () => {
+    renderCard({ game: { ...game, audienceFamilies: [] } })
+
+    expect(screen.queryByText(/inconnu|à classer/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })
 
   it('dit « idéal à N » et ce qu’on ignore du jeu quand des filtres de contexte sont actifs', () => {
@@ -34,40 +52,57 @@ describe('GameCard', () => {
 
   it('dit pourquoi le jeu est proposé et offre les deux retours', async () => {
     const onFeedback = vi.fn()
-    renderCard({ why: { liked: null, families: ['auction', 'cooperation'] }, onFeedback })
+    renderCard({ why: { liked: null, families: ['cooperatif', 'duo', 'moteur'] }, onFeedback })
 
     // Discret : replié tant qu'on ne le demande pas.
     expect(screen.getByTestId('why')).not.toHaveAttribute('open')
     await userEvent.click(screen.getByText('Pourquoi ce jeu ?'))
     expect(screen.getByTestId('why')).toHaveAttribute('open')
-    expect(screen.getByTestId('why')).toHaveTextContent(/Pourquoi ce jeu \?Vous aimez les mécaniques\s*:/)
+    expect(screen.getByTestId('why')).toHaveTextContent(/Pourquoi ce jeu \?Vous aimez ces styles de jeu\s*:/)
     expect(screen.getByRole('list', { name: '' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /Déjà joué, bof/ }))
+    await userEvent.click(await menuAction('Catan', 'Déjà joué, bof'))
     expect(onFeedback).toHaveBeenCalledWith(game, 'played_meh', null)
   })
 
-  it('propose quatre retours en icônes, avec une infobulle, et retire celui qui est enfoncé', async () => {
+  it('montre « J’aime » et range les autres retours dans le menu « ⋯ », qui se ferme à Échap', async () => {
     const onFeedback = vi.fn()
     renderCard({ verdict: 'want_to_play', onFeedback })
 
-    expect(screen.getAllByRole('button')).toHaveLength(4)
-    const envie = screen.getByRole('button', { name: /J’aimerais jouer/ })
+    const aime = screen.getByRole('button', { name: 'J’ai joué, et j’aime : Catan' })
+    expect(aime).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.hover(aime)
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Mes goûts en tiennent compte.')
+    expect(screen.queryByRole('button', { name: /Pas intéressé/ })).not.toBeInTheDocument()
+
+    const plus = screen.getByRole('button', { name: 'Plus d’actions : Catan' })
+    const envie = await menuAction('Catan', 'J’aimerais jouer')
+    expect(plus).toHaveAttribute('aria-expanded', 'true')
     expect(envie).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: /J’ai joué, et j’aime/ })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Pas intéressé : Catan' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('link', { name: 'Voir la fiche' })).toHaveAttribute('href', '/games/616')
 
-    await userEvent.hover(screen.getByRole('button', { name: /Pas intéressé/ }))
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Ne plus me proposer ce jeu.')
     await userEvent.keyboard('{Escape}')
-    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Pas intéressé/ })).not.toBeInTheDocument()
+    expect(plus).toHaveFocus()
 
-    await userEvent.click(envie)
+    await userEvent.click(await menuAction('Catan', 'J’aimerais jouer'))
     expect(onFeedback).toHaveBeenCalledWith(game, null, 'want_to_play')
+    expect(screen.queryByRole('button', { name: /Pas intéressé/ })).not.toBeInTheDocument()
+
+    await userEvent.click(aime)
+    expect(onFeedback).toHaveBeenLastCalledWith(game, 'played_liked', 'want_to_play')
   })
 
   it('n’affiche ni explication ni retour sans données', () => {
     renderCard()
     expect(screen.queryByTestId('why')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Pas intéressé/ })).not.toBeInTheDocument()
+  })
+
+  it('montre une médaille, sans numéro, pour un jeu conseillé par l’asso', () => {
+    renderCard({ game: { ...game, associationRecommendation: { authorName: 'Camille' } } })
+    expect(screen.getByText('Conseillé par l’asso')).toHaveClass('sr-only')
+    expect(screen.queryByText(/^#\d/)).not.toBeInTheDocument()
   })
 
   it('affiche le tag de sortie fourni par l’API', () => {
@@ -84,6 +119,7 @@ describe('GameCard', () => {
     const onAddSession = vi.fn()
     renderCard({ onAddSession })
 
+    await userEvent.click(screen.getByRole('button', { name: 'Plus d’actions : Catan' }))
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer une partie' }))
 
     expect(onAddSession).toHaveBeenCalledWith(game)

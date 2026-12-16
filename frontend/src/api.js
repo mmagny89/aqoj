@@ -1,4 +1,5 @@
 const BASE = '/api'
+const MEMBERSHIP_PATH = '/compte/adhesion'
 
 function getToken() {
   return localStorage.getItem('aqoj_token')
@@ -17,11 +18,24 @@ async function request(path, options = {}) {
     return
   }
 
+  // Compte existant sans adhésion rattachée : toute l'API se ferme sauf le rattachement (F11). On l'envoie sur
+  // la page qui le règle, sauf s'il y est déjà (sinon la page se rechargerait en boucle).
+  if (res.status === 403 && !window.location.pathname.startsWith(MEMBERSHIP_PATH)) {
+    const body = await res.clone().json().catch(() => null)
+    if (body?.code === 'adhesion_requise') {
+      window.location.href = MEMBERSHIP_PATH
+      // La page se recharge : l'appelant n'a rien à lire, on ne lui rend ni valeur ni erreur.
+      return new Promise(() => {})
+    }
+  }
+
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: 'Erreur réseau' }))
     const error = new Error(err.error || `HTTP ${res.status}`)
     // Le code machine d'une erreur (ex. email_not_verified) permet à la page de proposer la bonne suite.
     error.code = err.code
+    error.status = res.status
+    error.data = err
     throw error
   }
   if (res.status === 204) return null
@@ -29,10 +43,16 @@ async function request(path, options = {}) {
 }
 
 // Auth
-export const register = (email, password, code) =>
-  request('/auth/register', { method: 'POST', body: JSON.stringify({ email, password, ...(code ? { code } : {}) }) })
+// `extras` : { code } pour un code d'invitation, { membershipNumber, membershipEmail } pour une adhésion.
+// L'e-mail d'adhésion ne sert qu'à cet appel : le serveur ne le conserve pas.
+export const register = (email, password, extras = {}) =>
+  request('/auth/register', { method: 'POST', body: JSON.stringify({ email, password, ...extras }) })
 
-// Dit si l'inscription réclame un code d'invitation
+// Rattache l'adhésion à un compte existant (même vérification que l'inscription)
+export const attachMembership = (membershipNumber, membershipEmail) =>
+  request('/account/membership', { method: 'POST', body: JSON.stringify({ membershipNumber, membershipEmail }) })
+
+// Dit comment on s'inscrit : { mode: 'adhesion' | 'code' | 'libre' }
 export const getRegistrationConfig = () => request('/auth/registration')
 
 export const login = (email, password) =>
@@ -56,8 +76,6 @@ export const resetPassword = (token, password) =>
   request('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, password }) })
 export const changePassword = (currentPassword, newPassword) =>
   request('/user/password', { method: 'PATCH', body: JSON.stringify({ currentPassword, newPassword }) })
-export const updateMemberNumber = (memberNumber) =>
-  request('/user/member-number', { method: 'PATCH', body: JSON.stringify({ memberNumber }) })
 
 // Games
 export const getGames = (params = {}) => {
@@ -82,23 +100,80 @@ export const searchGames = (params = {}) => {
   if (params.local) qs.set('local', '1')
   if (params.players) qs.set('players', params.players)
   if (params.maxTime) qs.set('maxTime', params.maxTime)
-  if (params.category) qs.set('category', params.category)
+  ;(params.categories ?? []).forEach(c => qs.append('categories[]', c))
   if (params.page && params.page > 1) qs.set('page', params.page)
-  ;(params.engines ?? []).forEach(e => qs.append('engines[]', e))
+  ;(params.verbs ?? []).forEach(v => qs.append('verbs[]', v))
   return request('/games/search' + (qs.toString() ? '?' + qs : ''))
 }
 
 export const getGame = (id) => request(`/games/${id}`)
+// F15 : mot de l'asso (animateurs) ; `note` vide ou null = suppression.
+export const putAssociationNote = (id, note) =>
+  request(`/games/${id}/association-note`, { method: 'PUT', body: JSON.stringify({ note }) })
+
+// F19 : jeux repères. GET pour tout membre ; PUT (animateurs) remplace toute la liste, `gameIds` vide = retour au repli calculé.
+export const getReferenceGames = () => request('/reference-games')
+export const putReferenceGames = (gameIds) =>
+  request('/reference-games', { method: 'PUT', body: JSON.stringify({ gameIds }) })
+
+// F24 : recommandation de groupe. `guests` : [{ gameIds }] ; en POST, rien ne passe dans l'adresse. Rien n'est stocké.
+export const getGroupRecommendation = (body) => request('/games/group-recommendation', { method: 'POST', body: JSON.stringify(body) })
+
+// F22 : recommandation signée (animateurs). `recipient` : { email } ou 'all' ; réponse 204 identique que l'adresse
+// corresponde ou non à un membre actif. `sent` : { items, lastAuthorName }, sans identité de destinataire.
+export const sendRecommendation = (body) => request('/recommendations', { method: 'POST', body: JSON.stringify(body) })
+export const getSentRecommendations = () => request('/recommendations/sent')
+// Recommandations signées reçues ([{ id, game, authorName, note, createdAt }]) ; ni auteur ni cible.
+export const getReceivedRecommendations = () => request('/user/recommendations')
+export const dismissRecommendation = (id) => request(`/user/recommendations/${id}/dismiss`, { method: 'PUT' })
+export const deleteRecommendation = (id) => request(`/recommendations/${id}`, { method: 'DELETE' })
+
+// F18 : volontaires pour expliquer un jeu ; PUT idempotent (le nom se corrige par un nouveau PUT), DELETE retire le volontariat.
+export const putExplain = (id, displayName) =>
+  request(`/games/${id}/explain`, { method: 'PUT', body: JSON.stringify({ displayName }) })
+export const deleteExplain = (id) => request(`/games/${id}/explain`, { method: 'DELETE' })
+
+// F17 : file d'arbitrage des vidéos de règles (admin). Chaque geste est idempotent ; `replace` confirme le remplacement.
+export const getAdminVideos = (q = '', tab = 'pending', offset = 0) =>
+  request(`/admin/videos?${new URLSearchParams({ q, tab, offset: String(offset) })}`)
+export const attachRuleVideo = (id, gameId, replace = false) =>
+  request(`/admin/videos/${id}/attach`, { method: 'POST', body: JSON.stringify({ gameId, replace }) })
+export const ignoreRuleVideo = (id) => request(`/admin/videos/${id}/ignore`, { method: 'POST' })
+export const detachRuleVideo = (id) => request(`/admin/videos/${id}/detach`, { method: 'POST' })
+
+// F27 : modération des codes-barres (admin). `replace` confirme le remplacement d'un lien existant.
+export const getBarcodeProposals = (offset = 0) => request(`/admin/barcodes?offset=${offset}`)
+export const approveBarcodeProposal = (id, replace = false) =>
+  request(`/admin/barcodes/proposals/${id}/approve`, { method: 'POST', body: JSON.stringify({ replace }) })
+export const rejectBarcodeProposal = (id) => request(`/admin/barcodes/proposals/${id}`, { method: 'DELETE' })
+export const getBarcodeLinks = (q, offset = 0) =>
+  request(`/admin/barcodes/links?${new URLSearchParams({ q, offset: String(offset) })}`)
+export const updateBarcodeLink = (code, gameId) =>
+  request(`/admin/barcodes/links/${code}`, { method: 'PUT', body: JSON.stringify({ gameId }) })
+export const deleteBarcodeLink = (code) => request(`/admin/barcodes/links/${code}`, { method: 'DELETE' })
+
+// F26 : lecture d'un code-barres (404 = boîte inconnue) et proposition d'un jeu pour un code inconnu.
+export const lookupBarcode = (code) => request(`/barcodes/${encodeURIComponent(code)}`)
+export const proposeBarcode = (code, gameId) =>
+  request(`/barcodes/${encodeURIComponent(code)}/proposals`, { method: 'POST', body: JSON.stringify({ gameId }) })
+
+// « Je l'ai » / « Je ne l'ai plus » : idempotents ; 429 au-delà de 120 écritures par heure (le message vient de l'API).
+export const addToLibrary = (id) => request(`/library/${id}`, { method: 'PUT' })
+export const removeFromLibrary = (id) => request(`/library/${id}`, { method: 'DELETE' })
+// Grille « Construire ma ludothèque » (F09) : 24 jeux de base par page, `{ items, page, hasMore, ownedCount }`, jamais d'appel BGG.
+export const getLibrarySuggestions = (page = 1) => request('/library/suggestions' + (page > 1 ? `?page=${page}` : ''))
 
 export const getRecommendations = (params = {}) => {
-  const { families = [], categories = [], scope = 'collection', difficulty, page = 1, type } = params
+  const { families = [], verbs = [], categories = [], scope = 'collection', difficulty, page = 1, type, mood } = params
   const qs = new URLSearchParams()
   setContext(qs, params)
   if (scope !== 'collection') qs.set('scope', scope)
   if (difficulty) qs.set('difficulty', difficulty)
   if (page > 1) qs.set('page', page)
   if (type === 'expansion') qs.set('type', type)
+  if (mood) qs.set('mood', mood)
   families.forEach(f => qs.append('families[]', f))
+  verbs.forEach(v => qs.append('verbs[]', v))
   categories.forEach(c => qs.append('categories[]', c))
   return request('/games/recommendation?' + qs)
 }
@@ -120,6 +195,8 @@ export const setGameFeedback = (id, verdict) => request(`/games/${id}/feedback`,
 export const getWishlist = () => request('/user/wishlist')
 // Tous les votes du joueur ([{ game, verdict, source, votedAt }]), dernier d'abord.
 export const getFeedbackHistory = () => request('/user/feedback')
+// Possession et retours du membre sur tous ses jeux ({ owned: [id], verdicts: { id: verdict } }), chargés une fois.
+export const getGameStates = () => request('/user/game-states')
 export const clearGameFeedback = (id) => request(`/games/${id}/feedback`, { method: 'DELETE' })
 export const getSimilarGames = (id, limit = 5) => request(`/games/${id}/similar?limit=${limit}`)
 
@@ -138,7 +215,7 @@ export const recomputeUserPreferences = () => request('/user/preferences/recompu
 export const getLibrary = (page = 1, played = undefined, isExpansion = undefined) => {
   const qs = new URLSearchParams()
   if (page > 1) qs.set('page', page)
-  if (played !== undefined) qs.set('played', played ? '1' : '0')
+  if (played != null) qs.set('played', played ? '1' : '0')
   if (isExpansion !== undefined) qs.set('isExpansion', isExpansion ? '1' : '0')
   const q = qs.toString()
   return request('/library' + (q ? '?' + q : ''))
@@ -174,7 +251,7 @@ export const updateMechanicMapping = (id, data) =>
 export const deleteMechanicMapping = (id) =>
   request(`/admin/mechanic-mappings/${id}`, { method: 'DELETE' }).catch(() => {})
 
-export const recomputeMechanicFamilies = () =>
+export const recomputeActionVerbs = () =>
   request('/admin/mechanic-mappings/recompute', { method: 'POST' })
 
 export const getUnmappedMechanics = () =>
@@ -206,6 +283,7 @@ export const revokeInvitation = (id) => request(`/admin/invitations/${id}/revoke
 
 // Theme mappings
 export const getThemeMappings = () => request('/theme-mappings')
+export const getAdminThemeMappings = () => request('/admin/theme-mappings')
 export const getUnmappedBggCategories = () => request('/admin/theme-mappings/unmapped')
 export const createThemeMapping = (data) =>
   request('/admin/theme-mappings', { method: 'POST', body: JSON.stringify(data) })

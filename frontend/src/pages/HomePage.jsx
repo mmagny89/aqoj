@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getForgottenGems, getHomeRecommendations, getTonightRecommendations, getWishlist, saveTable } from '../api'
 import GameCard from '../components/GameCard'
+import AssociationPicks, { useAssociationPicks } from '../components/AssociationPicks'
 import { FeedbackNotice } from '../components/GameFeedback'
 import { useGameFeedback } from '../hooks/useGameFeedback'
 import FilterRow from '../components/FilterRow'
@@ -30,6 +31,10 @@ function Hero({ table, onTableChange, difficulty, onDifficultyChange, saved, sco
     <section aria-labelledby="titre-hero" className="panel px-4 py-4 sm:px-6 sm:py-5">
       <div className="flex min-w-0 flex-col gap-2.5">
         <h1 id="titre-hero" className="text-2xl leading-tight sm:text-3xl">À quoi on joue {momentDeLaJournee()}&nbsp;?</h1>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/ce-soir" className="btn btn-primary">Choisir pour ce soir</Link>
+          <Link to="/groupe" className="btn btn-secondary">On joue à plusieurs ?</Link>
+        </div>
 
         <FilterRow id="filtre-joueurs" label="Joueurs">
           {PLAYERS.map(n => (
@@ -134,8 +139,8 @@ function inviteSnoozed(key = INVITE_KEY) {
 // Plus rien à recommander sans matière : ni ludothèque ni partie. Trois façons d'en fournir, la plus rapide en premier.
 const HISTORY_KEY = 'aqoj_historique_plus_tard'
 const HISTORY_WAYS = [
-  { to: '/importer?onglet=bgg', label: 'Renseigner mon compte BGG', text: 'Votre collection et vos notes arrivent en un clic.' },
-  { to: '/importer?onglet=myludo', label: 'Importer ma ludothèque MyLudo', text: 'Depuis le fichier CSV exporté de MyLudo.' },
+  { to: '/compte#bgg', label: 'Renseigner mon compte BGG', text: 'Votre collection et vos notes arrivent en un clic.' },
+  { to: '/ludotheque?import=myludo', label: 'Importer ma ludothèque MyLudo', text: 'Depuis le fichier CSV exporté de MyLudo.' },
   { to: '/parties', label: 'Enregistrer des parties', text: 'Quelques parties jouées suffisent pour cerner vos goûts.' },
 ]
 
@@ -165,6 +170,7 @@ function HistoryInvite({ hasTastes }) {
         ))}
       </ul>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <Link to="/ludotheque/construire" className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Choisir parmi des jeux connus</Link>
         {!hasTastes && <Link to="/compte#gouts" className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Ou choisir mes goûts</Link>}
         <button type="button" onClick={later} className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Plus tard</button>
       </div>
@@ -189,6 +195,7 @@ function TasteInvite() {
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Link to="/compte#gouts" className="btn btn-primary">Choisir mes goûts</Link>
+        <Link to="/ludotheque/construire" className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Choisir parmi des jeux connus</Link>
         <button type="button" onClick={later} className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Plus tard</button>
       </div>
     </section>
@@ -241,11 +248,10 @@ function DecadeTabs({ byDecade, feedback }) {
           </button>
         ))}
       </div>
-      <ul id="epoque-panneau" role="tabpanel" aria-labelledby={`epoque-${active}`} className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4 2xl:grid-cols-5">
-        {games.map(({ game, why, feedback: saved }) => (
-          <li key={game.id}><GameCard game={game} why={why} verdict={feedback?.verdictOf(game.id, saved)} onFeedback={feedback?.send} /></li>
-        ))}
-      </ul>
+      {/* Dix jeux par décennie, dans le même carrousel que les autres rangées de l'accueil. */}
+      <div id="epoque-panneau" role="tabpanel" aria-labelledby={`epoque-${active}`}>
+        <Carousel key={active} items={games} label={`Par époque : ${active}`} feedback={feedback} />
+      </div>
     </div>
   )
 }
@@ -277,13 +283,14 @@ const ENTRIES = [
   { to: '/rechercher', label: 'Chercher un jeu', text: 'Par son nom, en français ou en anglais.', Icon: SearchIcon },
   { to: '/recommander', label: 'À quoi on joue', text: 'Des idées selon la table et le temps.', Icon: DiceIcon },
   { to: '/ludotheque', label: 'Ma ludothèque', text: 'Votre collection, jeu par jeu.', Icon: ShelfIcon },
-  { to: '/importer', label: 'Importer ma collection', text: 'Depuis BGG ou MyLudo, en un clic.', Icon: DownloadIcon },
+  { to: '/ludotheque?import=myludo', label: 'Importer ma collection', text: 'Depuis MyLudo, ou BGG depuis votre compte.', Icon: DownloadIcon },
 ]
 
 /* ── Page ────────────────────────────────────────────────────────────── */
 export default function HomePage() {
   const { user, loading: authLoading } = useAuth()
   const feedback = useGameFeedback()
+  const [picksAll, removePick] = useAssociationPicks(!authLoading && !!user)
 
   const [reco, setReco]               = useState(null)
   const [forgotten, setForgotten]     = useState([])
@@ -360,8 +367,11 @@ export default function HomePage() {
   // Un même jeu ne s'affiche qu'une fois : ce que jouent les membres d'abord, les nouveautés avant les « faciles ».
   // Un jeu écarté (« pas intéressé », « bof ») disparaît des listes sans attendre le rechargement.
   const kept       = (list) => list.filter(({ game }) => !feedback.isHidden(game.id))
-  const popular    = kept(tonight.popular)
-  const shown      = new Set(popular.map(({ game }) => game.id))
+  // « L'asso vous conseille » passe en premier ; « Pas intéressé » en retire aussi la recommandation.
+  const picks      = picksAll.filter(({ game }) => !feedback.isHidden(game.id))
+  const shown      = new Set(picks.map(({ game }) => game.id))
+  const popular    = kept(tonight.popular).filter(({ game }) => !shown.has(game.id))
+  popular.forEach(({ game }) => shown.add(game.id))
   const recentList = kept(reco?.recent ?? []).filter(({ game }) => !shown.has(game.id))
   recentList.forEach(({ game }) => shown.add(game.id))
   const tonightShown = { popular, easy: kept(tonight.easy).filter(({ game }) => !shown.has(game.id)) }
@@ -421,11 +431,13 @@ export default function HomePage() {
   ].filter(Boolean)
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+    <div className="flex flex-col gap-10 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
       <Hero table={table} onTableChange={changeTable} difficulty={difficulty} onDifficultyChange={changeDifficulty} saved={tableSaved}
         scopeSwitch={!authLoading && user ? <ScopeSwitch scope={scope} onChange={changeScope} /> : null} />
 
       {!authLoading && user && noHistory && <HistoryInvite hasTastes={reco.declared?.length > 0} />}
+
+      {!authLoading && user && <AssociationPicks items={picks} feedback={feedback} onDismiss={removePick} />}
 
       {!authLoading && user && hasTonight && <TonightSection tonight={tonightShown} players={players} maxTime={maxTime} difficulty={difficulty} feedback={feedback} />}
 

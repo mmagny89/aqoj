@@ -12,11 +12,24 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 class SessionController extends AbstractController
 {
     use CurrentUser;
+    private const MAX_PLAYERS = 99;
+    private const MAX_NOTE = 2000;
+
+    /** Un entier (ou sa forme texte) qui tient dans une colonne `integer` : au-delà, PostgreSQL refuse et l'API répondrait 500. */
+    private static function isWholeNumber(mixed $value): bool
+    {
+        if (\is_string($value) && 1 === preg_match('/^-?\d{1,10}$/', $value)) {
+            $value = (int) $value;
+        }
+
+        return \is_int($value) && abs($value) <= 2147483647;
+    }
 
     #[Route('/api/sessions', name: 'api_sessions_list', methods: ['GET'])]
     public function list(
@@ -76,13 +89,24 @@ class SessionController extends AbstractController
         GameRepository $gameRepository,
         EntityManagerInterface $em,
         UserPreferenceService $prefService,
+        RateLimiterFactoryInterface $sessionWriteLimiter,
     ): JsonResponse {
         $user = $this->appUser();
         if (!$user) {
             return $this->json(['error' => 'Authentification requise.'], 401);
         }
 
+        $limit = $sessionWriteLimiter->create((string) $user->getId())->consume();
+        if (!$limit->isAccepted()) {
+            return $this->json(
+                ['error' => 'Trop de parties enregistrées en peu de temps. Réessayez dans quelques minutes.'],
+                429,
+                ['Retry-After' => (string) max(1, $limit->getRetryAfter()->getTimestamp() - time())],
+            );
+        }
+
         $data = json_decode($request->getContent(), true);
+        $data = \is_array($data) ? $data : [];
         $gameId = $data['gameId'] ?? null;
         $playersCount = $data['playersCount'] ?? null;
 
@@ -90,7 +114,36 @@ class SessionController extends AbstractController
             return $this->json(['error' => 'gameId et playersCount sont requis'], 400);
         }
 
-        $game = $gameRepository->find($gameId);
+        // Types et bornes : une valeur hors plage ou d'un autre type est refusée, jamais écrite ni source d'un 500.
+        $rating = $data['rating'] ?? null;
+        $note = $data['note'] ?? null;
+        $context = $data['context'] ?? null;
+        $invalid = match (true) {
+            !self::isWholeNumber($gameId) => 'gameId doit être un entier.',
+            !self::isWholeNumber($playersCount) || (int) $playersCount < 1 || (int) $playersCount > self::MAX_PLAYERS => 'playersCount doit être un entier de 1 à '.self::MAX_PLAYERS.'.',
+            null !== $rating && (!self::isWholeNumber($rating) || (int) $rating < 1 || (int) $rating > 5) => 'rating doit être un entier de 1 à 5.',
+            null !== $note && (!\is_string($note) || mb_strlen($note) > self::MAX_NOTE) => 'note doit être un texte de '.self::MAX_NOTE.' caractères au plus.',
+            null !== $context && (!\is_string($context) || mb_strlen($context) > 100) => 'context doit être un texte de 100 caractères au plus.',
+            default => null,
+        };
+        if (null !== $invalid) {
+            return $this->json(['error' => $invalid], 422);
+        }
+
+        $playedAt = null;
+        if (isset($data['playedAt'])) {
+            try {
+                $playedAt = \is_string($data['playedAt']) ? new \DateTimeImmutable($data['playedAt']) : null;
+            } catch (\Exception) {
+                $playedAt = null;
+            }
+            // Une partie ne se joue pas dans le futur (un jour de marge pour les fuseaux horaires).
+            if (null === $playedAt || $playedAt > new \DateTimeImmutable('+1 day')) {
+                return $this->json(['error' => 'playedAt doit être une date valide, pas dans le futur.'], 422);
+            }
+        }
+
+        $game = $gameRepository->find((int) $gameId);
         if (!$game) {
             return $this->json(['error' => 'Jeu introuvable'], 404);
         }
@@ -99,16 +152,11 @@ class SessionController extends AbstractController
             ->setUser($user)
             ->setGame($game)
             ->setPlayersCount((int) $playersCount)
-            ->setRating(isset($data['rating']) ? (int) $data['rating'] : null)
-            ->setNote($data['note'] ?? null)
-            ->setContext($data['context'] ?? null);
-
-        if (isset($data['playedAt'])) {
-            try {
-                $session->setPlayedAt(new \DateTimeImmutable($data['playedAt']));
-            } catch (\Exception) {
-                // use default (now)
-            }
+            ->setRating(null === $rating ? null : (int) $rating)
+            ->setNote($note)
+            ->setContext($context);
+        if (null !== $playedAt) {
+            $session->setPlayedAt($playedAt);
         }
 
         $em->persist($session);

@@ -15,7 +15,7 @@ describe('RecommendationPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     getThemeMappings.mockResolvedValue([])
-    getUserPreferences.mockResolvedValue({ table: { players: 5, maxTime: 90 }, declaredFamilies: ['cooperation'], topEngines: [] })
+    getUserPreferences.mockResolvedValue({ table: { players: 5, maxTime: 90 }, declaredFamilies: ['cooperatif'], topEngines: ['ouvriers'] })
     getRecommendations.mockImplementation(async ({ scope }) => {
       const items = ({
         collection: [jeu(1, 'Jeu Perso')],
@@ -31,7 +31,7 @@ describe('RecommendationPage', () => {
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('À quoi on joue…')
     await waitFor(() => expect(getRecommendations).toHaveBeenCalledTimes(3))
-    expect(getRecommendations).toHaveBeenCalledWith({ players: 5, maxTime: 90, families: ['cooperation'], categories: [], scope: 'library' })
+    expect(getRecommendations).toHaveBeenCalledWith({ players: 5, maxTime: 90, families: ['cooperatif'], verbs: [], categories: [], scope: 'library' })
     expect(screen.queryByRole('button', { name: /Trouver des jeux/ })).not.toBeInTheDocument()
     expect(await screen.findByText('Jeu Perso')).toBeInTheDocument()
   })
@@ -125,14 +125,42 @@ describe('RecommendationPage', () => {
     const facette = (nom) => screen.getByRole('button', { name: new RegExp(`^${nom}`) })
     expect(facette('Nombre de joueurs')).toHaveAttribute('aria-expanded', 'true') // joueurs et durée viennent de la table enregistrée
     expect(facette('Difficulté')).toHaveAttribute('aria-expanded', 'false')
-    expect(facette('Mécaniques')).toHaveAttribute('aria-expanded', 'true') // « Coopération » est présélectionnée
-    expect(facette('Style / Moteur')).toHaveAttribute('aria-expanded', 'false')
+    expect(facette('Genre de jeu')).toHaveAttribute('aria-expanded', 'true') // « Coopératif » est présélectionné
 
-    await userEvent.click(facette('Style / Moteur'))
-    expect(facette('Style / Moteur')).toHaveAttribute('aria-expanded', 'true')
+    // F03-S02 : les verbes d'action sont repliés derrière « Filtres avancés », sans être présélectionnés
+    expect(screen.getByRole('button', { name: /Filtres avancés/ })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: 'Placer ses ouvriers' })).not.toBeInTheDocument()
 
     // Scénario et « joué » restent en haut de la liste, hors de la barre latérale.
     expect(screen.getByRole('group', { name: 'Scénario' })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Joué' })).toBeInTheDocument()
+  })
+
+  // F02-S01 (front) : un univers coché envoie toutes ses catégories BGG ; un univers sans catégorie n'est pas proposé
+  it('filtre par univers en envoyant ses catégories BGG', async () => {
+    getThemeMappings.mockResolvedValue([
+      { key: 'histoire', label: 'Histoire', emoji: '🏛️', bggCategories: ['Medieval', 'Korean War'] },
+      { key: 'horreur', label: 'Horreur', emoji: '👻', bggCategories: [] },
+    ])
+    render(<MemoryRouter><RecommendationPage /></MemoryRouter>)
+    await waitFor(() => expect(getRecommendations).toHaveBeenCalledTimes(3))
+
+    expect(screen.queryByRole('button', { name: /Horreur/ })).not.toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Univers' }))
+    await userEvent.click(screen.getByRole('button', { name: /Histoire/ }))
+
+    await waitFor(() => expect(getRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ categories: ['Medieval', 'Korean War'] })))
+  })
+
+  // F03-S02 / F06 : un verbe retenu part en `verbs`, séparé des familles
+  it('envoie les verbes des filtres avancés en paramètre verbs', async () => {
+    render(<MemoryRouter><RecommendationPage /></MemoryRouter>)
+    await waitFor(() => expect(getRecommendations).toHaveBeenCalledTimes(3))
+
+    await userEvent.click(screen.getByRole('button', { name: /Filtres avancés/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Construire un moteur' }))
+
+    await waitFor(() => expect(getRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ families: ['cooperatif'], verbs: ['moteur'] })))
+    expect(screen.queryByText(/Style \/ Moteur|Engelstein/)).not.toBeInTheDocument()
   })
 })

@@ -25,7 +25,7 @@ final class MyLudoPlaysImportTest extends ApiTestCase
         $token = $this->register($client, 'parties@example.test');
         $conn = static::getContainer()->get(Connection::class);
         $conn->executeStatement(
-            "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, year_published, mechanic_families, created_at)
+            "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, year_published, action_verbs, created_at)
              VALUES ('zzplay-alpha', 'Zzplay Alpha', 2, 4, 30, 2.0, '[]', '[]', 2024, '[]', NOW())"
         );
         $gameId = (int) $conn->fetchOne("SELECT id FROM game WHERE bgg_id = 'zzplay-alpha'");

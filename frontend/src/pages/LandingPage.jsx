@@ -16,7 +16,7 @@ const CAPTURES = [
 
 export default function LandingPage() {
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <div className="flex flex-col gap-12 px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
       <section aria-labelledby="titre-accueil" className="panel flex flex-col items-center gap-5 px-5 py-8 text-center sm:px-10 sm:py-12">
         <img src="/edj-mascotte.png" alt="" width="120" height="120" className="h-24 w-auto sm:h-32" />
         <h1 id="titre-accueil" className="text-3xl leading-tight sm:text-5xl">À quoi on joue&nbsp;?</h1>
@@ -63,8 +63,8 @@ export default function LandingPage() {
         <h2 id="titre-acces" className="text-2xl sm:text-3xl">Comment y accéder&nbsp;?</h2>
         <ol className="m-0 flex list-decimal flex-col gap-2 pl-6 text-stone-700">
           <li>Adhérez à l’association <strong>Envie de jouer</strong>.</li>
-          <li>Demandez à l’association votre code d’invitation.</li>
-          <li><Link to="/inscription" className="font-bold text-brand-blue underline underline-offset-4">Créez votre compte</Link> avec ce code et confirmez votre adresse e-mail.</li>
+          <li>Munissez-vous de votre numéro d’adhérent et de l’e-mail de votre adhésion.</li>
+          <li><Link to="/inscription" className="font-bold text-brand-blue underline underline-offset-4">Créez votre compte</Link> avec ces deux informations (ou un code d’invitation remis par l’association) et confirmez votre adresse e-mail.</li>
         </ol>
       </section>
     </div>

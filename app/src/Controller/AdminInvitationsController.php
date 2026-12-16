@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-/** Codes d'invitation : l'inscription est réservée à qui en détient un (REGISTRATION_REQUIRES_CODE). */
+/** Codes d'invitation : seconde voie d'inscription, et dispense d'adhésion si l'administrateur l'a cochée (REGISTRATION_MODE). */
 #[IsGranted('ROLE_ADMIN')]
 final class AdminInvitationsController extends AbstractController
 {
@@ -56,7 +56,11 @@ final class AdminInvitationsController extends AbstractController
             }
         }
 
+        // Dispense d'adhésion : case cochée par l'administrateur, jamais par défaut.
+        $dispense = true === ($data['dispenseAdhesion'] ?? false);
+
         $code = new InvitationCode($invitations->generateCode(), $label, $role, $maxUses, $expiresAt, $security->getUser() instanceof \App\Entity\User ? $security->getUser() : null);
+        $code->setDispenseAdhesion($dispense);
         $em->persist($code);
         $em->flush();
 
@@ -84,6 +88,7 @@ final class AdminInvitationsController extends AbstractController
             'code' => InvitationCodeRepository::format($code->getCode()),
             'label' => $code->getLabel(),
             'role' => $code->getRole()->value,
+            'dispenseAdhesion' => $code->isDispenseAdhesion(),
             'maxUses' => $code->getMaxUses(),
             'usedCount' => $code->getUsedCount(),
             'expiresAt' => $code->getExpiresAt()?->format('c'),

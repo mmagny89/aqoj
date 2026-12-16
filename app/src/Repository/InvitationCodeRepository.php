@@ -49,7 +49,7 @@ class InvitationCodeRepository extends ServiceEntityRepository
      * Consomme un usage du code, ou rien : un seul UPDATE, donc deux inscriptions simultanées sur le
      * dernier usage ne passent pas toutes les deux. À appeler dans la transaction qui crée le compte.
      *
-     * @return array{id: int, role: UserRole}|null null si le code est inconnu, expiré, révoqué ou épuisé
+     * @return array{id: int, role: UserRole, dispense: bool}|null null si le code est inconnu, expiré, révoqué ou épuisé
      */
     public function consume(string $code): ?array
     {
@@ -57,10 +57,28 @@ class InvitationCodeRepository extends ServiceEntityRepository
             'UPDATE invitation_code SET used_count = used_count + 1
              WHERE code = :code AND revoked_at IS NULL AND used_count < max_uses
                AND (expires_at IS NULL OR expires_at > NOW())
-             RETURNING id, role',
+             RETURNING id, role, dispense_adhesion',
             ['code' => self::normalize($code)],
         );
 
-        return false === $row ? null : ['id' => (int) $row['id'], 'role' => UserRole::from($row['role'])];
+        return false === $row ? null : ['id' => (int) $row['id'], 'role' => UserRole::from($row['role']), 'dispense' => (bool) $row['dispense_adhesion']];
+    }
+
+    /**
+     * Lecture sans effet : le code est-il utilisable maintenant, et dispense-t-il d'adhésion ? Sert à décider
+     * s'il faut interroger edj avant d'ouvrir la transaction ; l'usage reste consommé par consume(), seul juge.
+     *
+     * @return array{dispense: bool}|null
+     */
+    public function usable(string $code): ?array
+    {
+        $row = $this->getEntityManager()->getConnection()->fetchAssociative(
+            'SELECT dispense_adhesion FROM invitation_code
+             WHERE code = :code AND revoked_at IS NULL AND used_count < max_uses
+               AND (expires_at IS NULL OR expires_at > NOW())',
+            ['code' => self::normalize($code)],
+        );
+
+        return false === $row ? null : ['dispense' => (bool) $row['dispense_adhesion']];
     }
 }

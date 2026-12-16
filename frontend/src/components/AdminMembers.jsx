@@ -21,7 +21,7 @@ const linkButton = 'inline-flex min-h-11 items-center px-2 font-bold underline u
 /* ── Codes d'invitation ──────────────────────────────────────────────── */
 function Invitations() {
   const [codes, setCodes] = useState(null)
-  const [form, setForm] = useState({ label: '', role: 'member', maxUses: 1, expiresAt: '' })
+  const [form, setForm] = useState({ label: '', role: 'member', maxUses: 1, expiresAt: '', dispenseAdhesion: false })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(null)
@@ -39,11 +39,12 @@ function Invitations() {
         label: form.label,
         role: form.role,
         maxUses: Number(form.maxUses),
+        ...(form.dispenseAdhesion ? { dispenseAdhesion: true } : {}),
         // Le code reste valable toute la journée choisie.
         ...(form.expiresAt ? { expiresAt: `${form.expiresAt}T23:59:59` } : {}),
       })
       setCodes(prev => [created, ...(prev ?? [])])
-      setForm({ label: '', role: 'member', maxUses: 1, expiresAt: '' })
+      setForm({ label: '', role: 'member', maxUses: 1, expiresAt: '', dispenseAdhesion: false })
     } catch (e) {
       setError(e.message)
     } finally {
@@ -84,6 +85,11 @@ function Invitations() {
           onChange={e => setForm(f => ({ ...f, maxUses: e.target.value }))} />
         <Field label="Valable jusqu'au" hint="(facultatif)" type="date" value={form.expiresAt}
           onChange={e => setForm(f => ({ ...f, expiresAt: e.target.value }))} />
+        <label className="flex min-h-11 items-center gap-3 font-bold sm:col-span-2">
+          <input type="checkbox" className="size-6 shrink-0 accent-ink" checked={form.dispenseAdhesion}
+            onChange={e => setForm(f => ({ ...f, dispenseAdhesion: e.target.checked }))} />
+          <span>Dispense d'adhésion <span className="font-normal text-stone-600">(le compte créé n'a pas à être adhérent)</span></span>
+        </label>
         <div className="flex items-end">
           <button type="submit" disabled={busy || !form.label.trim()} className="btn btn-secondary w-full sm:w-auto">
             {busy ? 'Création…' : 'Créer le code'}
@@ -107,7 +113,7 @@ function Invitations() {
                   <p className="font-bold">{c.label}</p>
                   <p className="font-mono text-xl tracking-wider">{c.code}</p>
                   <p className="text-sm text-stone-600">
-                    {ROLES[c.role]} · {c.usedCount} / {c.maxUses} usage{c.maxUses > 1 ? 's' : ''} · jusqu'au {fmtDate(c.expiresAt)}
+                    {ROLES[c.role]}{c.dispenseAdhesion ? ' · dispense d\'adhésion' : ''} · {c.usedCount} / {c.maxUses} usage{c.maxUses > 1 ? 's' : ''} · jusqu'au {fmtDate(c.expiresAt)}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1">
@@ -187,7 +193,7 @@ function Accounts() {
                 <div className="min-w-0">
                   <p className="break-all font-bold">{a.email}</p>
                   <p className="text-sm text-stone-600">
-                    {a.memberNumber ? `${a.memberNumber} · ` : ''}Inscrit le {fmtDate(a.createdAt)}{a.invitationLabel ? ` · code « ${a.invitationLabel} »` : ''}
+                    {a.membershipNumber ? `${a.membershipNumber} · ` : ''}Inscrit le {fmtDate(a.createdAt)}{a.invitationLabel ? ` · code « ${a.invitationLabel} »` : ''}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

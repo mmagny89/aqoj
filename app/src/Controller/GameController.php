@@ -6,20 +6,28 @@ namespace App\Controller;
 
 use App\Entity\Game;
 use App\Repository\AssociationGameRepository;
+use App\Repository\AssociationRecommendationRepository;
+use App\Repository\ExplainerRepository;
 use App\Repository\GameRepository;
 use App\Repository\UserGameRepository;
 use App\Repository\UserPreferenceRepository;
+use App\Service\ActionVerbs;
+use App\Service\AudienceFamilies;
 use App\Service\BggApiService;
 use App\Service\ContextFilters;
 use App\Service\GameEnrichmentService;
-use App\Service\MechanicFamilyResolver;
+use App\Service\GameSummary;
 use App\Service\RecommendationService;
+use App\Service\UniverseResolver;
 use App\Translation\DescriptionTranslator;
+use App\Video\RuleVideoReader;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
@@ -60,6 +68,7 @@ class GameController extends AbstractController
             'total' => $total,
             'hasMore' => 50 === \count($games),
             'userRatings' => $userRatings,
+            'origins' => (object) $userGameRepository->getOrigins($user),
         ]);
     }
 
@@ -69,7 +78,8 @@ class GameController extends AbstractController
         return $this->json($repository->findByCriteria(null, null));
     }
 
-    private const RECOMMENDATION_PAGE_SIZE = 30;
+    /** 60 : divisible par 2, 3 et 4 colonnes, la dernière rangée de la grille est toujours pleine. */
+    private const RECOMMENDATION_PAGE_SIZE = 60;
 
     #[Route('/api/games/recommendation', name: 'api_games_recommendation', methods: ['GET'])]
     public function recommendation(
@@ -81,14 +91,31 @@ class GameController extends AbstractController
             return $this->json(['error' => 'Authentification requise pour les recommandations.'], 401);
         }
 
+        // Ambiance de l'assistant « Ce soir » (F21) : les familles de l'ambiance deviennent un filtre de genre.
+        $mood = $request->query->has('mood') ? $request->query->getString('mood') : null;
+        if (null !== $mood && !isset(RecommendationService::MOODS[$mood])) {
+            return $this->json(['error' => 'Ambiance inconnue.'], 400);
+        }
+
         $criteria = [
             'players' => $request->query->getInt('players') ?: null,
             'maxTime' => $request->query->getInt('maxTime') ?: null,
-            'families' => $request->query->all('families'),
+            // `families=` : les huit familles grand public ; `verbs=` : les treize verbes. Une clé inconnue est ignorée.
+            'families' => [
+                ...array_values(array_filter($request->query->all('families'), static fn ($k) => AudienceFamilies::isKey(\is_string($k) ? $k : null))),
+                ...array_values(array_filter($request->query->all('verbs'), static fn ($k) => ActionVerbs::isVerb(\is_string($k) ? $k : null))),
+            ],
             'categories' => $request->query->all('categories'),
             'difficulty' => $request->query->getString('difficulty'),
             'context' => ContextFilters::fromRequest($request),
         ];
+
+        // Des genres choisis explicitement (mode expert) priment sur l'ambiance.
+        if (null !== $mood && [] === $criteria['families']) {
+            $criteria['families'] = RecommendationService::MOODS[$mood];
+        } else {
+            $mood = null;
+        }
 
         $scope = $request->query->getString('scope', 'collection');
         $results = match ($scope) {
@@ -98,7 +125,7 @@ class GameController extends AbstractController
         };
 
         // La liste complète est classée une fois ; la page n'en découpe qu'une tranche d'un seul type de fiche (jeux de base
-        // par défaut, `type=expansion` pour les extensions) : une page de 30 donne toujours 30 résultats du type affiché.
+        // par défaut, `type=expansion` pour les extensions) : une page de 60 donne toujours 60 résultats du type affiché.
         $totals = [
             'base' => \count(array_filter($results, static fn ($r) => !$r['game']->isExpansion())),
             'expansion' => \count(array_filter($results, static fn ($r) => $r['game']->isExpansion())),
@@ -123,6 +150,8 @@ class GameController extends AbstractController
             'total' => \count($results),
             'totals' => $totals,
             'page' => $page,
+            // Familles de l'ambiance demandée : « Plus de réglages » les reprend en genres, sans que React connaisse la correspondance.
+            'moodFamilies' => null === $mood ? null : RecommendationService::MOODS[$mood],
         ]);
     }
 
@@ -215,12 +244,16 @@ class GameController extends AbstractController
         GameEnrichmentService $enrichment,
         CacheInterface $cache,
         EntityManagerInterface $em,
+        RateLimiterFactoryInterface $bggSearchFallbackLimiter,
     ): JsonResponse {
         $query = trim($request->query->getString('q'));
         $players = $request->query->getInt('players') ?: null;
         $maxTime = $request->query->getInt('maxTime') ?: null;
-        $category = $request->query->getString('category') ?: null;
-        $engines = $request->query->all('engines');
+        $categories = array_values(array_filter(
+            [...$request->query->all('categories'), $request->query->getString('category')],
+            static fn ($c) => \is_string($c) && '' !== $c,
+        ));
+        $verbs = array_values(array_filter($request->query->all('verbs'), static fn ($v) => ActionVerbs::isVerb(\is_string($v) ? $v : null)));
         $page = max(1, $request->query->getInt('page', 1));
         // `local=1` : choisir un jeu dans la base (saisie semi-automatique) ne doit jamais appeler BGG.
         $localOnly = $request->query->getBoolean('local');
@@ -248,7 +281,14 @@ class GameController extends AbstractController
             if (!$localOnly && \count($localResults) < 3 && mb_strlen($query) >= 3) {
                 $imported = $cache->get(
                     'bgg_search_'.md5(mb_strtolower($query)),
-                    static function (ItemInterface $item) use ($query, $repository, $bggService, $enrichment, $em): int {
+                    static function (ItemInterface $item) use ($query, $repository, $bggService, $enrichment, $em, $bggSearchFallbackLimiter, $user, $request): int {
+                        // Un texte nouveau coûte un appel à BGG : plafond par membre, pour que des textes uniques en boucle
+                        // ne bloquent pas les processus ni ne fassent bloquer l'adresse par BGG. Refusé = résultats locaux, réessayable.
+                        if (!$bggSearchFallbackLimiter->create((string) ($user?->getId() ?? $request->getClientIp()))->consume()->isAccepted()) {
+                            $item->expiresAfter(600);
+
+                            return 0;
+                        }
                         $item->expiresAfter(86400);
                         try {
                             $bggIds = $bggService->searchByQuery($query);
@@ -280,17 +320,11 @@ class GameController extends AbstractController
             return $this->json($withOwned($localResults));
         }
 
-        // Recherche par filtres (sans texte) — moteurs Engelstein prioritaires
-        if (!empty($engines)) {
-            $games = $repository->findByEngines($engines, $players, $maxTime, $page);
+        // Recherche par filtres (sans texte) : verbes d'action et catégories (univers)
+        if (!empty($verbs) || !empty($categories)) {
+            $games = $repository->findByVerbs($verbs, $players, $maxTime, $page, 50, $categories);
         } else {
-            $games = $repository->findByCriteria(
-                $players,
-                $maxTime,
-                $category ? [$category] : [],
-                [],
-                $page,
-            );
+            $games = $repository->findByCriteria($players, $maxTime, [], [], $page);
         }
 
         return $this->json($withOwned($games));
@@ -301,10 +335,14 @@ class GameController extends AbstractController
         int $id,
         GameRepository $repository,
         UserGameRepository $userGameRepository,
-        MechanicFamilyResolver $familyResolver,
         GameEnrichmentService $enrichmentService,
         DescriptionTranslator $translator,
         AssociationGameRepository $associationGames,
+        UniverseResolver $universeResolver,
+        GameSummary $summary,
+        RuleVideoReader $ruleVideos,
+        ExplainerRepository $explainers,
+        AssociationRecommendationRepository $recommendations,
     ): JsonResponse {
         $game = $repository->find($id);
 
@@ -328,28 +366,7 @@ class GameController extends AbstractController
             $ratings = $userGameRepository->getBggUserRatings($user);
             $bggUserRating = $ratings[$game->getId()] ?? null;
         }
-
-        // Grouper les mécaniques BGG par famille Engelstein pour l'affichage
-        $familyMap = $familyResolver->getFamilyMap();
-        $mechanicsByFamily = [];
-        foreach ($game->getMechanics() as $mechanic) {
-            $family = $familyMap[$mechanic] ?? null;
-            if (null !== $family) {
-                $mechanicsByFamily[$family][] = $mechanic;
-            }
-        }
-
-        // Familles dominantes = moteurs détectés si présents,
-        // sinon les 2 familles de support avec le plus de mécaniques matchées
-        $displayEngines = $game->getDisplayEngines();
-        if (!empty($displayEngines)) {
-            $primaryFamilies = array_map(static fn ($e) => ['family' => $e, 'isEngine' => true], $displayEngines);
-        } else {
-            $countsByFamily = array_map('count', $mechanicsByFamily);
-            arsort($countsByFamily);
-            $top = \array_slice(array_keys($countsByFamily), 0, 2);
-            $primaryFamilies = array_map(static fn ($f) => ['family' => $f, 'isEngine' => false], $top);
-        }
+        $owned = null !== $user && isset($userGameRepository->getOwnedGameIds($user)[$game->getId()]);
 
         // Extensions présentes en base
         $expansions = [];
@@ -437,13 +454,72 @@ class GameController extends AbstractController
         $data['descriptionFr'] = $game->hasFreshTranslation() ? $game->getDescriptionFr() : null;
         $data['descriptionFrPending'] = $translator->needsTranslation($game);
         $data['bggUserRating'] = $bggUserRating;
-        $data['mechanicsByFamily'] = $mechanicsByFamily;
-        $data['primaryFamilies'] = $primaryFamilies;
+        $data['owned'] = $owned;
         $data['expansions'] = $expansions;
         $data['baseGames'] = $baseGames;
         $data['siblingExpansions'] = $siblingExps;
+        $data['universes'] = $universeResolver->forCategories($game->getCategories());
+        $data['summary'] = $summary->forUser($game, $user);
+        $data['associationNote'] = $game->getAssociationNote();
+        // F22 : conseil de l'association, le même pour tous les membres.
+        $data['associationRecommendation'] = $recommendations->forGame($game->getId(), $user);
+        $data['ruleVideo'] = $ruleVideos->forGame($game->getId());
+        // F18 : volontaires pour expliquer (sans l'appelant) ; `explain` n'est proposé que pour un jeu possédé.
+        $data['explainers'] = null === $user ? ['names' => [], 'others' => 0] : $explainers->forGame($game->getId(), $user);
+        $data['explain'] = null;
+        if (null !== $user && $owned) {
+            $mine = $explainers->displayNameFor($user, $game->getId());
+            $data['explain'] = ['volunteer' => null !== $mine, 'displayName' => $mine ?? $explainers->lastDisplayName($user)];
+        }
 
         return $this->json($data);
+    }
+
+    /**
+     * F15 : mot de l'asso, réservé aux animateurs (administrateurs inclus). Texte brut, jamais interprété ;
+     * chaîne vide ou null = suppression. Jeu de base seulement.
+     */
+    #[Route('/api/games/{id<\d+>}/association-note', name: 'api_game_association_note', methods: ['PUT'])]
+    #[IsGranted('ROLE_ANIMATOR')]
+    public function putAssociationNote(
+        int $id,
+        Request $request,
+        GameRepository $repository,
+        EntityManagerInterface $em,
+        RateLimiterFactoryInterface $associationNoteWriteLimiter,
+    ): JsonResponse {
+        $user = $this->appUser();
+        $limit = $associationNoteWriteLimiter->create((string) $user?->getId())->consume();
+        if (!$limit->isAccepted()) {
+            return $this->json(
+                ['error' => 'Trop de modifications en peu de temps. Réessayez dans quelques minutes.'],
+                429,
+                ['Retry-After' => (string) max(1, $limit->getRetryAfter()->getTimestamp() - time())],
+            );
+        }
+
+        $game = $repository->find($id);
+        if (null === $game) {
+            return $this->json(['error' => 'Jeu introuvable'], 404);
+        }
+        if ($game->isExpansion()) {
+            return $this->json(['error' => 'Le mot de l\'asso ne se pose que sur un jeu de base.'], 422);
+        }
+
+        $payload = json_decode($request->getContent(), true);
+        $note = \is_array($payload) ? ($payload['note'] ?? null) : false;
+        if (false === $note || (null !== $note && !\is_string($note))) {
+            return $this->json(['error' => 'Le champ « note » doit être un texte ou null.'], 422);
+        }
+        $note = null === $note ? '' : trim($note);
+        if (mb_strlen($note) > 280) {
+            return $this->json(['error' => 'Le mot de l\'asso ne peut pas dépasser 280 caractères.'], 422);
+        }
+
+        $game->setAssociationNote('' === $note ? null : $note);
+        $em->flush();
+
+        return $this->json(['associationNote' => $game->getAssociationNote()]);
     }
 
     #[Route('/api/games/{id}/similar', name: 'api_game_similar', methods: ['GET'])]

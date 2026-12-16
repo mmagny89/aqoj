@@ -1,5 +1,5 @@
 import { useState, useEffect, useId, useRef } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { getRecommendations, getUserPreferences, getThemeMappings } from '../api'
 import GameCard from '../components/GameCard'
 import { FeedbackNotice } from '../components/GameFeedback'
@@ -9,7 +9,8 @@ import { storedDifficulty, storeDifficulty } from '../utils/difficulte'
 import { ClearFilters, Gauge, PlayedRow, ScenarioRow } from '../components/ContextFilters'
 import { useContextFilters } from '../hooks/useContextFilters'
 import { AGES, DURATION_STEPS, FITS, PLAYER_STEPS, PLAYERS, WEIGHTS, activeCount, durationLabel, filtersToApi } from '../utils/contexte'
-import { ENGINES, SUPPORT_FAMILIES, EXTRA_FAMILIES, familyLabel } from '../utils/engelstein'
+import VerbFilters from '../components/VerbFilters'
+import { FAMILIES, familyLabel, isFamily } from '../utils/verbes'
 
 /* ── Chip sélectionnable ─────────────────────────────────────────────── */
 function Chip({ active, onClick, icon, label, small = true }) {
@@ -48,7 +49,7 @@ function FilterSection({ title, children, active = false }) {
 }
 
 /* ── Grille de résultats avec sous-onglets base / extension ─────────── */
-// Chaque type de fiche a sa propre liste paginée côté API : une page de 30 donne toujours 30 résultats du type affiché.
+// Chaque type de fiche a sa propre liste paginée côté API : une page de 60 donne toujours 60 résultats du type affiché.
 function ResultsGrid({ list, totals, type, onType, loading, error, onLoadMore, feedback, context }) {
   const loaded = list.data ?? []
   // Un jeu écarté disparaît sans attendre le rechargement ; le compte suit.
@@ -96,8 +97,8 @@ function ResultsGrid({ list, totals, type, onType, loading, error, onLoadMore, f
         <>
           <p className="mb-3 text-stone-600" aria-live="polite">{total} jeu{total > 1 ? 'x' : ''}</p>
           <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4">
-            {items.map(({ game, why, feedback: saved }, i) => (
-              <li key={game.id}><GameCard game={game} rank={i + 1} why={why} verdict={feedback?.verdictOf(game.id, saved)} onFeedback={feedback?.send} context={context} /></li>
+            {items.map(({ game, why, feedback: saved }) => (
+              <li key={game.id}><GameCard game={game} why={why} verdict={feedback?.verdictOf(game.id, saved)} onFeedback={feedback?.send} context={context} /></li>
             ))}
           </ul>
           {loaded.length < list.total && (
@@ -161,6 +162,9 @@ export default function RecommendationPage() {
   // Les filtres de contexte vivent dans l'adresse (partageable). L'accueil envoie `?joueurs=3&duree=60` : la recherche part
   // d'elle-même avec ces valeurs ; sans filtre dans l'adresse, on part de la table enregistrée et de la difficulté retenue.
   const [context, setContextRaw] = useContextFilters()
+  // `genres=a,b` (F21, « Plus de réglages ») : genres de départ, à la place des goûts déclarés.
+  const [searchParams] = useSearchParams()
+  const [genresFromUrl] = useState(() => (searchParams.get('genres') ?? '').split(',').filter(isFamily))
   const contextKey = JSON.stringify(context)
   const [fromUrl] = useState(() => activeCount(context) > 0)
   // Le poids choisi reste mémorisé : l'accueil le reprend (`home-tonight`).
@@ -173,7 +177,8 @@ export default function RecommendationPage() {
     if (fromUrl) return
     setContextRaw(prev => ({ ...prev, players: 4, maxTime: 60, weight: storedDifficulty() }))
   }, [fromUrl, setContextRaw])
-  const [selectedFamilies,   setSelectedFamilies]   = useState([])
+  const [selectedFamilies,   setSelectedFamilies]   = useState(genresFromUrl)
+  const [selectedVerbs,      setSelectedVerbs]      = useState([])
   const [selectedCategories, setSelectedCategories] = useState([])
   const [results,            setResults]            = useState(EMPTY_RESULTS)
   const [totals,             setTotals]             = useState({})
@@ -181,7 +186,8 @@ export default function RecommendationPage() {
   const [activeTab,          setActiveTab]          = useState('collection')
   const [ready,              setReady]              = useState(false)
   const [filtersOpen,        setFiltersOpen]        = useState(false)
-  const [themeGroups,        setThemeGroups]        = useState({ themes: [], types: [] })
+  // Les dix univers, chacun avec ses catégories BGG (le filtre retient un jeu dont une catégorie y est rattachée)
+  const [universes,           setUniverses]          = useState([])
   // Map label → liste de bggCategories (pour l'expansion lors de la soumission)
   const [themeLabelToCats,   setThemeLabelToCats]   = useState({})
 
@@ -193,41 +199,22 @@ export default function RecommendationPage() {
         if (prefs?.table && !fromUrl) {
           setContextRaw(prev => ({ ...prev, players: prefs.table.players, maxTime: prefs.table.maxTime }))
         }
-        const favorites = [...new Set([...(prefs?.declaredFamilies ?? []), ...(prefs?.topEngines ?? [])])]
-        setSelectedFamilies(favorites)
+        // Les goûts déclarés (familles grand public) sont présélectionnés ; les verbes ne le sont jamais, ils sont repliés.
+        if (genresFromUrl.length === 0) setSelectedFamilies((prefs?.declaredFamilies ?? []).filter(isFamily))
       }).catch(() => {}).finally(() => setReady(true))
     }
-    getThemeMappings().then(mappings => {
-      // Construire label → [bggCategories] + deux listes triées
-      const labelMap   = {}   // label → { group, emoji, bggCategories[] }
-      for (const m of mappings) {
-        if (!labelMap[m.themeLabel]) {
-          labelMap[m.themeLabel] = { group: m.themeGroup, emoji: m.themeEmoji, bggCategories: [] }
-        }
-        if (!labelMap[m.themeLabel].bggCategories.includes(m.bggCategory)) {
-          labelMap[m.themeLabel].bggCategories.push(m.bggCategory)
-        }
-      }
-      const themes = []
-      const types  = []
-      for (const [label, data] of Object.entries(labelMap)) {
-        const item = { label, emoji: data.emoji, bggCategories: data.bggCategories }
-        if (data.group === 'game_type') types.push(item)
-        else themes.push(item)
-      }
-      themes.sort((a, b) => a.label.localeCompare(b.label, 'fr'))
-      types.sort((a, b) => a.label.localeCompare(b.label, 'fr'))
-      setThemeGroups({ themes, types })
-      // Mémorise le mapping label → bggCategories pour la soumission
-      const catMap = {}
-      for (const [label, data] of Object.entries(labelMap)) catMap[label] = data.bggCategories
-      setThemeLabelToCats(catMap)
+    getThemeMappings().then(list => {
+      const open = list.filter(u => u.bggCategories?.length > 0)
+      setUniverses(open)
+      // Mémorise le libellé → bggCategories pour la soumission
+      setThemeLabelToCats(Object.fromEntries(open.map(u => [u.label, u.bggCategories])))
     }).catch(() => {})
-  }, [user, fromUrl, setContextRaw])
+  }, [user, fromUrl, setContextRaw, genresFromUrl])
 
   const toggle    = (key)   => setSelectedFamilies(prev   => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key])
+  const toggleVerb = (key)  => setSelectedVerbs(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key])
   const toggleCat = (label) => setSelectedCategories(prev => prev.includes(label) ? prev.filter(l => l !== label) : [...prev, label])
-  const clearAll  = () => { setSelectedFamilies([]); setSelectedCategories([]) }
+  const clearAll  = () => { setSelectedFamilies([]); setSelectedVerbs([]); setSelectedCategories([]) }
 
   // Résultats en direct : tout changement de critère relance les trois recherches (légère attente pour le curseur de durée).
   const firstLoad = useRef(true)
@@ -237,7 +224,7 @@ export default function RecommendationPage() {
     if (!user || !ready) return
     let current = true
     const expandedCats = selectedCategories.flatMap(label => themeLabelToCats[label] ?? [])
-    const params = { ...filtersToApi(JSON.parse(contextKey)), families: selectedFamilies, categories: expandedCats }
+    const params = { ...filtersToApi(JSON.parse(contextKey)), families: selectedFamilies, verbs: selectedVerbs, categories: expandedCats }
     searchRef.current.token++
     searchRef.current.params = params
 
@@ -269,7 +256,7 @@ export default function RecommendationPage() {
     }, 250)
 
     return () => { current = false; clearTimeout(timer) }
-  }, [user, ready, contextKey, selectedFamilies, selectedCategories, themeLabelToCats])
+  }, [user, ready, contextKey, selectedFamilies, selectedVerbs, selectedCategories, themeLabelToCats])
 
   // Charge une page d'un type de fiche (la première pour les extensions, à la demande) avec les critères de la recherche en cours.
   const loadList = (key, listType, page) => {
@@ -296,7 +283,7 @@ export default function RecommendationPage() {
   }, [type, activeTab, baseLoaded, extList.data, extList.loadingMore, extList.error])
 
   if (!user) return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
+    <div className="px-4 py-8 sm:px-6 lg:px-10">
       <section className="panel mx-auto flex max-w-xl flex-col items-center gap-3 p-8 text-center">
         <img src="/edj-mascotte.png" alt="" width="120" height="133" className="h-28 w-auto" />
         <h1 className="text-4xl">Connexion requise</h1>
@@ -306,10 +293,10 @@ export default function RecommendationPage() {
     </div>
   )
 
-  const activeFiltersCount = selectedFamilies.length + selectedCategories.length
+  const activeFiltersCount = selectedFamilies.length + selectedVerbs.length + selectedCategories.length
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+    <div className="px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
 
       <div className="mb-6">
         <h1 className="text-4xl leading-tight sm:text-5xl">À quoi on joue…</h1>
@@ -327,7 +314,8 @@ export default function RecommendationPage() {
             <div className="flex items-center justify-between">
               <h2 className="text-2xl">Filtres</h2>
               {activeFiltersCount > 0 && (
-                <button type="button" onClick={clearAll} className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">
+                <button type="button" onClick={clearAll} className="chip chip-sm gap-1.5">
+                  <span aria-hidden="true">×</span>
                   Réinitialiser ({activeFiltersCount})
                 </button>
               )}
@@ -388,10 +376,10 @@ export default function RecommendationPage() {
               </div>
             </FilterSection>
 
-            {/* Moteurs Engelstein */}
-            <FilterSection title="Style / Moteur" active={hasAny(selectedFamilies, Object.keys(ENGINES))}>
+            {/* Familles grand public : les goûts déclarés sont présélectionnés */}
+            <FilterSection title="Genre de jeu" active={hasAny(selectedFamilies, Object.keys(FAMILIES))}>
               <div className="flex flex-wrap gap-1.5">
-                {Object.keys(ENGINES).map(key => (
+                {Object.keys(FAMILIES).map(key => (
                   <Chip
                     key={key}
                     active={selectedFamilies.includes(key)}
@@ -402,41 +390,14 @@ export default function RecommendationPage() {
               </div>
             </FilterSection>
 
-            {/* Mécaniques de support */}
-            <FilterSection title="Mécaniques" active={hasAny(selectedFamilies, Object.keys(SUPPORT_FAMILIES))}>
-              <div className="flex flex-wrap gap-1.5">
-                {Object.keys(SUPPORT_FAMILIES).map(key => (
-                  <Chip
-                    key={key}
-                    active={selectedFamilies.includes(key)}
-                    onClick={() => toggle(key)}
-                    label={familyLabel(key)}
-                  />
-                ))}
-              </div>
-            </FilterSection>
-
-            {/* Caractéristiques */}
-            <FilterSection title="Caractéristiques" active={hasAny(selectedFamilies, Object.keys(EXTRA_FAMILIES))}>
-              <div className="flex flex-wrap gap-1.5">
-                {Object.keys(EXTRA_FAMILIES).map(key => (
-                  <Chip
-                    key={key}
-                    active={selectedFamilies.includes(key)}
-                    onClick={() => toggle(key)}
-                    label={familyLabel(key)}
-                  />
-                ))}
-              </div>
-            </FilterSection>
-
-            {/* Thèmes & univers (mappés en admin) */}
-            {themeGroups.themes.length > 0 && (
-              <FilterSection title="Thèmes & univers" active={hasAny(selectedCategories, themeGroups.themes.map(t => t.label))}>
+            {/* Univers (regroupement de catégories BGG, géré en admin) */}
+            {universes.length > 0 && (
+              <FilterSection title="Univers" active={hasAny(selectedCategories, universes.map(u => u.label))}>
                 <div className="flex flex-wrap gap-1.5">
-                  {themeGroups.themes.map(item => (
+                  {universes.map(item => (
                     <Chip
-                      key={item.label}
+                      key={item.key}
+                      small={false}
                       active={selectedCategories.includes(item.label)}
                       onClick={() => toggleCat(item.label)}
                       icon={item.emoji}
@@ -447,22 +408,8 @@ export default function RecommendationPage() {
               </FilterSection>
             )}
 
-            {/* Types de jeu (mappés en admin) */}
-            {themeGroups.types.length > 0 && (
-              <FilterSection title="Types de jeu" active={hasAny(selectedCategories, themeGroups.types.map(t => t.label))}>
-                <div className="flex flex-wrap gap-1.5">
-                  {themeGroups.types.map(item => (
-                    <Chip
-                      key={item.label}
-                      active={selectedCategories.includes(item.label)}
-                      onClick={() => toggleCat(item.label)}
-                      icon={item.emoji}
-                      label={item.label}
-                    />
-                  ))}
-                </div>
-              </FilterSection>
-            )}
+            {/* Filtres avancés : les 13 verbes d'action, repliés par défaut */}
+            <VerbFilters selected={selectedVerbs} onToggle={toggleVerb} id="reco-verbes" className="mt-4" />
           </aside>
 
           {/* ── Bouton mobile toggle filtres ─────────────────────────── */}

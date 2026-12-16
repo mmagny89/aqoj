@@ -42,6 +42,19 @@ describe('AdminMembers', () => {
     expect(await screen.findByText('ZZZZZ-YYYYY')).toBeInTheDocument()
   })
 
+  it('F11 : coche la dispense d’adhésion d’un code', async () => {
+    createInvitation.mockResolvedValue({ ...code, id: 7, code: 'QQQQQ-WWWWW', label: 'Partenaire', dispenseAdhesion: true })
+    render(<AdminMembers />)
+
+    await screen.findByText('ABCDE-FGHJK')
+    await userEvent.type(screen.getByLabelText('Libellé'), 'Partenaire')
+    await userEvent.click(screen.getByLabelText(/Dispense d'adhésion/))
+    await userEvent.click(screen.getByRole('button', { name: 'Créer le code' }))
+
+    expect(createInvitation).toHaveBeenCalledWith({ label: 'Partenaire', role: 'member', maxUses: 1, dispenseAdhesion: true })
+    expect(await screen.findByText(/dispense d'adhésion ·/)).toBeInTheDocument()
+  })
+
   it('change le rôle d’un compte, sauf le sien', async () => {
     updateUserRole.mockResolvedValue({ id: 2, role: 'vip' })
     render(<AdminMembers />)

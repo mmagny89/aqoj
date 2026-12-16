@@ -21,30 +21,24 @@ function Step({ n, title, desc }) {
   )
 }
 
-function Engine({ label, desc, bg }) {
-  return (
-    <li className={`rounded-xl border-[3px] border-ink px-3.5 py-2.5 ${bg}`}>
-      <p className="font-bold text-ink">{label}</p>
-      <p className="text-sm text-stone-700">{desc}</p>
-    </li>
-  )
-}
-
-const ENGINES = [
-  { label: "Placement d'Ouvriers", desc: 'Assignez vos pions à des actions limitées (Agricola, Viticulture…)', bg: 'bg-amber-100' },
-  { label: 'Construction de Deck', desc: 'Améliorez votre pioche au fil du jeu (Dominion, Star Realms…)', bg: 'bg-board' },
-  { label: 'Construction de Moteur', desc: "Construisez des synergies qui s'emballent (Wingspan, Terraforming Mars…)", bg: 'bg-[#8fbf9a]' },
-  { label: 'Contrôle de Zone', desc: 'Dominance sur le plateau (Risk, Scythe, Root…)', bg: 'bg-brand-red' },
-  { label: 'Gestion de Main', desc: 'Gérez vos cartes efficacement (7 Wonders, Race for the Galaxy…)', bg: 'bg-cream' },
-  { label: 'Enchères', desc: 'Enchérissez et bluffez (Power Grid, Modern Art…)', bg: 'bg-brand-yellow' },
+const GENRES = [
+  ['Enfants', 'Pensés pour les plus jeunes.'],
+  ['Coopératif', 'On joue ensemble contre le jeu.'],
+  ['Duo', 'Faits pour deux joueurs.'],
+  ['Enquête', 'Indices, déduction, mystère.'],
+  ['Ambiance', 'Rires, bluff, mots, adresse : pour animer la soirée.'],
+  ['Rapide', 'Une demi-heure au plus.'],
+  ['Familial', 'Faciles à expliquer, pour tous les âges.'],
+  ['Stratégie', 'Pour qui aime réfléchir et planifier.'],
 ]
 
 const SIMILARITY = [
-  ['Mécaniques', '40 %'],
+  ['Façons de jouer', '30 %'],
   ['Catégories', '20 %'],
-  ['Joueurs', '15 %'],
+  ['Mécaniques BGG', '15 %'],
   ['Complexité', '15 %'],
-  ['Âge', '10 %'],
+  ['Joueurs', '10 %'],
+  ['Durée', '10 %'],
 ]
 
 export default function HelpPage() {
@@ -72,11 +66,29 @@ export default function HelpPage() {
 
       <Section id="h-debut" title="Par où commencer ?">
         <ol className="m-0 flex list-none flex-col gap-4 p-0">
-          <Step n={1} title="Créez un compte" desc="L'inscription se fait avec le code d'invitation de l'association, puis on confirme son adresse e-mail. Aucune donnée n'est partagée publiquement." />
-          <Step n={2} title="Importez votre collection" desc="Dans « Import », renseignez votre pseudo BoardGameGeek (l'application récupère vos jeux possédés, vos notes et vos extensions) ou déposez l'export CSV de MyLudo." />
+          <Step n={1} title="Créez un compte" desc="L'inscription est réservée aux adhérents : indiquez votre numéro d'adhérent et l'e-mail de votre adhésion (l'association confirme qu'elle est à jour ; on ne garde que le numéro et la date de fin), puis confirmez votre adresse e-mail. Un code d'invitation remis par l'association ouvre l'autre voie. Un compte plus ancien est invité à rattacher son adhésion à sa première visite (Mon compte). Aucune donnée n'est partagée publiquement." />
+          <Step n={2} title="Importez votre collection" desc="Dans « Mon compte », renseignez votre pseudo BoardGameGeek (l'application récupère vos jeux possédés, vos notes et vos extensions ; « Synchroniser avec BGG », dans Ma ludothèque, les reprend ensuite) ou, dans Ma ludothèque, « Importer depuis MyLudo » prend l'export CSV de MyLudo (les codes-barres des boîtes qu'il contient sont conservés pour reconnaître ces jeux ; ceux qui restent douteux sont vérifiés par un administrateur). Pas de compte ni de fichier ? Sur « Construire ma ludothèque », cochez « Je l'ai » sur les jeux que vous possédez (ceux de l'association d'abord) ou cherchez-les par leur nom." />
           <Step n={3} title="Explorez les recommandations" desc="Sur « À quoi on joue », les résultats arrivent d’eux-mêmes selon vos styles favoris et votre table ; choisissez un scénario ou réglez joueurs, durée, difficulté… et la liste se met à jour. Trois onglets : votre ludothèque, l’association (toutes les ludothèques) et tout le catalogue." />
           <Step n={4} title="Dites ce que vous en pensez" desc="Enregistrez vos parties et, sur les cartes, signalez les jeux qui ne vous intéressent pas ou que vous aimeriez jouer. Cela améliore vos recommandations futures." />
         </ol>
+      </Section>
+
+      <Section id="h-scan" title="Scanner une boîte">
+        <p>
+          « <Link to="/scanner" className="font-bold text-brand-blue underline underline-offset-4">Scanner</Link> » (menu, ou le
+          bouton à côté de la recherche) lit le code-barres d'une boîte et ouvre la fiche du jeu. La caméra ne s'ouvre que si
+          vous le demandez et se coupe dès que le code est lu ; l'image reste sur votre appareil. Sans caméra, saisissez les
+          chiffres inscrits sous le code-barres.
+        </p>
+        <p>
+          « Boîte inconnue » ? Choisissez le jeu : votre proposition sera vérifiée par un administrateur avant de servir à tous
+          (20 propositions par jour au plus, imports MyLudo compris).
+        </p>
+        <p>
+          Plusieurs boîtes à la suite ? Sur « <Link to="/ludotheque/construire" className="font-bold text-brand-blue underline underline-offset-4">Construire ma ludothèque</Link> »,
+          « Scanner mes boîtes » garde la caméra ouverte : touchez « Je l'ai » sur chaque jeu lu, rien n'est ajouté sans ce
+          geste. La liste des boîtes scannées disparaît quand vous quittez la page.
+        </p>
       </Section>
 
       <Section id="h-reco" title="Comment marchent les recommandations ?">
@@ -136,22 +148,24 @@ export default function HelpPage() {
         </p>
       </Section>
 
-      <Section id="h-meca" title="Les familles de mécaniques (modèle Engelstein)">
+      <Section id="h-meca" title="Genres, univers et filtres avancés">
         <p>
-          Chaque mécanique BGG est classée selon le <strong>modèle Engelstein</strong> : <em>6 moteurs principaux</em>
-          et des familles de support.
+          Chaque jeu porte au plus trois <strong>genres</strong>, calculés à partir de ses informations (âge, durée, complexité,
+          catégories). Un jeu pas encore enrichi n'en affiche aucun : il reste proposé. La fiche ajoute, quand ils s'appliquent, les étiquettes <strong>Jouable en solo</strong> et <strong>Campagne</strong>.
         </p>
-        <h3 className="font-bold text-ink">Les 6 moteurs principaux</h3>
         <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2">
-          {ENGINES.map(engine => <Engine key={engine.label} {...engine} />)}
-        </ul>
-        <h3 className="font-bold text-ink">Familles de support</h3>
-        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-          {['Jeu de Cartes', 'Placement Spatial', 'Mouvement', 'Gestion de Ressources',
-            'Résolution', 'Hasard & Incertitude', 'Coopération', 'Marquage de Points'].map(f => (
-            <li key={f} className="badge bg-cream !text-sm">{f}</li>
+          {GENRES.map(([label, desc]) => (
+            <li key={label} className="rounded-xl border-[3px] border-ink bg-cream px-3.5 py-2.5">
+              <p className="font-bold text-ink">{label}</p>
+              <p className="text-sm text-stone-700">{desc}</p>
+            </li>
           ))}
         </ul>
+        <p>
+          Les <strong>univers</strong> (fantastique, SF, histoire, nature et animaux…) regroupent les thèmes proches. Pour chercher plus
+          finement, ouvrez les <strong>filtres avancés</strong> : ils proposent treize façons de jouer (placer ses ouvriers, construire
+          son paquet, bluffer et déduire…), repliées tant qu'on ne les demande pas.
+        </p>
       </Section>
 
       <Section id="h-sim" title="Le score de similarité">
@@ -159,7 +173,7 @@ export default function HelpPage() {
           Sur chaque fiche, cinq jeux similaires sont proposés avec un <strong>pourcentage de ressemblance</strong>,
           calculé ainsi :
         </p>
-        <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 text-center sm:grid-cols-5">
+        <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 text-center sm:grid-cols-3">
           {SIMILARITY.map(([label, pct]) => (
             <li key={label} className="rounded-xl border-[3px] border-ink bg-brand-yellow px-3 py-2">
               <span className="block font-display text-2xl leading-none">{pct}</span>
@@ -167,23 +181,23 @@ export default function HelpPage() {
             </li>
           ))}
         </ul>
-        <p className="text-sm text-stone-600">L'indice de Jaccard compare les ensembles (mécaniques, catégories).</p>
+        <p className="text-sm text-stone-600">L'indice de Jaccard compare les ensembles (façons de jouer, catégories, mécaniques) ; une façon de jouer structurante (ouvriers, paquet, moteur, territoires, cartes, enchères) pèse trois fois plus. Une mesure sans donnée est écartée et les autres se partagent le total. Sous 25 %, aucun jeu n'est proposé.</p>
       </Section>
 
-      <Section id="h-prefs" title="Vos préférences mécaniques">
+      <Section id="h-prefs" title="Vos préférences">
         <p>
           Dans votre <Link to="/ludotheque" className="font-bold text-brand-blue underline underline-offset-4">ludothèque</Link>,
-          l'application calcule <strong>vos styles de jeu favoris</strong> à partir de :
+          l'application calcule <strong>vos genres et univers favoris</strong> à partir de :
         </p>
         <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
-          <li>styles que vous avez déclarés dans « Mon compte » : ils passent avant les autres ;</li>
-          <li>jeux bien notés sur BGG (6/10 ou plus) : poids × 3 ;</li>
-          <li>parties jouées et aimées : poids × 2 ;</li>
-          <li>jeux simplement possédés : poids × 1.</li>
+          <li>genres que vous avez déclarés dans « Mon compte » : ils passent avant les autres ;</li>
+          <li>jeux bien notés (6/10 ou plus, sur BGG ou MyLudo) : plus la note est haute, plus le jeu compte ;</li>
+          <li>parties jouées et aimées : 2 points ;</li>
+          <li>jeux simplement possédés (sans note ou notés 5 ou plus) : 1 point.</li>
         </ul>
         <p>
           Ces préférences sont recalculées à chaque import BGG et à chaque partie aimée. Elles servent aussi à
-          présélectionner les styles dans les recommandations.
+          présélectionner les genres dans les recommandations.
         </p>
       </Section>
 
@@ -201,7 +215,7 @@ export default function HelpPage() {
 
       <div className="flex flex-col justify-center gap-3 pt-2 sm:flex-row">
         <Link to="/recommander" className="btn btn-primary">Trouver un jeu pour ce soir</Link>
-        <Link to="/importer" className="btn btn-secondary">Importer ma collection</Link>
+        <Link to="/ludotheque?import=myludo" className="btn btn-secondary">Importer ma collection</Link>
       </div>
     </div>
   )

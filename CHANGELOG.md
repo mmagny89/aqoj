@@ -10,6 +10,54 @@ version devient le texte de sa release GitHub.
 
 ## [Non publié]
 
+### Retiré
+- Le numéro d'adhérent saisi à la main (non vérifié) disparaît du profil : seul le numéro vérifié auprès de l'association est conservé et affiché (menu du compte, liste d'administration).
+
+### Ajouté
+
+- **Scanner mes boîtes** (« Construire ma ludothèque ») : on lit ses boîtes l'une après l'autre sans refermer la caméra et on touche « Je l'ai »
+  sur chacune ; rien n'est ajouté sans ce geste. Un jeu déjà possédé est signalé, une boîte inconnue peut être identifiée sur place.
+- **Scanner une boîte** (`/scanner`) : la caméra ou la saisie des chiffres ouvre la fiche du jeu ; pour une boîte inconnue, on choisit le jeu, ce qui
+  le propose à la modération. Pas de migration. Ajoute la dépendance `barcode-detector` ; la CSP gagne `'wasm-unsafe-eval'` et la
+  `Permissions-Policy` ouvre la caméra au seul site (image à reconstruire).
+
+- **Modération des codes-barres** : un onglet « Codes-barres » de l'administration valide ou refuse les codes proposés, et corrige ou retire un lien
+  déjà validé. Pas de migration.
+
+- **Codes-barres des boîtes** : l'import MyLudo (membres et association) retient les codes de la colonne `EAN` avec les jeux confirmés, en vue du
+  scan. Migration `Version20261226100000`.
+
+- **Revérification des adhésions** : chaque nuit, l'association est interrogée (par le seul numéro d'adhérent) pour les adhésions échues ou proches de
+  l'échéance. Renouvelée, la date de fin est repoussée sans rien faire ; non renouvelée 7 jours après la fin de saison, le compte passe en
+  « adhésion expirée » : accès fermé avec le message « Votre adhésion n'est plus à jour », mais données, ludothèque et goûts conservés, et accès rendu
+  par le rattachement d'une adhésion à jour (`/compte/adhesion`). Les comptes VIP, administrateurs et dispensés ne sont jamais touchés. Après un
+  déploiement : `docker compose restart worker` ; migration `Version20261217100000`.
+
+- **Inscription réservée aux adhérents** : on s'inscrit avec son numéro d'adhérent et l'e-mail de son adhésion, vérifiés auprès du site de
+  l'association (seuls le numéro et la date de fin de saison sont gardés, jamais l'e-mail d'adhésion). Le code d'invitation reste la seconde voie,
+  avec une case « dispense d'adhésion » pour l'administration. Les comptes existants sans adhésion sont invités à la rattacher
+  (`/compte/adhesion`) avant de continuer ; rien n'est supprimé. Nouvelles variables `REGISTRATION_MODE` (remplace `REGISTRATION_REQUIRES_CODE`),
+  `EDJ_URL` et `AQOJ_PARTAGE_SECRET`, à poser dans chaque environnement ; migration `Version20261216100000`.
+
+- **Construire ma ludothèque** : une page de jeux à cocher (« Je l'ai ») avec compteur et recherche pour ajouter plusieurs jeux à la suite,
+  proposée depuis une ludothèque vide, l'import et Mon compte. Les jeux de l'association passent d'abord, puis les plus possédés par les membres
+  (le nombre n'est montré qu'à partir de 3 membres, jamais leurs noms). Aucun appel à BoardGameGeek.
+
+### Modifié
+
+- **Un vocabulaire courant à la place d'une centaine d'étiquettes** : le joueur ne voit plus que **8 genres** (Enfants, Coopératif, Duo,
+  Enquête, Ambiance, Rapide, Familial, Stratégie, trois au plus par jeu) et **10 univers** (Fantastique, SF, Histoire, Nature et animaux,
+  Horreur, Crime et espionnage, Aventure et pirates, Ville et commerce, Pop culture, Abstrait). Les périodes historiques (Guerre de Corée…) disparaissent.
+- **Filtres avancés repliés** : treize façons de jouer (« placer ses ouvriers », « construire son paquet », « bluffer et déduire »…), accessibles
+  au clavier, remplacent le vocabulaire de spécialiste. Le filtre par univers d'Explorer cherche désormais dans tout le catalogue.
+- **Fiche d'un jeu** : genres, univers, étiquettes « Jouable en solo » et « Campagne », mécaniques BGG précises repliées.
+- **Recommandations et similarité** : calculées sur les façons de jouer ; le score de similarité compte façons de jouer 30 %, catégories 20 %,
+  mécaniques BGG 15 %, complexité 15 %, joueurs 10 %, durée 10 %.
+- **Goûts** : le questionnaire propose les huit genres (six au plus). **Les goûts déjà déclarés sont remis à zéro** : à redéclarer dans Mon compte.
+- **Administration** : les mécaniques BGG se rattachent à un verbe d'action, un attribut ou restent neutres ; les catégories à un univers.
+- API : `catalogue:read` ne publie plus `mechanicFamilies`, `detectedEngines` ni `primaryEngine` ; la fiche d'un jeu ne rend plus
+  `mechanicsByFamily` ni `primaryFamilies`. La recherche accepte `verbs[]` et `categories[]`.
+
 ## [0.2.0] - 2026-11-21
 
 ### Ajouté

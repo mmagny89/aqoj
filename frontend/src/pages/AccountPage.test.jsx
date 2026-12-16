@@ -6,9 +6,9 @@ import AccountPage from './AccountPage'
 
 const logout = vi.fn()
 const login = vi.fn()
-vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { email: 'a@example.test', memberNumber: null }, login, logout }) }))
-vi.mock('../api', () => ({ exportAccount: vi.fn(), deleteAccount: vi.fn(), changePassword: vi.fn(), updateMemberNumber: vi.fn(), getUserPreferences: vi.fn(), saveTaste: vi.fn(), getFeedbackHistory: vi.fn(), setGameFeedback: vi.fn(), clearGameFeedback: vi.fn() }))
-import { changePassword, clearGameFeedback, deleteAccount, getFeedbackHistory, getUserPreferences, saveTaste, setGameFeedback, updateMemberNumber } from '../api'
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { email: 'a@example.test' }, login, logout }) }))
+vi.mock('../api', () => ({ exportAccount: vi.fn(), deleteAccount: vi.fn(), changePassword: vi.fn(), getUserPreferences: vi.fn(), saveTaste: vi.fn(), getFeedbackHistory: vi.fn(), setGameFeedback: vi.fn(), clearGameFeedback: vi.fn(), importBgg: vi.fn(), getMe: vi.fn(), unlinkBgg: vi.fn() }))
+import { changePassword, clearGameFeedback, deleteAccount, getFeedbackHistory, getUserPreferences, saveTaste, setGameFeedback } from '../api'
 
 const renderPage = (hash = '') => render(<MemoryRouter initialEntries={[`/compte${hash}`]}><AccountPage /></MemoryRouter>)
 const ouvrir = (nom) => userEvent.click(screen.getByRole('button', { name: nom }))
@@ -78,19 +78,6 @@ describe('AccountPage', () => {
     expect(changePassword).not.toHaveBeenCalled()
   })
 
-  it('enregistre le numéro d’adhérent', async () => {
-    updateMemberNumber.mockResolvedValue({ email: 'a@example.test', memberNumber: 'EDJ-0123' })
-    renderPage()
-    await ouvrir('Profil et sécurité')
-
-    await userEvent.type(screen.getByLabelText("Numéro d'adhérent"), 'edj 123')
-    await userEvent.click(section("Mon numéro d'adhérent").getByRole('button', { name: 'Enregistrer' }))
-
-    expect(await screen.findByText('Numéro enregistré : EDJ-0123.')).toBeInTheDocument()
-    expect(updateMemberNumber).toHaveBeenCalledWith('edj 123')
-    expect(login).toHaveBeenCalledWith('jeton-actuel', { email: 'a@example.test', memberNumber: 'EDJ-0123' })
-  })
-
   it('montre le mot de passe saisi avec l’œil, puis le recache', async () => {
     renderPage()
     await ouvrir('Profil et sécurité')
@@ -106,28 +93,51 @@ describe('AccountPage', () => {
 
   describe('mes goûts', () => {
     it('reprend les goûts déjà enregistrés et enregistre les changements', async () => {
-      getUserPreferences.mockResolvedValue({ declaredFamilies: ['cooperation'] })
-      saveTaste.mockResolvedValue({ declaredFamilies: ['cooperation', 'auction'] })
+      getUserPreferences.mockResolvedValue({ declaredFamilies: ['cooperatif'] })
+      saveTaste.mockResolvedValue({ declaredFamilies: ['cooperatif', 'duo'] })
       renderPage()
     await ouvrir('Mes goûts')
       const gouts = section('Mes goûts')
 
-      expect(await gouts.findByRole('button', { name: 'Coopération' })).toHaveAttribute('aria-pressed', 'true')
-      await userEvent.click(gouts.getByRole('button', { name: 'Enchères' }))
+      expect(await gouts.findByRole('button', { name: 'Coopératif' })).toHaveAttribute('aria-pressed', 'true')
+      await userEvent.click(gouts.getByRole('button', { name: 'Duo' }))
       await userEvent.click(gouts.getByRole('button', { name: 'Enregistrer mes goûts' }))
 
-      expect(saveTaste).toHaveBeenCalledWith(['cooperation', 'auction'])
+      expect(saveTaste).toHaveBeenCalledWith(['cooperatif', 'duo'])
       expect(await gouts.findByText('Goûts enregistrés.')).toBeInTheDocument()
     })
 
+    // F03-S03 : un septième choix est refusé avec un message clair
+    it('refuse un septième goût avec un message', async () => {
+      getUserPreferences.mockResolvedValue({ declaredFamilies: ['enfants', 'cooperatif', 'duo', 'enquete', 'ambiance', 'rapide'] })
+      renderPage()
+      await ouvrir('Mes goûts')
+      const gouts = section('Mes goûts')
+
+      await userEvent.click(await gouts.findByRole('button', { name: 'Familial' }))
+
+      expect(gouts.getByRole('button', { name: 'Familial' })).toHaveAttribute('aria-pressed', 'false')
+      expect(gouts.getByRole('alert')).toHaveTextContent('Six goûts au plus')
+    })
+
+    it('propose les huit familles grand public', async () => {
+      renderPage()
+      await ouvrir('Mes goûts')
+      const gouts = section('Mes goûts')
+
+      for (const nom of ['Enfants', 'Coopératif', 'Duo', 'Enquête', 'Ambiance', 'Rapide', 'Familial', 'Stratégie']) {
+        expect(await gouts.findByRole('button', { name: nom })).toBeInTheDocument()
+      }
+    })
+
     it('permet de tout décocher pour effacer ses goûts', async () => {
-      getUserPreferences.mockResolvedValue({ declaredFamilies: ['cooperation'] })
+      getUserPreferences.mockResolvedValue({ declaredFamilies: ['cooperatif'] })
       saveTaste.mockResolvedValue({ declaredFamilies: [] })
       renderPage()
     await ouvrir('Mes goûts')
       const gouts = section('Mes goûts')
 
-      await userEvent.click(await gouts.findByRole('button', { name: 'Coopération' }))
+      await userEvent.click(await gouts.findByRole('button', { name: 'Coopératif' }))
       await userEvent.click(gouts.getByRole('button', { name: 'Enregistrer mes goûts' }))
 
       expect(saveTaste).toHaveBeenCalledWith([])
@@ -191,5 +201,12 @@ describe('AccountPage', () => {
 
       expect(await section('Mes goûts').findByRole('button', { name: 'Enregistrer mes goûts' })).toBeInTheDocument()
     })
+  })
+
+  it('porte le compte BGG dans son entrée « Compte BGG »', async () => {
+    renderPage('#bgg')
+
+    expect(await screen.findByRole('heading', { name: 'Compte BoardGameGeek' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Pseudo BoardGameGeek')).toBeInTheDocument()
   })
 })

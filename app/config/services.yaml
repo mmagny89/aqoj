@@ -2,6 +2,14 @@ parameters:
     # Sans adresse, la traduction est désactivée (les descriptions restent en anglais) : un environnement
     # qui n'a pas encore le service `libretranslate` ne casse aucune page.
     env(LIBRETRANSLATE_URL): ''
+    # Inscription (F11) : sans valeur, le mode le plus fermé ; sans EDJ_URL ou secret, la vérification d'adhésion
+    # répond « momentanément impossible » et rien n'est créé.
+    env(REGISTRATION_MODE): 'adhesion'
+    env(EDJ_URL): ''
+    env(AQOJ_PARTAGE_SECRET): ''
+    # Vidéos LudoChrono (F16) : sans clé ni playlist, la synchronisation s'arrête proprement, rien n'est appelé.
+    env(YOUTUBE_API_KEY): ''
+    env(LUDOCHRONO_PLAYLIST_ID): ''
 
 services:
     _defaults:
@@ -44,9 +52,36 @@ when@test:
             arguments:
                 $httpClient: '@test.translate_http_client'
 
+        # Aucun appel réel à edj pendant les tests : les tests y posent leurs réponses.
+        test.edj_http_client:
+            class: Symfony\Component\HttpClient\MockHttpClient
+            public: true
+
+        App\Membership\AdhesionClient:
+            autowire: true
+            arguments:
+                $httpClient: '@test.edj_http_client'
+                $baseUrl: 'http://edj.test'
+                $secret: 'secret-de-test-edj'
+
+        # Aucun appel réel à YouTube pendant les tests : les tests y posent leurs réponses (clé factice).
+        test.youtube_http_client:
+            class: Symfony\Component\HttpClient\MockHttpClient
+            public: true
+
+        App\Video\YoutubePlaylistClient:
+            autowire: true
+            public: true
+            arguments:
+                $httpClient: '@test.youtube_http_client'
+                $apiKey: 'AIzaFAKE-cle-de-test-0000'
+                $playlistId: 'PLtest'
+                $pauseMs: 0
+
         # Aucun appel réel à BGG pendant les tests : toute requête échoue comme une panne réseau.
         test.bgg_http_client:
             class: Symfony\Component\HttpClient\MockHttpClient
+            public: true
 
         # Lu directement par les tests du rapprochement.
         App\Catalogue\CatalogueImporter:

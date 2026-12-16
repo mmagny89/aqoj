@@ -18,7 +18,7 @@ Plateforme de découverte et de recommandation de jeux de société pour les mem
 
 | Couche | Technologie |
 |---|---|
-| Backend | Symfony 8.1 — API JSON (PHP 8.5, FrankenPHP) |
+| Backend | Symfony 8.2 — API JSON (PHP 8.5, FrankenPHP) |
 | Frontend | React 19 + Vite 8 + TailwindCSS v4 |
 | Base de données | PostgreSQL 18 |
 | Serveur web | FrankenPHP (Caddy intégré), Traefik en frontal en staging et production |
@@ -30,16 +30,17 @@ Plateforme de découverte et de recommandation de jeux de société pour les mem
 ## Fonctionnalités
 
 ### Ludothèque personnelle
-- Import de la collection depuis **BoardGameGeek** (pseudo BGG) ou depuis l'**export CSV de MyLudo** (voir « Import »)
+- Import de la collection depuis **BoardGameGeek** (pseudo BGG) ou depuis l'**export CSV de MyLudo** (voir « Imports »)
 - Notes personnelles (1–10) reprises de BGG ou de MyLudo
+- **« Je l'ai » / « Je ne l'ai plus »** sur la fiche et les cartes d'Explorer : on déclare soi-même ce qu'on possède, sans BGG ni MyLudo (120 modifications par heure et par membre)
+- **Construire ma ludothèque** (`/ludotheque/construire`) : une grille de 24 jeux de base à cocher (ceux de la ludothèque de l'association d'abord, puis les plus possédés par les membres ; `GET /api/library/suggestions?page=N`), un compteur « N jeux dans ma ludothèque » et une recherche pour ajouter en série. Un jeu possédé par moins de 3 autres membres n'est jamais classé d'après ce compte (`owners` nul) ; aucun nom ni identifiant de membre n'est exposé ; aucun appel à BGG pour la grille
 - Vue en deux onglets principaux :
   - **⭐ Déjà joués** — jeux notés sur BGG ou avec au moins une partie enregistrée, triés par note décroissante
   - **🎁 Pas encore joués** — les autres, triés alphabétiquement
 - Chaque onglet dispose de deux sous-onglets **🎲 Jeux de base** et **➕ Extensions**
 - Infinite scroll sur chaque onglet
-- **Préférences mécaniques** calculées automatiquement depuis la collection :
-  - Moteurs Engelstein dominants (ex. Construction de deck, Placement d'ouvriers…)
-  - Mécaniques de support les plus jouées
+- **Styles de jeu** (préférences) calculés automatiquement depuis la collection :
+  - Façons de jouer les plus fréquentes (ex. construire son paquet, placer ses ouvriers…) et genres grand public (Familial, Stratégie…)
   - Catégories BGG favorites
   - Recalcul automatique si les préférences sont absentes
 
@@ -54,62 +55,64 @@ Plateforme de découverte et de recommandation de jeux de société pour les mem
 - **Mes envies de jeu** (premier onglet, absent s'il est vide) : les jeux marqués « J'aimerais jouer » ; enregistrer une partie sur un jeu le retire de la liste.
 - Un même jeu ne s'affiche qu'une fois sur la page.
 
+### On joue à plusieurs ? (`/groupe`)
+Depuis l'accueil ou « Ce soir » : un membre décrit 1 à 8 invités, chacun par 1 à 6 jeux repères aimés, et obtient 20 jeux au plus qui conviennent au groupe. Ses jeux écartés ou déjà joués sont exclus. Rien n'est enregistré.
+
 ### Mes goûts (questionnaire)
-- Jusqu'à six styles de jeu, à remplir sur l'accueil (démarrage à froid) ou dans **Mon compte → Mes goûts**, où on peut aussi tout effacer.
-- Ils passent **avant** les goûts déduits de l'historique (notes, parties aimées), qui les complètent jusqu'à quatre familles ; le recalcul des préférences ne les efface jamais.
+- Jusqu'à six genres (les huit genres grand public : Enfants, Coopératif, Duo, Enquête, Ambiance, Rapide, Familial, Stratégie), à remplir sur l'accueil (démarrage à froid) ou dans **Mon compte → Mes goûts**, où on peut aussi tout effacer.
+- Ils passent **avant** les goûts déduits de l'historique (notes, parties aimées), qui les complètent jusqu'à quatre clés (façons de jouer ou genres) ; le recalcul des préférences ne les efface jamais.
 - Tant que rien n'est déclaré, l'accueil le rappelle (« Plus tard » masque le rappel une semaine).
 
 ### Mon compte
-- Menu latéral à quatre entrées : **Mes votes** (tous les retours donnés, à modifier ou annuler, filtrables par verdict), **Mes goûts**, **Mon profil** (numéro d'adhérent, mot de passe) et **Mes données** (export JSON, suppression définitive).
-- L'inscription se fait par **code d'invitation** ; un lien `/inscription?code=…` pré-remplit le code. Le mot de passe se saisit une seule fois.
+- Menu latéral à quatre entrées : **Mes votes** (tous les retours donnés, à modifier ou annuler, filtrables par verdict), **Mes goûts**, **Mon profil** (adhésion rattachée, mot de passe) et **Mes données** (export JSON, suppression définitive).
+- L'inscription est **réservée aux adhérents** (mode `adhesion`) : e-mail du compte, mot de passe, **numéro d'adhérent** et **e-mail de l'adhésion** (prérempli avec celui du compte, modifiable) ; le lien « J'ai un code d'invitation » ouvre la seconde voie, pour les non-adhérents, et `/inscription?code=…` pré-remplit le code. Le mot de passe se saisit une seule fois.
 
-### Import (menu « Import »)
-- Trois onglets : **Compte BGG**, **Ma collection MyLudo**, **Mes parties MyLudo**.
-- **Parties MyLudo** : on dépose l'export CSV des parties ; les jeux sont rapprochés du catalogue (comme la collection), puis seules les parties des jeux confirmés entrent dans « Mes parties » (date, nombre de joueurs, lieu, commentaire ; l'avis découle de la note du jeu). Le même fichier peut être rejoué sans créer de doublon, ce qui permet de traiter les jeux douteux après coup.
-- **MyLudo** : on dépose l'export CSV de sa ludothèque. MyLudo ne donne pas d'identifiant BGG : le fichier est rapproché du catalogue par le titre (avec ou sans sous-titre, sans accents ni ponctuation) et l'année d'édition. Une interface permet ensuite de **départager les homonymes**, de **chercher les jeux introuvables** ou de les laisser de côté. Rien n'est ajouté avant la confirmation ; le fichier n'est pas conservé ; la note personnelle est reprise sans effacer une note existante.
-- **Ludothèque de l'association** : un administrateur choisit « La ludothèque de l'association » comme destination, puis importe un export MyLudo ou le compte BGG de l'association (pseudo obligatoire, jamais celui de l'administrateur). La liste est consultable et un jeu mal importé se retire. Elle alimente l'accueil et l'onglet « À l'association » de « À quoi on joue ».
+### Imports
+- **Compte BGG** : dans « Mon compte », entrée « Compte BGG » (lier son pseudo, importer, délier). Une fois lié, « Synchroniser avec BGG » de « Ma ludothèque » reprend la collection.
+- **Ludothèque MyLudo** : bouton « Importer depuis MyLudo » de « Ma ludothèque » (`/ludotheque?import=myludo`). On dépose l'export CSV de sa ludothèque. MyLudo ne donne pas d'identifiant BGG : le fichier est rapproché du catalogue par le titre (avec ou sans sous-titre, sans accents ni ponctuation) et l'année d'édition. Une interface permet ensuite de **départager les homonymes**, de **chercher les jeux introuvables** ou de les laisser de côté. Les codes-barres de la colonne `EAN`, quand elle existe, sont conservés avec les jeux confirmés (voir `app/CLAUDE.md`, « Codes-barres »). Rien n'est ajouté avant la confirmation ; le fichier n'est pas conservé ; la note personnelle est reprise sans effacer une note existante.
+- **Parties MyLudo** : bouton « Importer mes parties MyLudo » de « Mes parties » (`/parties?import=myludo`). On dépose l'export CSV des parties ; les jeux sont rapprochés du catalogue (comme la collection), puis seules les parties des jeux confirmés entrent dans « Mes parties » (date, nombre de joueurs, lieu, commentaire ; l'avis découle de la note du jeu). Le même fichier peut être rejoué sans créer de doublon, ce qui permet de traiter les jeux douteux après coup.
+- **Ludothèque de l'association** : dans le panneau d'import de « Ma ludothèque », un administrateur choisit « La ludothèque de l'association » comme destination, puis importe un export MyLudo ou le compte BGG de l'association (pseudo obligatoire, jamais celui de l'administrateur). La liste est consultable et un jeu mal importé se retire. Elle alimente l'accueil et l'onglet « À l'association » de « À quoi on joue ».
+- L'ancienne adresse `/importer?onglet=bgg|myludo|parties` redirige vers ces emplacements.
 
 ### Recommandations personnalisées (page « À quoi on joue »)
 - **Dans ma ludothèque** — recommande parmi les jeux possédés, scorés par note personnelle + fraîcheur + qualité BGG
 - **À l'association** — les jeux de la ludothèque de l'association et de tous les membres (le vôtre compris), sans seuil de note
 - **Tout le catalogue** — suggère des jeux hors collection (qualité BGG ≥ 6.5), avec un lot de nouveautés ajouté à la sélection et une qualité notée de façon continue, pour que les jeux récents ne soient pas noyés par les classiques
 - Les résultats arrivent à l'ouverture, selon les styles favoris (goûts déclarés d'abord) et la table enregistrée, puis **se mettent à jour à chaque changement** de critère (pas de bouton)
-- Jusqu'à **30 résultats** par onglet, séparés en sous-onglets Jeux de base / Extensions
+- **60 résultats** par page et par onglet, séparés en sous-onglets Jeux de base / Extensions
 - **Filtres de contexte** (« qu'est-ce qu'on joue maintenant, avec ces gens et ce temps ? ») : des scénarios en un clic (« 4 joueurs · 1 h · léger ») et « déjà joué / jamais joué » en haut de la liste, le reste dans la barre latérale ; le choix est dans l'adresse, donc partageable. Seulement sur cette page (Explorer et Ma ludothèque n'en ont pas) :
   - Nombre de joueurs, en distinguant **jouable**, **conseillé** et **idéal** (vote de la communauté BGG, `suggested_numplayers`, rempli par l'enrichissement planifié)
   - Durée maximale (jauges pour les joueurs et la durée), difficulté en trois paliers (léger ≤ 2, moyen 2 à 3, costaud > 3), coopératif ou compétitif, âge du plus jeune joueur
   - Un jeu sans donnée (poids, durée, âge, sondage) reste affiché, étiqueté « inconnu » ; aucun appel à BGG à la requête
 - Filtres disponibles dans la barre latérale :
-  - Style / Moteur de jeu (modèle Engelstein — 6 moteurs centraux)
-  - Mécaniques de support (8 familles)
-  - Caractéristiques (Solo, Temps réel, Dextérité, Legacy)
-  - **Thèmes & univers** — catégories mappées dans l'interface admin
-  - **Types de jeu** — catégories mappées dans l'interface admin
+  - **Genre de jeu** : les 8 genres grand public (Enfants, Coopératif, Duo, Enquête, Ambiance, Rapide, Familial, Stratégie), présélectionnés d'après les goûts déclarés
+  - **Univers** : 10 univers (Fantastique, SF, Histoire, Nature et animaux, Horreur, Crime et espionnage, Aventure et pirates, Ville et commerce, Pop culture, Abstrait), regroupant les catégories BGG mappées dans l'interface admin
+  - **Filtres avancés**, repliés par défaut (bouton à `aria-expanded`, accessibles au clavier) : les 13 façons de jouer
 - **Retours sur les propositions** (accueil, « À l'association » et « Tout le catalogue ») : quatre boutons en icônes sur chaque carte, **Pas intéressé**, **Déjà joué, bof**, **J'aimerais jouer** et **J'ai joué, et j'aime**. Les trois premiers écartent le jeu des propositions (sauf « J'aimerais jouer », qui le garde) ; le retour s'annule pendant 8 s ou en rappuyant sur le bouton. Un jeu déjà joué et bien noté coche tout seul « J'ai joué, et j'aime » (« bof » s'il est mal noté), sans jamais écraser un choix du joueur.
 - **Pourquoi ce jeu ?** : un lien discret sur chaque carte déplie « Parce que vous avez aimé X, et que vous aimez les mécaniques : … ».
-- Les filtres thématiques sont chargés dynamiquement depuis les mappings admin (plus de liste figée dans le code)
-- « Vos styles favoris » reprend les goûts déclarés puis les moteurs déduits de l'historique
+- Les univers sont chargés dynamiquement depuis les mappings admin (plus de liste figée dans le code)
+- « Vos styles favoris » reprend les goûts déclarés puis les façons de jouer et genres déduits de l'historique
 
-### Moteur de mécaniques (modèle Engelstein)
-Chaque jeu est analysé selon 18 familles de mécaniques :
+### Taxonomie : genres, univers et façons de jouer
+Le joueur ne voit que des mots courants. Tout est calculé côté serveur à l'enrichissement (et par `app:recompute-taxonomy`) :
 
-| Catégorie | Familles |
-|---|---|
-| **6 moteurs centraux** | Placement d'ouvriers, Construction de deck, Construction de moteur, Contrôle de zone, Gestion de main, Enchères |
-| **8 familles de support** | Jeu de cartes, Placement spatial, Mouvement, Gestion de ressources, Résolution, Hasard, Coopération, Marquage de points |
-| **4 caractéristiques** | Solo / Solitaire, Temps réel, Adresse / Dextérité, Legacy / Campagne |
+| Niveau | Contenu | Où il apparaît |
+|---|---|---|
+| **8 genres** (trois au plus par jeu) | Enfants, Coopératif, Duo, Enquête, Ambiance, Rapide, Familial, Stratégie : règles en code (âge, durée, complexité, joueurs, catégories, mécaniques) | Fiche, cartes, recherche, recommandations, goûts |
+| **10 univers** | regroupement des catégories BGG, éditable en admin | Fiche, filtres d'Explorer et de « À quoi on joue » |
+| **13 façons de jouer** (verbes d'action) | placer ses ouvriers, construire son paquet, construire un moteur, se disputer des territoires, jouer ses cartes, enchérir et négocier, poser des tuiles, déplacer ses pions, gérer ses ressources, lancer les dés et tenter sa chance, bluffer et déduire, jouer ensemble, adresse / mémoire / rapidité | Filtres avancés repliés ; similarité et recommandations en interne |
+| **Étiquettes de format** | Jouable en solo, Campagne (`isSolo`, `isCampaign`) | Fiche d'un jeu |
 
-Le mapping entre mécaniques BGG et familles Engelstein est entièrement configurable via l'interface d'administration.
+Chaque mécanique BGG reçoit un verbe, un attribut (solo, campagne) ou reste neutre : la table `mechanic_mapping` est éditable dans l'interface d'administration. Les mécaniques BGG précises restent consultables, repliées, sur la fiche. Un jeu sans donnée n'affiche rien et n'est jamais écarté.
 
 ### Fiches de jeux
-- Moteurs principaux et mécaniques de support avec les équivalents BGG
-- Caractéristiques transversales (solo, temps réel, dextérité, legacy)
+- Genres et univers, étiquettes « Jouable en solo » / « Campagne », et les mécaniques BGG précises dans un bloc replié
 - Description, complexité (1–5), joueurs, durée, note communauté + note personnelle
 - **Description en français** : BGG n'en fournit qu'une, en anglais ; elle est traduite automatiquement sur place (LibreTranslate, aucun texte envoyé à un tiers), signalée « Traduction automatique », avec un accès à l'original. La première ouverture d'une fiche par un membre déclenche la traduction ; le planificateur traduit le reste, jeux de l'association en premier
 - **Édition d'origine** (éditeur et année) et **édition française** quand BGG en connaît une : titre, éditeur, année, et **image de la boîte française** à la place de l'image d'origine (description, elle, reste en anglais : BGG n'en a qu'une)
 - Lien direct vers la fiche BoardGameGeek (URL adaptée : `/boardgame/` ou `/boardgameexpansion/`)
 - **Section Extensions** : liste des extensions connues avec indicateur de possession
-- **Jeux similaires** : liste avec score de similarité (mécaniques 40%, catégories 20%, joueurs 15%, complexité 15%, âge 10%), bouton "Voir 5 de plus" jusqu'à épuisement
+- **Jeux similaires** : liste avec score de similarité (façons de jouer 30 %, catégories 20 %, mécaniques BGG 15 %, complexité 15 %, joueurs 10 %, durée 10 %), bouton "Voir 5 de plus" jusqu'à épuisement
 
 #### Fiches d'extensions
 Quand le jeu consulté est une extension :
@@ -117,36 +120,43 @@ Quand le jeu consulté est une extension :
 - Section **Autres extensions** : extensions sœurs du même jeu de base
 
 ### Thématiques admin
-L'interface d'administration permet de mapper des catégories BGG brutes (en anglais) vers des thématiques françaises avec emoji, regroupées en deux sections :
-- **Thèmes & univers** : Fantastique, Science-Fiction, Horreur, Historique…
-- **Types de jeu** : Stratégie, Party Game, Coopératif…
+L'interface d'administration permet de rattacher chaque catégorie BGG (en anglais) à l'un des 10 univers, ou de la masquer ; libellé et emoji suivent l'univers.
 
-Ces mappings alimentent directement les filtres de la page Recommandations.
+Ces mappings alimentent directement les univers de la fiche, d'Explorer et de « À quoi on joue ».
 
 ### Page d'aide (`/aide`)
-Explications sur le fonctionnement du site, des filtres de « À quoi on joue » (scénarios, jouable / conseillé / idéal, jeux « inconnus »), des retours sur les propositions, du modèle de recommandation, du modèle Engelstein, du score de similarité et du calcul de préférences mécaniques.
+Explications sur le fonctionnement du site, des filtres de « À quoi on joue » (scénarios, jouable / conseillé / idéal, jeux « inconnus »), des retours sur les propositions, du modèle de recommandation, des genres, univers et façons de jouer, du score de similarité et du calcul de préférences.
 
 ### Recherche
 - Recherche textuelle dans le catalogue (jusqu'à 200 résultats), le titre exact d'abord, puis les titres qui commencent par la saisie, puis le reste
 - Inclut les extensions et packs promo
 - Enrichissement automatique depuis BGG pour les jeux absents de la base
 
+### Scanner une boîte (`/scanner`, F26)
+- Depuis le bouton « Scanner une boîte » de « Ma ludothèque » (pas d'entrée de menu) : « Activer la caméra » (caméra arrière, coupée dès qu'un code est lu, en quittant la page ou quand l'onglet est masqué) ou « Saisir les chiffres ». EAN-13, EAN-8 et UPC-A.
+- Code lié : la fiche du jeu s'ouvre. Boîte inconnue : on choisit le jeu, ce qui crée une **proposition** à modérer (jamais un lien validé), 20 par jour et par membre, imports MyLudo compris.
+- L'image ne quitte pas le navigateur ; lecture par `barcode-detector` (WebAssembly servi par le site, aucun CDN). API : `GET /api/barcodes/{code}` et `POST /api/barcodes/{code}/proposals {gameId}`, membres connectés, aucun appel à BGG.
+- Essai sur téléphone : HTTPS local à la demande, voir `README.docker.md`.
+- **Scanner mes boîtes** (F28, « Construire ma ludothèque ») : la caméra reste ouverte d'une boîte à l'autre ; chaque jeu lu s'ajoute seulement par « Je l'ai », un jeu possédé est signalé, une boîte inconnue se choisit sur place (même proposition que ci-dessus).
+
 ### Administration
-- Gestion des mappings mécaniques BGG ↔ familles Engelstein (4 onglets : moteurs / support / extras / non mappées)
-- Gestion des thématiques BGG → labels français + emoji (groupes : thèmes / types de jeu)
-- Recalcul en masse des familles pour tous les jeux en base
-- Visualisation des mécaniques BGG non encore mappées, triées par fréquence
+- Gestion des mappings mécaniques BGG → verbes d'action, attribut (solo, campagne) ou neutre ; les mécaniques « à classer » sont en tête et n'écartent rien
+- Gestion des catégories BGG → univers (ou masquées)
+- Recalcul en masse des verbes, attributs et genres pour tous les jeux en base
+- Visualisation des mécaniques BGG non encore classées, triées par fréquence
 - Session : un jeton dure 8 h et se renouvelle tout seul tant que vous utilisez l'application (au plus 30 jours après la dernière connexion) ; changer son mot de passe déconnecte les autres appareils. L'API publique est plafonnée par adresse (catalogue 240 requêtes par minute) et répond `X-RateLimit-*` et `Retry-After`.
 - Mot de passe : l'œil affiche ou masque la saisie ; « Mot de passe oublié ? » envoie par e-mail un lien valable une heure et à usage unique (l'empreinte seule est stockée, la réponse est la même que le compte existe ou non) ; « Mon compte » change le mot de passe (exige l'actuel, déconnecte les autres appareils, avertit par e-mail) et enregistre le **numéro d'adhérent** (EDJ-0123, saisi par la personne, non vérifié ; visible et cherchable par l'administration).
 - Confirmation d'adresse : l'inscription n'ouvre aucune session. Un e-mail envoie un lien valable sept jours, à usage unique ; l'ouvrir confirme l'adresse et connecte. Tant qu'elle n'est pas confirmée, la connexion répond « Adresse e-mail non confirmée » (mot de passe juste seulement) et propose de renvoyer le lien. Réinitialiser son mot de passe confirme aussi l'adresse. Les comptes jamais confirmés sont supprimés au bout de 14 jours (ménage du dimanche), et les comptes antérieurs sont réputés confirmés. L'administration les repère par l'étiquette « Non confirmé ».
-- Rôles : un compte est **Membre** ou **VIP** (le statut administrateur est à part). L'inscription se fait par **code d'invitation** en préproduction et production : créé dans l'onglet Membres de `/admin` ou par `app:invitation:create "<libellé>" --role=member|vip --uses=N --until=AAAA-MM-JJ`, il accorde son rôle, sert N fois, expire et se révoque. `app:user:role <e-mail> member|vip` change un rôle, `app:user:admin <e-mail> [--revoke]` donne ou retire l'administration (jamais depuis l'interface). Le site est **réservé aux membres connectés** : un visiteur ne voit qu'une page de présentation (accès réservé aux adhérents d'Envie de jouer), la connexion et l'inscription ; seule l'API `/api/catalogue` (lecture seule, pour BG-TCG) reste publique.
+- Adhésion (F11) : en mode `adhesion`, l'inscription et le rattachement appellent le site de l'association (edj, `POST /api/aqoj/adhesion/verifier`, appel de serveur à serveur signé par HMAC-SHA256 avec `AQOJ_PARTAGE_SECRET`, délai 5 s). Réponse positive : compte `member` créé avec `membership_number` (unique : un numéro = un compte) et `membership_valid_until` ; **l'e-mail d'adhésion n'est jamais stocké ni journalisé**. Un seul message négatif (« Numéro, e-mail ou adhésion non valides. Voir avec l'association. ») pour tous les refus ; edj coupé ou en erreur : « Vérification momentanément impossible, réessayez plus tard » (503), rien de créé, aucun code consommé. Seuls les **échecs** comptent : 6 par adresse et numéro en 10 min, 20 par adresse en 10 min, 30 par numéro en 1 h (429 avec `Retry-After`), en plus des 5 inscriptions par heure et par adresse. **Comptes existants** : un `member` sans numéro rattaché reçoit 403 `adhesion_requise` sur toute l'API sauf `/api/auth/*` et `POST /api/account/membership`, et le front l'envoie sur `/compte/adhesion` ; rien n'est supprimé. Dispensés : `vip`, administrateurs, et comptes créés par un code d'invitation à case « dispense d'adhésion » cochée (onglet Membres de `/admin`, ou `app:invitation:create … --dispense`). Un code sans dispense exige aussi l'adhésion en mode `adhesion`. `GET /api/auth/registration` rend `{mode}`. **Revérification nocturne (F12)** : voir « Tâches planifiées ». Un compte dont l'adhésion n'est pas renouvelée passe en « adhésion expirée » (`app_user.membership_expired`) : mêmes restrictions qu'un compte sans adhésion (403 `adhesion_requise`, message « Votre adhésion n'est plus à jour »), mais numéro, ludothèque et goûts sont conservés ; `/compte/adhesion` le réactive après renouvellement.
+- Rôles : un compte est **Membre** ou **VIP** (le statut administrateur est à part). Le code d'invitation (voie des non-adhérents, ou seule voie en mode `code`) est créé dans l'onglet Membres de `/admin` ou par `app:invitation:create "<libellé>" --role=member|vip --uses=N --until=AAAA-MM-JJ [--dispense]` ; il accorde son rôle, sert N fois, expire et se révoque. `app:user:role <e-mail> member|vip` change un rôle, `app:user:admin <e-mail> [--revoke]` donne ou retire l'administration (jamais depuis l'interface). Le site est **réservé aux membres connectés** : un visiteur ne voit qu'une page de présentation (accès réservé aux adhérents d'Envie de jouer), la connexion et l'inscription ; seule l'API `/api/catalogue` (lecture seule, pour BG-TCG) reste publique.
+- Codes-barres (`/admin/codes-barres`, administrateurs) : file des codes proposés (la plus ancienne d'abord, 20 par page), à valider (le lien devient `admin`, les autres propositions du code sont supprimées ; remplacer un lien existant demande une confirmation) ou à refuser (le lien ne change pas) ; recherche par code ou par jeu parmi les liens validés pour en changer le jeu ou les retirer. L'auteur d'une proposition disparaît avec elle.
 - Tableau de bord (`/admin`, six onglets : Catalogue, Tâches, Explorer, Membres, Communauté, Mappings ; l'onglet courant est dans l'URL, `?onglet=`) : dernière exécution et historique des tâches d'import et de synchronisation (bilan chiffré, durée, erreur), puis explorateur du catalogue filtrable (à enrichir, jamais demandés à BGG, sans réponse de BGG, à rafraîchir, sans image, extensions sans jeu de base…) avec fiche de diagnostic ; lecture seule. L'onglet Tâches permet d'**arrêter** une tâche en cours (elle finit son lot, l'enregistre et rend la main) puis, si elle ne réagit plus, de **forcer l'arrêt** (avec confirmation ; le lot en cours est perdu) ; c'est aussi ainsi qu'on clôture une exécution restée « en cours » dont le processus a disparu
 
 ---
 
 ## Tâches planifiées
 
-Le service `worker` (planificateur Symfony, `app/src/Scheduler/MainSchedule.php`) exécute quatre tâches BGG chaque nuit et une tâche de traduction toutes les dix minutes, heure de Paris.
+Le service `worker` (planificateur Symfony, `app/src/Scheduler/MainSchedule.php`) exécute quatre tâches BGG et la revérification des adhésions chaque nuit, et une tâche de traduction toutes les dix minutes, heure de Paris.
 Les horaires se changent par les variables `BGG_*_CRON` (voir « Variables d'environnement ») : la préproduction décale les siens,
 car elle partage le jeton BGG avec la production.
 Aucun appel BGG n'est fait pendant la requête d'un joueur, hormis trois exceptions bornées : l'import de sa collection, le premier enrichissement d'une fiche encore vide (un essai par jour et par jeu) et le repli de la recherche textuelle (mis en cache 24 h).
@@ -158,7 +168,10 @@ Une tâche qui échoue écrit sur le canal `messenger` ; en préproduction et en
 3h00  app:bgg:sync-new                      →  Nouveautés BGG (Hot List + année)
 4h00  app:bgg:import-csv                    →  Import ZIP BGG si disponible
 */10  app:translate:descriptions            →  Traduction des descriptions (60 jeux au plus, 3 min au plus)
+0h30  app:membership:reverify               →  Revérification des adhésions auprès d'edj (F12)
 ```
+
+**Revérification des adhésions (F12, `app:membership:reverify`, 0 h 30, mode `adhesion` seulement)** : pour chaque compte `member` rattaché (hors administrateurs et dispensés) dont la fin de saison est passée ou tombe dans les 7 jours, appel `statut` d'edj avec le numéro seul. Adhésion à jour : la date de fin est repoussée. Sinon, le compte est marqué « adhésion expirée » quand la fin de saison est dépassée de plus de 7 jours (le temps du renouvellement côté association) ; avant, il reste actif. edj injoignable : l'exécution s'arrête, aucun compte n'est modifié, et la 3ᵉ nuit consécutive une alerte part à `ALERT_EMAIL`. Le passage est inscrit dans le journal des tâches (`job_run`, onglet Tâches de `/admin`) avec des compteurs seulement (vérifiés, prolongés, expirés, tolérés, en erreur), jamais un numéro ni une adresse. Aucun appel BGG : pas de `BggJobLock`. Après toute modification de `MainSchedule` : `docker compose restart worker`. À la main : `docker compose exec php php bin/console app:membership:reverify`.
 
 ### Détail de chaque tâche
 
@@ -305,14 +318,14 @@ aqoj/
 │   ├── php/                        # Dockerfile FrankenPHP (stages dev, prod, staging), Caddyfile
 │   └── node/Dockerfile             # Serveur de développement du front
 │
-├── app/                            # Symfony 8.1 — API JSON
+├── app/                            # Symfony 8.2 — API JSON
 │   ├── src/
 │   │   ├── Command/                # Commandes CLI (import et enrichissement BGG, comptes, ménage…)
 │   │   │   ├── ImportCatalogueCommand.php  # app:import:catalogue <fichier> --source=bgg
 │   │   │   ├── ImportBggCsvCommand.php     # ZIP déposé → importeur (tâche planifiée)
 │   │   │   ├── EnrichGamesPendingCommand.php
 │   │   │   ├── SyncBggNewReleasesCommand.php
-│   │   │   └── …                           # RelinkExpansions, RecomputeMechanicFamilies, SeedGames, comptes, purge
+│   │   │   └── …                           # RelinkExpansions, RecomputeTaxonomy, SeedGames, comptes, purge
 │   │   ├── Controller/             # Endpoints API
 │   │   │   ├── AuthController.php, AccountController.php
 │   │   │   ├── GameController.php          # catalogue, recherche, recommandations, accueil
@@ -322,6 +335,7 @@ aqoj/
 │   │   │   ├── GameFeedbackController.php  # retours sur les propositions, envies de jeu, historique des votes
 │   │   │   ├── SessionController.php       # parties jouées
 │   │   │   └── Admin*Controller.php        # statistiques, membres, invitations, catalogue, mappings, ludothèque de l'asso
+│   │   ├── Membership/             # Vérification d'adhésion auprès d'edj : client signé, plafonds d'échecs, mode d'inscription
 │   │   ├── Entity/                 # Game, User, UserPreference, GameSession, InvitationCode, mappings
 │   │   ├── Repository/             # Requêtes DB (dont UserGame et AssociationGame, en DBAL)
 │   │   ├── MyLudo/                 # CsvParser (export MyLudo) et Matcher (rapprochement avec le catalogue)
@@ -341,28 +355,26 @@ aqoj/
     └── src/
         ├── pages/
         │   ├── HomePage.jsx           # Accueil : table, pour votre table, nouveautés, goûts
-        │   ├── RecommendationPage.jsx # Recommandations (filtres de contexte, styles, thèmes)
+        │   ├── RecommendationPage.jsx # Recommandations (filtres de contexte, genres, univers)
         │   ├── LibraryPage.jsx        # Ludothèque (sous-onglets base/ext)
-        │   ├── ImportPage.jsx         # Import : onglets BGG, MyLudo, parties
-        │   ├── AccountPage.jsx        # Compte : numéro d'adhérent, goûts, mot de passe, données
+        │   ├── AccountPage.jsx        # Compte : adhésion, goûts, mot de passe, données
         │   ├── GameDetailPage.jsx     # Fiche jeu + extensions + similarité
         │   ├── SearchPage.jsx, SessionsPage.jsx
-        │   ├── HelpPage.jsx           # /aide — explication du moteur
+        │   ├── HelpPage.jsx           # /aide — fonctionnement du site
         │   └── Admin*.jsx             # Tableau de bord, mécaniques, thèmes
         ├── components/
         │   ├── GameCard.jsx           # Carte jeu (badge extension, % similarité)
         │   ├── TasteForm.jsx          # Questionnaire de goûts (accueil et compte)
         │   ├── ContextFilters.jsx     # Scénarios, « joué » et jauge des filtres de « À quoi on joue »
         │   ├── GameFeedback.jsx, VoteHistory.jsx  # Boutons de retour, explication, historique des votes
-        │   ├── ImportBggTab.jsx, ImportMyLudoTab.jsx  # Onglets de la page Import (rapprochement MyLudo)
+        │   ├── ImportBggTab.jsx, ImportMyLudoTab.jsx  # Import BGG (compte) et MyLudo (LibraryImportPanel, rapprochement)
         │   ├── AssociationLibraryPanel.jsx            # Contenu de la ludothèque de l'asso (admin)
         │   ├── GamePicker.jsx         # Choisir un jeu dans la base (recherche locale)
         │   └── AppShell.jsx           # Coque : rail latéral, barre d'onglets, recherche
         ├── hooks/                     # useGameFeedback, useContextFilters (filtres portés par l'adresse)
         ├── utils/
         │   ├── contexte.js            # Filtres de contexte : adresse, API, étiquettes « inconnu »
-        │   ├── engelstein.js          # Familles de mécaniques + couleurs
-        │   └── categories.js          # Catégories BGG (recherche)
+        │   └── verbes.js              # 13 verbes, 8 genres, étiquettes de format (libellés courants)
         └── api.js                     # Appels API centralisés
 ```
 
@@ -383,9 +395,13 @@ Commité, sans secret. En préproduction et production, il est **remplacé** (pa
 | `MAILER_DSN`, `MAILER_FROM` | Transport et expéditeur des e-mails | Mailpit | transport réel |
 | `ALERT_EMAIL` | Destinataire des alertes d'échec de tâche | `alerte@aqoj.test` | adresse réelle |
 | `PUBLIC_URL` | Adresse publique du site, pour les liens des e-mails (jamais déduite de l'en-tête Host) | `http://localhost:5173` | `https://<domaine>` |
-| `REGISTRATION_REQUIRES_CODE` | `1` : l'inscription exige un code d'invitation ; `0` : elle reste libre. Vide refusé | `0` | `1` |
+| `REGISTRATION_MODE` | Inscription : `adhesion` (numéro d'adhérent vérifié auprès d'edj, code en seconde voie), `code` (code obligatoire) ou `libre`. Vide refusé, valeur inconnue = `adhesion` | `libre` | `adhesion` |
+| `EDJ_URL` | Adresse du site d'edj (`https://<domaine>`), pour la vérification d'adhésion | *(vide)* | adresse d'edj |
+| `AQOJ_PARTAGE_SECRET` | Secret partagé avec edj (même valeur que côté edj), jamais committé ; absent ou `EDJ_URL` vide : vérification « momentanément impossible » | *(vide)* | `.env.prod.local` |
 | `BGG_*_CRON` | Horaires des quatre tâches BGG (heure de Paris) | 1 h, 2 h, 3 h, 4 h | décalés en préproduction |
 | `TRANSLATE_CRON` | Horaire de la traduction des descriptions | toutes les 10 min | idem |
+| `VIDEOS_SYNC_CRON` | Horaire de la synchronisation des vidéos LudoChrono (F16) | lundi 6 h | idem |
+| `YOUTUBE_API_KEY`, `LUDOCHRONO_PLAYLIST_ID` | Clé YouTube Data API et playlist LudoChrono, jamais committées ; vides, `app:videos:sync` s'arrête sans appel | *(vides)* | `.env.prod.local` |
 | `LIBRETRANSLATE_VERSION` | Version de l'image LibreTranslate | `1.9.6` | idem |
 | `APP_SECRET`, `JWT_SECRET`, `BGG_TOKEN` | Secrets applicatifs | `app/.env.local` | `.env.prod.local` |
 

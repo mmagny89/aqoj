@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { clearGameFeedback, setGameFeedback } from '../api'
+import { useMyGames } from '../context/MyGamesContext'
 
 const NOTICE_MS = 8000
 
@@ -15,6 +16,8 @@ export function useGameFeedback() {
   const [marked, setMarked] = useState(() => new Map())
   const [notice, setNotice] = useState(null)
   const timer = useRef(null)
+  const myGames = useMyGames()
+  const syncVerdict = myGames?.setVerdict
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
@@ -25,7 +28,11 @@ export function useGameFeedback() {
   }, [])
 
   // Le jeu est gardé avec son retour : la section « Mes envies » s'alimente sans attendre un rechargement.
-  const apply = (game, verdict) => setMarked(prev => new Map(prev).set(game.id, { verdict, game }))
+  // L'état commun suit aussi : les autres listes montrent le même retour.
+  const apply = (game, verdict) => {
+    setMarked(prev => new Map(prev).set(game.id, { verdict, game }))
+    syncVerdict?.(game.id, verdict)
+  }
   const persist = (game, verdict) => (verdict ? setGameFeedback(game.id, verdict) : clearGameFeedback(game.id))
 
   /* `verdict` = null retire le retour ; `previous` = le retour d'avant, pour annuler. */
@@ -36,7 +43,7 @@ export function useGameFeedback() {
       apply(game, previous)
       announce({ game, error: true })
     })
-  }, [announce])
+  }, [announce]) // eslint-disable-line react-hooks/exhaustive-deps -- `apply` ne dépend que de `syncVerdict`, stable
 
   const undo = useCallback(() => {
     if (!notice?.game) return
@@ -47,9 +54,15 @@ export function useGameFeedback() {
       apply(game, verdict)
       announce({ game, error: true })
     })
-  }, [notice, announce])
+  }, [notice, announce]) // eslint-disable-line react-hooks/exhaustive-deps -- idem
 
-  const verdictOf = useCallback((id, fromServer = null) => (marked.has(id) ? marked.get(id).verdict : fromServer), [marked])
+  // Ordre : changé ici, puis l'état commun du membre (plus frais que la liste), puis la liste.
+  const loaded = myGames?.loaded
+  const shared = myGames?.verdictOf
+  const verdictOf = useCallback(
+    (id, fromServer = null) => (marked.has(id) ? marked.get(id).verdict : loaded ? shared(id) : fromServer),
+    [marked, loaded, shared],
+  )
   const isHidden = useCallback((id) => HIDING.has(marked.get(id)?.verdict), [marked])
   // Les jeux marqués « J'aimerais jouer » depuis cette page.
   const wanted = [...marked.values()].filter(m => m.verdict === 'want_to_play').map(m => m.game)

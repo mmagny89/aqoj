@@ -3,17 +3,20 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import HomePage from './HomePage'
-import { clearGameFeedback, getForgottenGems, getHomeRecommendations, getTonightRecommendations, getWishlist, saveTable, setGameFeedback } from '../api'
+import { menuAction } from '../test/menu'
+import { clearGameFeedback, dismissRecommendation, getForgottenGems, getReceivedRecommendations, getHomeRecommendations, getTonightRecommendations, getWishlist, saveTable, setGameFeedback } from '../api'
 
 const auth = vi.hoisted(() => ({ user: null }))
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: auth.user, loading: false }) }))
-vi.mock('../api', () => ({ getHomeRecommendations: vi.fn(), getForgottenGems: vi.fn(), getTonightRecommendations: vi.fn(), saveTable: vi.fn(), setGameFeedback: vi.fn(), clearGameFeedback: vi.fn(), getWishlist: vi.fn() }))
+vi.mock('../api', () => ({ getHomeRecommendations: vi.fn(), getForgottenGems: vi.fn(), getTonightRecommendations: vi.fn(), saveTable: vi.fn(), setGameFeedback: vi.fn(), clearGameFeedback: vi.fn(), getWishlist: vi.fn(), getReceivedRecommendations: vi.fn(), dismissRecommendation: vi.fn() }))
 
 describe('HomePage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     auth.user = null
     getWishlist.mockResolvedValue([])
+    getReceivedRecommendations.mockResolvedValue([])
+    dismissRecommendation.mockResolvedValue(null)
   })
 
   it('n’a ni bouton d’envoi ni lien de recherche dans le bandeau : le filtrage est immédiat', () => {
@@ -41,6 +44,58 @@ describe('HomePage', () => {
       getTonightRecommendations.mockResolvedValue({ easy: [], popular: [] })
     })
 
+    // F23-S10 : rangée « L'asso vous conseille » (signature, mot, « Écarter » au clavier, dédoublonnage, absente si vide)
+    describe('L’asso vous conseille (F23)', () => {
+      const conseille = { id: 5, name: 'Jeu Conseillé', yearPublished: 2021, ratingBgg: 7.1, minPlayers: 2, maxPlayers: 5, playingTime: 40, complexity: 2 }
+      const reco = { id: 11, game: conseille, authorName: 'Camille', note: 'À sortir dès jeudi', createdAt: '2026-12-15T10:00:00+01:00' }
+
+      it('F23-S10 : montre la signature et le mot, et « Écarter » retire la carte au clavier', async () => {
+        getReceivedRecommendations.mockResolvedValue([reco])
+        getHomeRecommendations.mockResolvedValue({ ...froid, hasHistory: true })
+        render(<MemoryRouter><HomePage /></MemoryRouter>)
+
+        expect(await screen.findByRole('heading', { name: 'L’asso vous conseille' })).toBeInTheDocument()
+        expect(screen.getByText('Conseillé par Camille')).toBeInTheDocument()
+        expect(screen.getByText('À sortir dès jeudi')).toBeInTheDocument()
+
+        const ecarter = screen.getByRole('button', { name: /Écarter.*Jeu Conseillé/ })
+        ecarter.focus()
+        await userEvent.keyboard('{Enter}')
+
+        expect(dismissRecommendation).toHaveBeenCalledWith(11)
+        expect(screen.queryByText('Conseillé par Camille')).not.toBeInTheDocument()
+        expect(screen.queryByRole('heading', { name: 'L’asso vous conseille' })).not.toBeInTheDocument()
+      })
+
+      it('F23-S10 : rangée absente quand il n’y a rien, et jeu non répété dans les rangées suivantes', async () => {
+        getHomeRecommendations.mockResolvedValue({ ...froid, hasHistory: true })
+        const { unmount } = render(<MemoryRouter><HomePage /></MemoryRouter>)
+        expect(await screen.findByRole('tab', { name: 'Nouveautés pour vous' })).toBeInTheDocument()
+        expect(screen.queryByRole('heading', { name: 'L’asso vous conseille' })).not.toBeInTheDocument()
+        unmount()
+
+        getReceivedRecommendations.mockResolvedValue([reco])
+        getTonightRecommendations.mockResolvedValue({ easy: [], popular: [{ game: conseille, reason: '' }] })
+        render(<MemoryRouter><HomePage /></MemoryRouter>)
+        expect(await screen.findByText('Conseillé par Camille')).toBeInTheDocument()
+        await waitFor(() => expect(getTonightRecommendations).toHaveBeenCalled())
+        expect(screen.getAllByRole('link', { name: 'Jeu Conseillé' })).toHaveLength(1)
+      })
+
+      it('F23-S10 : « Pas intéressé » retire aussi la recommandation', async () => {
+        getReceivedRecommendations.mockResolvedValue([reco])
+        getHomeRecommendations.mockResolvedValue({ ...froid, hasHistory: true })
+        setGameFeedback.mockResolvedValue({})
+        render(<MemoryRouter><HomePage /></MemoryRouter>)
+        await screen.findByText('Conseillé par Camille')
+
+        await userEvent.click(await menuAction('Jeu Conseillé', 'Pas intéressé'))
+
+        expect(setGameFeedback).toHaveBeenCalledWith(5, 'not_interested')
+        expect(screen.queryByText('Conseillé par Camille')).not.toBeInTheDocument()
+      })
+    })
+
     it('propose les nouveautés BGG et renvoie au questionnaire du compte', async () => {
       getHomeRecommendations.mockResolvedValue({ ...froid, hasHistory: true })
       render(<MemoryRouter><HomePage /></MemoryRouter>)
@@ -56,15 +111,15 @@ describe('HomePage', () => {
       getHomeRecommendations.mockResolvedValue({
         ...froid,
         hasHistory: true,
-        recent: [{ game: jeu, reason: '', why: { liked: { id: 9, name: 'Catan' }, families: ['deck_building'] } }],
+        recent: [{ game: jeu, reason: '', why: { liked: { id: 9, name: 'Catan' }, families: ['cooperatif'] } }],
       })
       setGameFeedback.mockResolvedValue({})
       clearGameFeedback.mockResolvedValue(null)
       render(<MemoryRouter><HomePage /></MemoryRouter>)
 
-      expect(await screen.findByTestId('why')).toHaveTextContent(/Parce que vous avez aimé Catan, et que vous aimez la mécanique\s*:/)
+      expect(await screen.findByTestId('why')).toHaveTextContent(/Parce que vous avez aimé Catan, et que vous aimez ce style de jeu\s*:/)
 
-      await userEvent.click(screen.getByRole('button', { name: /Pas intéressé/ }))
+      await userEvent.click(await menuAction('Nouveauté Test', 'Pas intéressé'))
       expect(setGameFeedback).toHaveBeenCalledWith(1, 'not_interested')
       expect(screen.queryByRole('link', { name: 'Nouveauté Test' })).not.toBeInTheDocument()
       expect(screen.getByText(/« Nouveauté Test » ne vous sera plus proposé/)).toBeInTheDocument()
@@ -85,15 +140,16 @@ describe('HomePage', () => {
       const onglet = await screen.findByRole('tab', { name: 'Mes envies de jeu (1)' })
       expect(onglet).toHaveAttribute('aria-selected', 'true')
       expect(screen.getByRole('link', { name: 'Jeu Convoité' })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: /J’aimerais jouer : Jeu Convoité/ })).toHaveAttribute('aria-pressed', 'true')
+      const envieActive = await menuAction('Jeu Convoité', 'J’aimerais jouer')
+      expect(envieActive).toHaveAttribute('aria-pressed', 'true')
 
       // Retirer l'envie vide la liste ; l'onglet disparaît.
-      await userEvent.click(screen.getByRole('button', { name: /J’aimerais jouer : Jeu Convoité/ }))
+      await userEvent.click(envieActive)
       expect(clearGameFeedback).toHaveBeenCalledWith(7)
       expect(screen.queryByRole('tab', { name: /Mes envies de jeu/ })).not.toBeInTheDocument()
 
       // Marquer une nouveauté l'ajoute à la liste sans rechargement.
-      await userEvent.click(screen.getByRole('button', { name: /J’aimerais jouer : Nouveauté Test/ }))
+      await userEvent.click(await menuAction('Nouveauté Test', 'J’aimerais jouer'))
       expect(setGameFeedback).toHaveBeenCalledWith(1, 'want_to_play')
       expect(await screen.findByRole('tab', { name: 'Mes envies de jeu (1)' })).toBeInTheDocument()
     })
@@ -102,8 +158,8 @@ describe('HomePage', () => {
       getHomeRecommendations.mockResolvedValue(froid)
       render(<MemoryRouter><HomePage /></MemoryRouter>)
 
-      expect(await screen.findByRole('link', { name: /^Renseigner mon compte BGG/ })).toHaveAttribute('href', '/importer?onglet=bgg')
-      expect(screen.getByRole('link', { name: /^Importer ma ludothèque MyLudo/ })).toHaveAttribute('href', '/importer?onglet=myludo')
+      expect(await screen.findByRole('link', { name: /^Renseigner mon compte BGG/ })).toHaveAttribute('href', '/compte#bgg')
+      expect(screen.getByRole('link', { name: /^Importer ma ludothèque MyLudo/ })).toHaveAttribute('href', '/ludotheque?import=myludo')
       expect(screen.getByRole('link', { name: /^Enregistrer des parties/ })).toHaveAttribute('href', '/parties')
       expect(screen.getByRole('link', { name: 'Ou choisir mes goûts' })).toHaveAttribute('href', '/compte#gouts')
       expect(screen.queryByRole('link', { name: 'Choisir mes goûts' })).not.toBeInTheDocument()
@@ -140,7 +196,7 @@ describe('HomePage', () => {
     it('regroupe nouveautés, oubliés et époques en onglets', async () => {
       const ancien = { ...jeu, id: 2, name: 'Jeu Oublié' }
       const classique = { ...jeu, id: 3, name: 'Jeu Classique' }
-      getHomeRecommendations.mockResolvedValue({ ...froid, coldStart: false, families: ['cooperation'], declared: ['cooperation'], byDecade: { Classiques: [{ game: classique, reason: 'Culte' }] } })
+      getHomeRecommendations.mockResolvedValue({ ...froid, coldStart: false, families: ['cooperatif'], declared: ['cooperatif'], byDecade: { Classiques: [{ game: classique, reason: 'Culte' }] } })
       getForgottenGems.mockResolvedValue([{ game: ancien, reason: 'Pas joué depuis un an' }])
       render(<MemoryRouter><HomePage /></MemoryRouter>)
 
@@ -163,7 +219,7 @@ describe('HomePage', () => {
 
   describe('connecté : pour votre table', () => {
     const jeu = (id, name) => ({ id, name, yearPublished: 2024, ratingBgg: 7.5, minPlayers: 2, maxPlayers: 4, playingTime: 30, complexity: 2 })
-    const reco = { families: ['cooperation'], recent: [], byDecade: {}, coldStart: false, declared: ['cooperation'] }
+    const reco = { families: ['cooperatif'], recent: [], byDecade: {}, coldStart: false, declared: ['cooperatif'] }
 
     beforeEach(() => {
       auth.user = { id: 1, email: 'a@example.test' }
@@ -254,7 +310,7 @@ describe('HomePage', () => {
     })
 
     it('invite à renseigner ses goûts quand le profil vient de l’historique, et se tait une semaine après « Plus tard »', async () => {
-      getHomeRecommendations.mockResolvedValue({ ...reco, declared: [], families: ['auction'] })
+      getHomeRecommendations.mockResolvedValue({ ...reco, declared: [], families: ['duo'] })
       const { unmount } = render(<MemoryRouter><HomePage /></MemoryRouter>)
 
       expect(await screen.findByRole('link', { name: 'Choisir mes goûts' })).toHaveAttribute('href', '/compte#gouts')

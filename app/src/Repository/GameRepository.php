@@ -6,6 +6,8 @@ namespace App\Repository;
 
 use App\Entity\Game;
 use App\Entity\User;
+use App\Service\ActionVerbs;
+use App\Service\AudienceFamilies;
 use App\Service\ContextFilters;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
@@ -58,10 +60,36 @@ class GameRepository extends ServiceEntityRepository
     }
 
     /**
-     * Pool pour les recommandations : uniquement les jeux de la collection de l'utilisateur.
-     * Les moteurs/joueurs/durée sont des filtres durs — le scoring gère le reste.
+     * Conditions d'un filtre `families=` / `verbs=` : une famille grand public lit `audience_families`, un verbe lit
+     * `action_verbs` ; une clé inconnue est ignorée (jamais de filtre sur une donnée absente). Les fragments sont
+     * constants, la valeur passe en paramètre. Rend la condition (OU entre clés) ou null, et complète `$params`.
      *
-     * @param string[] $familyKeys filtre dur sur mechanic_families (engines + support) si non vide
+     * @param list<mixed> $keys
+     * @param list<mixed> $params
+     */
+    private static function taxonomyCondition(array $keys, array &$params): ?string
+    {
+        $clauses = [];
+        foreach ($keys as $key) {
+            $key = \is_string($key) ? $key : null;
+            if (AudienceFamilies::isKey($key)) {
+                $clauses[] = 'g.audience_families::jsonb @> ?::jsonb';
+            } elseif (ActionVerbs::isVerb($key)) {
+                $clauses[] = 'g.action_verbs::jsonb @> ?::jsonb';
+            } else {
+                continue;
+            }
+            $params[] = json_encode([$key]);
+        }
+
+        return [] === $clauses ? null : '('.implode(' OR ', $clauses).')';
+    }
+
+    /**
+     * Pool pour les recommandations : uniquement les jeux de la collection de l'utilisateur.
+     * Les familles et verbes/joueurs/durée sont des filtres durs — le scoring gère le reste.
+     *
+     * @param string[] $familyKeys filtre sur familles grand public et verbes d'action si non vide
      */
     public function findUserCollectionForRecommendation(
         User $user,
@@ -78,11 +106,9 @@ class GameRepository extends ServiceEntityRepository
         $params = [$user->getId()];
 
         if (!empty($familyKeys)) {
-            // Cherche dans mechanic_families (contient engines + support)
-            $jsonClauses = array_map(static fn ($k) => 'g.mechanic_families::jsonb @> ?::jsonb', $familyKeys);
-            $conditions[] = '('.implode(' OR ', $jsonClauses).')';
-            foreach ($familyKeys as $key) {
-                $params[] = json_encode([$key]);
+            $taxonomy = self::taxonomyCondition($familyKeys, $params);
+            if (null !== $taxonomy) {
+                $conditions[] = $taxonomy;
             }
         }
 
@@ -152,7 +178,7 @@ class GameRepository extends ServiceEntityRepository
      * Jeux hors collection de l'utilisateur, filtrés par critères.
      * Triés par note BGG décroissante — scoring simple côté service.
      *
-     * @param string[] $familyKeys filtre dur sur mechanic_families si non vide
+     * @param string[] $familyKeys filtre sur familles grand public et verbes d'action si non vide
      * @param bool     $library    true : seulement les jeux de la ludothèque de l'association ou d'un membre
      */
     public function findDiscoverForRecommendation(
@@ -202,10 +228,9 @@ class GameRepository extends ServiceEntityRepository
         }
 
         if (!empty($familyKeys)) {
-            $jsonClauses = array_map(static fn ($k) => 'g.mechanic_families::jsonb @> ?::jsonb', $familyKeys);
-            $conditions[] = '('.implode(' OR ', $jsonClauses).')';
-            foreach ($familyKeys as $key) {
-                $params[] = json_encode([$key]);
+            $taxonomy = self::taxonomyCondition($familyKeys, $params);
+            if (null !== $taxonomy) {
+                $conditions[] = $taxonomy;
             }
         }
 
@@ -614,24 +639,34 @@ class GameRepository extends ServiceEntityRepository
     }
 
     /**
-     * Filtre par moteur(s) central(aux) (colonne JSON detected_engines) + critères optionnels.
+     * Filtre par verbe(s) d'action (colonne JSON action_verbs) + critères optionnels.
      * Utilise DBAL pour le @> opérateur PostgreSQL sur jsonb.
      *
-     * @param string[] $engineKeys ex: ['worker_placement', 'deck_building']
+     * @param string[] $verbKeys ex: ['ouvriers', 'paquet']
      */
-    public function findByEngines(array $engineKeys, ?int $players, ?int $maxTime, int $page = 1, int $limit = 50): array
+    public function findByVerbs(array $verbKeys, ?int $players, ?int $maxTime, int $page = 1, int $limit = 50, array $categories = []): array
     {
         $conn = $this->getEntityManager()->getConnection();
         $conditions = ['is_expansion = false'];
         $params = [];
 
-        if (!empty($engineKeys)) {
+        if (!empty($verbKeys)) {
             $jsonClauses = [];
-            foreach ($engineKeys as $key) {
-                $jsonClauses[] = 'detected_engines::jsonb @> ?::jsonb';
+            foreach ($verbKeys as $key) {
+                $jsonClauses[] = 'action_verbs::jsonb @> ?::jsonb';
                 $params[] = json_encode([$key]);
             }
             $conditions[] = '('.implode(' OR ', $jsonClauses).')';
+        }
+
+        // Un univers regroupe des catégories BGG : OU entre elles, ET avec les verbes.
+        if (!empty($categories)) {
+            $catClauses = [];
+            foreach ($categories as $category) {
+                $catClauses[] = 'categories::jsonb @> ?::jsonb';
+                $params[] = json_encode([$category]);
+            }
+            $conditions[] = '('.implode(' OR ', $catClauses).')';
         }
 
         if (null !== $players) {
@@ -680,13 +715,13 @@ class GameRepository extends ServiceEntityRepository
 
     /**
      * Trouve des candidats similaires à un jeu de référence.
-     * Filtre sur les familles mécaniques pour ne pas scanner toute la table.
+     * Filtre sur les verbes d'action pour ne pas scanner toute la table.
      *
      * @return Game[]
      */
     public function findSimilarCandidates(Game $ref, int $limit = 30): array
     {
-        $families = $ref->getMechanicFamilies();
+        $families = $ref->getActionVerbs();
         $conn = $this->getEntityManager()->getConnection();
 
         $conditions = [
@@ -702,16 +737,17 @@ class GameRepository extends ServiceEntityRepository
         $orderParams = [];
         // Les jeux qui partagent le plus de familles passent d'abord (puis la note) : classés par la seule note,
         // le lot se remplissait de grands classiques à peine apparentés.
-        $shared = '0';
+        // `0::int` et non `0` : un entier nu dans ORDER BY désigne une colonne par sa position (erreur 42P10).
+        $shared = '0::int';
 
         if (!empty($families)) {
-            $jsonClauses = array_map(static fn ($k) => 'g.mechanic_families::jsonb @> ?::jsonb', $families);
+            $jsonClauses = array_map(static fn ($k) => 'g.action_verbs::jsonb @> ?::jsonb', $families);
             $conditions[] = '('.implode(' OR ', $jsonClauses).')';
             foreach ($families as $key) {
                 $params[] = json_encode([$key]);
             }
             $placeholders = implode(',', array_fill(0, \count($families), '?'));
-            $shared = "(SELECT COUNT(*) FROM jsonb_array_elements_text(g.mechanic_families::jsonb) fam WHERE fam IN ({$placeholders}))";
+            $shared = "(SELECT COUNT(*) FROM jsonb_array_elements_text(g.action_verbs::jsonb) fam WHERE fam IN ({$placeholders}))";
             $orderParams = array_values($families);
         }
 

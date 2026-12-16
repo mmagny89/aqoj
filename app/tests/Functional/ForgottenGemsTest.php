@@ -49,7 +49,7 @@ final class ForgottenGemsTest extends ApiTestCase
     private function jeu(Connection $conn, string $nom, bool $extension): void
     {
         $conn->executeStatement(
-            "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, year_published, rating_bgg, users_rated, is_expansion, mechanic_families, created_at)
+            "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics, year_published, rating_bgg, users_rated, is_expansion, action_verbs, created_at)
              VALUES (?, ?, 2, 4, 45, 2.0, '[]', '[\"Dice Rolling\"]', 2015, 7.5, 1000, ?, '[]', NOW())",
             ['zz'.md5($nom), $nom, $extension ? 't' : 'f'],
         );

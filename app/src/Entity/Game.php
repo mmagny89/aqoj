@@ -116,6 +116,10 @@ class Game implements \JsonSerializable
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $descriptionFrAttemptAt = null;
 
+    // F15 : mot de l'asso (texte brut, 280 caractères au plus, contrainte CHECK en base) ; propre à ce site
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $associationNote = null;
+
     // Éditeur de l'édition d'origine (l'année d'origine est yearPublished) : propre à ce site, hors du groupe publié à BG-TCG
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $publisherOriginal = null;
@@ -167,19 +171,27 @@ class Game implements \JsonSerializable
     #[ORM\Column(options: ['default' => false])]
     private bool $isExpansion = false;
 
-    #[ORM\Column(type: 'json')]
-    #[Groups(['catalogue:read'])]
-    private array $mechanicFamilies = [];
+    /**
+     * Verbes d'action (F05), du plus au moins représenté. Hors du groupe `catalogue:read` (publié à BG-TCG).
+     *
+     * @var string[]
+     */
+    #[ORM\Column(type: 'json', options: ['default' => '[]'])]
+    private array $actionVerbs = [];
 
-    /** Moteurs centraux détectés automatiquement (sous-ensemble de mechanicFamilies, isCentralCapable=true) */
-    #[ORM\Column(type: 'json')]
-    #[Groups(['catalogue:read'])]
-    private array $detectedEngines = [];
+    #[ORM\Column(options: ['default' => false])]
+    private bool $isSolo = false;
 
-    /** Moteur principal validé manuellement par un admin (écrase detectedEngines pour l'affichage) */
-    #[ORM\Column(length: 50, nullable: true)]
-    #[Groups(['catalogue:read'])]
-    private ?string $primaryEngine = null;
+    #[ORM\Column(options: ['default' => false])]
+    private bool $isCampaign = false;
+
+    /**
+     * Familles grand public (F01), trois au plus, calculées côté serveur. Hors du groupe `catalogue:read`.
+     *
+     * @var string[]
+     */
+    #[ORM\Column(type: 'json', options: ['default' => '[]'])]
+    private array $audienceFamilies = [];
 
     #[ORM\Column(nullable: true)]
     #[Groups(['catalogue:read'])]
@@ -285,10 +297,10 @@ class Game implements \JsonSerializable
             'bggRank' => $this->bggRank,
             'usersRated' => $this->usersRated,
             'isExpansion' => $this->isExpansion,
-            'mechanicFamilies' => $this->mechanicFamilies,
-            'detectedEngines' => $this->detectedEngines,
-            'primaryEngine' => $this->primaryEngine,
-            'displayEngines' => $this->getDisplayEngines(),
+            'actionVerbs' => $this->actionVerbs,
+            'isSolo' => $this->isSolo,
+            'isCampaign' => $this->isCampaign,
+            'audienceFamilies' => $this->audienceFamilies,
             'minAge' => $this->minAge,
             'bestPlayers' => $this->bestPlayers,
             'recommendedPlayers' => $this->recommendedPlayers,
@@ -416,6 +428,18 @@ class Game implements \JsonSerializable
     public function hasFreshTranslation(): bool
     {
         return null !== $this->descriptionFr && null !== $this->description && $this->descriptionFrHash === md5($this->description);
+    }
+
+    public function getAssociationNote(): ?string
+    {
+        return $this->associationNote;
+    }
+
+    public function setAssociationNote(?string $note): static
+    {
+        $this->associationNote = $note;
+
+        return $this;
     }
 
     public function getDescriptionFr(): ?string
@@ -619,38 +643,54 @@ class Game implements \JsonSerializable
         return $this;
     }
 
-    public function getMechanicFamilies(): array
+    /** @return string[] */
+    public function getActionVerbs(): array
     {
-        return $this->mechanicFamilies;
+        return $this->actionVerbs;
     }
 
-    public function setMechanicFamilies(array $families): static
+    /** @param string[] $verbs */
+    public function setActionVerbs(array $verbs): static
     {
-        $this->mechanicFamilies = $families;
+        $this->actionVerbs = $verbs;
 
         return $this;
     }
 
-    public function getDetectedEngines(): array
+    public function isSolo(): bool
     {
-        return $this->detectedEngines;
+        return $this->isSolo;
     }
 
-    public function setDetectedEngines(array $engines): static
+    public function setIsSolo(bool $isSolo): static
     {
-        $this->detectedEngines = $engines;
+        $this->isSolo = $isSolo;
 
         return $this;
     }
 
-    public function getPrimaryEngine(): ?string
+    public function isCampaign(): bool
     {
-        return $this->primaryEngine;
+        return $this->isCampaign;
     }
 
-    public function setPrimaryEngine(?string $engine): static
+    public function setIsCampaign(bool $isCampaign): static
     {
-        $this->primaryEngine = $engine;
+        $this->isCampaign = $isCampaign;
+
+        return $this;
+    }
+
+    /** @return string[] */
+    public function getAudienceFamilies(): array
+    {
+        return $this->audienceFamilies;
+    }
+
+    /** @param string[] $families */
+    public function setAudienceFamilies(array $families): static
+    {
+        $this->audienceFamilies = $families;
 
         return $this;
     }
@@ -741,15 +781,5 @@ class Game implements \JsonSerializable
         $this->bggType = $t;
 
         return $this;
-    }
-
-    /** Retourne le(s) moteur(s) à afficher : primaryEngine s'il est défini, sinon detectedEngines */
-    public function getDisplayEngines(): array
-    {
-        if (null !== $this->primaryEngine) {
-            return [$this->primaryEngine];
-        }
-
-        return $this->detectedEngines;
     }
 }

@@ -1,9 +1,13 @@
+import { useCallback, useState } from 'react'
+import { AwardIcon } from './icons'
 import { Link } from 'react-router-dom'
-import { familyLabel, familyColor, SUPPORT_COLOR, isEngine } from '../utils/engelstein'
-import { AddPlayIcon } from './icons'
+import { familyLabel } from '../utils/verbes'
 import { gameImage } from '../utils/game'
 import { fitBadge, unknownFields } from '../utils/contexte'
-import { FeedbackButtons, WhyLine } from './GameFeedback'
+import { WhyLine } from './GameFeedback'
+import GameActions from './GameActions'
+import { clearGameFeedback, setGameFeedback } from '../api'
+import { useMyGames } from '../context/MyGamesContext'
 
 /* Fond de la pastille d'un jeu sans image : une couleur de la charte, stable pour un même jeu. */
 const COVER_COLORS = ['bg-brand-red', 'bg-brand-yellow', 'bg-[#8fbf9a]', 'bg-board-deep']
@@ -24,25 +28,43 @@ export function weightDots(complexity) {
   return '●'.repeat(level) + '○'.repeat(5 - level)
 }
 
-/* `context` : filtres de contexte actifs ; la carte dit si le jeu est idéal à ce nombre de joueurs et sur quoi on ne sait rien de lui. */
-export default function GameCard({ game, rank, onAddSession, userRating, owned, similarity, why, verdict, onFeedback, context }) {
+/* `context` : filtres de contexte actifs ; la carte dit si le jeu est idéal à ce nombre de joueurs et sur quoi on ne sait rien de lui.
+   `owned` (booléen) ajoute le bouton « Je l'ai » / « Je ne l'ai plus » ; `onOwnedChange(next)` prévient la page quand l'API a accepté.
+   Sans `owned` ni `onFeedback`, la carte prend la possession et le retour chargés pour le membre (`MyGamesContext`) : toutes
+   les listes offrent ainsi les mêmes actions (`GameActions`). `onFeedback` reste celui de la page quand elle doit retirer un jeu écarté. */
+export default function GameCard({ game, onAddSession, userRating, owned, similarity, why, verdict, onFeedback, context, onOwnedChange }) {
+  const [ownedNow, setOwnedNow] = useState(owned)
+  // La page peut changer la possession d'ailleurs (scan en série, F28) : la carte suit.
+  const [ownedGiven, setOwnedGiven] = useState(owned)
+  if (owned !== ownedGiven) {
+    setOwnedGiven(owned)
+    setOwnedNow(owned)
+  }
+  const myGames = useMyGames()
+  const ownedKnown = owned !== undefined ? ownedNow : myGames?.isOwned(game.id)
+
+  // Retour enregistré directement quand la page ne gère pas les retours : rien n'est retiré de la liste.
+  const sendDirect = useCallback((g, next, previous) => {
+    myGames?.setVerdict(g.id, next)
+    const call = next ? setGameFeedback(g.id, next) : clearGameFeedback(g.id)
+    call.catch(() => myGames?.setVerdict(g.id, previous))
+  }, [myGames])
+  const feedback = onFeedback ?? (myGames?.loaded ? sendDirect : null)
+  const verdictNow = onFeedback ? verdict : myGames?.verdictOf(game.id) ?? null
+
   const image = gameImage(game)
   const playerRange =
     game.minPlayers === game.maxPlayers
       ? game.minPlayers
       : `${game.minPlayers}–${game.maxPlayers}`
 
-  /* Badges mécaniques */
-  const engines  = game.displayEngines ?? []
-  const fallback = engines.length === 0
-    ? (game.mechanicFamilies ?? []).filter(f => !isEngine(f)).slice(0, 2)
-    : []
-  const badges = engines.length > 0 ? engines : fallback
+  /* Familles grand public (trois au plus, ordre de l'API) ; un jeu sans famille n'affiche rien. */
+  const families = game.audienceFamilies ?? []
   const fit = context ? fitBadge(game, context) : null
   const unknown = context ? unknownFields(game, context) : []
 
   return (
-    <article className="token-card group relative h-full">
+    <article data-tip-bounds className="token-card group relative h-full">
       {/* ── Image ────────────────────────────────────────────────────── */}
       <div className={`relative aspect-4/3 shrink-0 overflow-hidden border-b-[3px] border-ink ${image ? 'bg-cream' : coverColor(game)}`}>
         {image ? (
@@ -58,8 +80,12 @@ export default function GameCard({ game, rank, onAddSession, userRating, owned, 
           </div>
         )}
 
-        {rank != null && (
-          <span className="badge absolute left-2.5 top-2.5 bg-paper">#{rank}</span>
+        {/* Conseillé par l'asso : une médaille à la place de l'ancien rang, le nom passe en texte caché et en infobulle. */}
+        {(game.associationRecommendation || myGames?.isRecommended(game.id)) && (
+          <span title="Conseillé par l’asso" className="badge absolute left-2.5 top-2.5 bg-brand-yellow !px-1.5">
+            <AwardIcon aria-hidden="true" width={18} height={18} />
+            <span className="sr-only">Conseillé par l’asso</span>
+          </span>
         )}
 
         {/* Note BGG, ou % de ressemblance quand il est fourni */}
@@ -69,9 +95,17 @@ export default function GameCard({ game, rank, onAddSession, userRating, owned, 
           <span className="badge absolute right-2.5 top-2.5 bg-paper">★ {game.ratingBgg.toFixed(1)}</span>
         ) : null}
 
-        {owned != null && (
-          <span className={`badge absolute bottom-2.5 left-2.5 ${owned ? 'bg-brand-green text-paper' : 'bg-paper'}`}>
-            {owned ? '✓ Possédé' : 'Non possédé'}
+        {/* « Idéal à N » et, discret, « ? » quand BGG ne dit rien d'un filtre actif (le jeu reste affiché) :
+            posés sur l'image, pour ne pas s'ajouter aux étiquettes du texte. Le détail est en infobulle et en texte caché. */}
+        {(fit || unknown.length > 0) && (
+          <span className="absolute bottom-2.5 left-2.5 flex gap-1">
+            {fit && <span className="badge bg-brand-green text-paper">{fit}</span>}
+            {unknown.length > 0 && (
+              <span title={unknown.join(' · ')} className="badge bg-paper !px-2">
+                <span aria-hidden="true">?</span>
+                {unknown.map(label => <span key={label} className="sr-only">{label}</span>)}
+              </span>
+            )}
           </span>
         )}
 
@@ -108,42 +142,22 @@ export default function GameCard({ game, rank, onAddSession, userRating, owned, 
           )}
         </p>
 
-        {(fit || unknown.length > 0) && (
-          <p className="flex flex-wrap gap-1">
-            {fit && <span className="badge bg-brand-green text-paper">{fit}</span>}
-            {unknown.map(label => <span key={label} className="badge bg-cream">{label}</span>)}
-          </p>
-        )}
-
-        {badges.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {badges.map(f => (
-              <span
-                key={f}
-                className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
-                  engines.length > 0 ? familyColor(f) : SUPPORT_COLOR
-                }`}
-              >
-                {familyLabel(f)}
-              </span>
-            ))}
-          </div>
+        {families.length > 0 && (
+          <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
+            {families.map(f => <li key={f} className="badge bg-cream">{familyLabel(f)}</li>)}
+          </ul>
         )}
 
         <WhyLine why={why} />
 
-        {onAddSession && (
-          <button
-            type="button"
-            onClick={() => onAddSession(game)}
-            className="relative z-10 mt-auto inline-flex min-h-11 items-center gap-1.5 text-left text-sm font-bold text-brand-blue underline underline-offset-4"
-          >
-            <AddPlayIcon aria-hidden="true" className="h-5 w-5 shrink-0" />
-            Enregistrer une partie
-          </button>
-        )}
-
-        {onFeedback && <FeedbackButtons game={game} verdict={verdict} onFeedback={onFeedback} />}
+        <GameActions
+          game={game}
+          owned={ownedKnown}
+          onOwnedChange={(next) => { setOwnedNow(next); onOwnedChange?.(next) }}
+          verdict={verdictNow}
+          onFeedback={feedback}
+          onAddSession={onAddSession}
+        />
       </div>
     </article>
   )

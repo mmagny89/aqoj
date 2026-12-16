@@ -42,6 +42,18 @@ class AccountController extends AbstractController
                  WHERE s.user_id = ? ORDER BY s.played_at DESC',
                 [$id],
             ),
+            'feedback' => $connection->fetchAllAssociative(
+                'SELECT g.bgg_id AS "bggId", g.name, f.verdict, f.source, f.created_at AS "createdAt"
+                 FROM game_feedback f JOIN game g ON g.id = f.game_id
+                 WHERE f.user_id = ? ORDER BY f.created_at DESC',
+                [$id],
+            ),
+            'barcodeProposals' => $connection->fetchAllAssociative(
+                'SELECT p.code, g.bgg_id AS "bggId", g.name, p.created_at AS "createdAt"
+                 FROM barcode_proposal p JOIN game g ON g.id = p.game_id
+                 WHERE p.user_id = ? ORDER BY p.created_at DESC',
+                [$id],
+            ),
             'preferences' => $connection->fetchAssociative(
                 'SELECT top_engines AS "topEngines", top_support AS "topSupport", ranked_families AS "rankedFamilies", top_categories AS "topCategories",
                         declared_families AS "declaredFamilies", table_players AS "tablePlayers", table_max_time AS "tableMaxTime"
@@ -55,9 +67,19 @@ class AccountController extends AbstractController
     }
 
     #[Route('/api/user/account', name: 'api_user_account_delete', methods: ['DELETE'])]
-    public function delete(Request $request, Connection $connection): JsonResponse
+    public function delete(Request $request, Connection $connection, RateLimiterFactoryInterface $loginLimiter): JsonResponse
     {
         $user = $this->currentUser();
+
+        // Même plafond que le changement de mot de passe (clé commune) : un jeton volé ne sert pas à deviner le mot de passe.
+        $limit = $loginLimiter->create('mdp-'.$user->getId())->consume();
+        if (!$limit->isAccepted()) {
+            return $this->json(
+                ['error' => 'Trop de tentatives. Réessayez dans quelques minutes.'],
+                429,
+                ['Retry-After' => (string) max(1, $limit->getRetryAfter()->getTimestamp() - time())],
+            );
+        }
 
         $data = json_decode($request->getContent(), true);
         $password = \is_array($data) ? (string) ($data['password'] ?? '') : '';
@@ -117,39 +139,6 @@ class AccountController extends AbstractController
         }
 
         return $this->json(['token' => $jwt->generateToken($user), 'user' => $user]);
-    }
-
-    /** Numéro d'adhérent à l'association (EDJ-0001) : saisi par la personne, non vérifié auprès de l'association. */
-    #[Route('/api/user/member-number', name: 'api_user_member_number', methods: ['PATCH'])]
-    public function memberNumber(Request $request, EntityManagerInterface $em): JsonResponse
-    {
-        $user = $this->currentUser();
-
-        $data = json_decode($request->getContent(), true);
-        $raw = trim((string) (\is_array($data) ? ($data['memberNumber'] ?? '') : ''));
-
-        $number = null;
-        if ('' !== $raw) {
-            $number = self::normalizeMemberNumber($raw);
-            if (null === $number) {
-                return $this->json(['error' => "Numéro d'adhérent illisible : il ressemble à EDJ-0123."], 422);
-            }
-        }
-
-        $user->setMemberNumber($number);
-        $em->flush();
-
-        return $this->json($user);
-    }
-
-    /** « edj 123 », « EDJ-0123 » ou « 123 » donnent EDJ-0123 ; tout le reste est refusé. */
-    public static function normalizeMemberNumber(string $raw): ?string
-    {
-        $compact = strtoupper((string) preg_replace('/[\s\-]+/', '', $raw));
-
-        return 1 === preg_match('/^(?:EDJ)?(\d{1,12})$/', $compact, $m)
-            ? 'EDJ-'.str_pad($m[1], 4, '0', \STR_PAD_LEFT)
-            : null;
     }
 
     private function currentUser(): User

@@ -71,7 +71,7 @@ porte() {
 		return
 	fi
 	local id
-	id="porte-$(printf '%s' "$nom" | tr -cd 'A-Za-z0-9' | cut -c1-40)"
+	id="porte-$(printf '%s' "$nom" | sed -e 's/é/e/g' -e 's/è/e/g' -e 's/ê/e/g' -e 's/É/E/g' -e 's/à/a/g' -e 's/ô/o/g' -e 's/î/i/g' -e 's/ç/c/g' | LC_ALL=C tr -cs 'A-Za-z0-9' '-' | cut -c1-40 | sed 's/-*$//')"
 	signal debut test "$id"
 	if "$@" > "$journal" 2>&1; then
 		signal fin test "$id"
@@ -92,6 +92,8 @@ porte "Audit des dépendances" '[ -f composer.lock ]' ci composer audit --abando
 porte "Style (PHP CS Fixer)" '[ -x vendor/bin/php-cs-fixer ] && ls .php-cs-fixer*.php > /dev/null 2>&1' ci vendor/bin/php-cs-fixer fix --dry-run --diff
 porte "Analyse statique (PHPStan)" '[ -x vendor/bin/phpstan ]' ci sh -c 'APP_DEBUG=1 php bin/console cache:warmup --env=dev && vendor/bin/phpstan analyse --no-progress'
 porte "Frontières du code (Deptrac)" '[ -x vendor/bin/deptrac ] && [ -f deptrac.yaml ]' ci vendor/bin/deptrac analyse --no-progress
+# Noyau seul (I2) : seulement un projet à modules (src/Module) ; APP_MODULES=0 décharge les modules.
+porte "Noyau seul, sans module (APP_MODULES=0)" '[ -f bin/console ] && [ -d src/Module ]' ci env APP_MODULES=0 php bin/console lint:container
 porte "Base de test créée et migrée" '[ -f bin/console ] && [ -d migrations ]' ci sh -c 'php bin/console doctrine:database:create --env=test --if-not-exists --no-interaction && php bin/console doctrine:migrations:migrate --env=test --no-interaction'
 # En parallèle quand le projet le prévoit (tests/parallel.sh et ParaTest), sinon en séquence ; la CI
 # GitHub reste séquentielle.
