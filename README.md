@@ -55,6 +55,9 @@ Plateforme de découverte et de recommandation de jeux de société pour les mem
 - **Mes envies de jeu** (premier onglet, absent s'il est vide) : les jeux marqués « J'aimerais jouer » ; enregistrer une partie sur un jeu le retire de la liste.
 - Un même jeu ne s'affiche qu'une fois sur la page.
 
+### On joue à plusieurs ? (`/groupe`)
+Depuis l'accueil ou « Ce soir » : un membre décrit 1 à 8 invités, chacun par 1 à 6 jeux repères aimés, et obtient 20 jeux au plus qui conviennent au groupe. Ses jeux écartés ou déjà joués sont exclus. Rien n'est enregistré.
+
 ### Mes goûts (questionnaire)
 - Jusqu'à six genres (les huit genres grand public : Enfants, Coopératif, Duo, Enquête, Ambiance, Rapide, Familial, Stratégie), à remplir sur l'accueil (démarrage à froid) ou dans **Mon compte → Mes goûts**, où on peut aussi tout effacer.
 - Ils passent **avant** les goûts déduits de l'historique (notes, parties aimées), qui les complètent jusqu'à quatre clés (façons de jouer ou genres) ; le recalcul des préférences ne les efface jamais.

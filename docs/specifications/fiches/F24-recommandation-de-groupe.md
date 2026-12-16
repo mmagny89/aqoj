@@ -1,6 +1,6 @@
 # F24 — Recommandation de groupe
 
-Statut : validée · Taille : M · Dépend de : F19, F20 (grille de jeux repères), F21 (moteur et filtres de contexte)
+Statut : livrée · Taille : M · Dépend de : F19, F20 (grille de jeux repères), F21 (moteur et filtres de contexte)
 
 ## Récit
 En tant que membre, je veux décrire les personnes présentes par quelques jeux qu'elles aiment, afin d'obtenir des jeux qui plaisent à tout le monde sans connaître les comptes des autres.
@@ -19,32 +19,37 @@ En tant que membre, je veux décrire les personnes présentes par quelques jeux 
 - `PrivacyPage.jsx` : une phrase (invités éphémères, rien conservé), date `updated`.
 
 ## Critères d'acceptation
-- [ ] 2 invités décrits par des jeux repères : des jeux sont rendus, sans les jeux écartés ou déjà joués par le membre
-- [ ] Les jeux de l'asso passent avant les autres à score proche (bonus)
-- [ ] Aucune table ni ligne créée par l'appel ; aucun invité ni identifiant de jeu dans les journaux
-- [ ] 0 invité, 9 invités, 0 ou 7 jeux par invité, identifiant inconnu, extension : 422
-- [ ] Membre sans profil : le résultat vient des invités seuls
-- [ ] Un invité à profil vide ne fait pas disparaître tous les jeux
-- [ ] « Plaît à tout le monde » présent seulement si le minimum atteint 25
-- [ ] La réponse ne contient aucun score, aucun nom de membre, aucun possesseur
-- [ ] 61ᵉ appel de l'heure : 429 ; anonyme : 401
-- [ ] 390 px et bureau, ajout et retrait d'invité au clavier, aucun débordement horizontal
+- [x] 2 invités décrits par des jeux repères : des jeux sont rendus, sans les jeux écartés ou déjà joués par le membre
+- [x] Les jeux de l'asso passent avant les autres à score proche (bonus)
+- [x] Aucune table ni ligne créée par l'appel ; aucun invité ni identifiant de jeu dans les journaux
+- [x] 0 invité, 9 invités, 0 ou 7 jeux par invité, identifiant inconnu, extension : 422
+- [x] Membre sans profil : le résultat vient des invités seuls
+- [x] Un invité à profil vide ne fait pas disparaître tous les jeux
+- [x] « Plaît à tout le monde » présent seulement si le minimum atteint 25
+- [x] La réponse ne contient aucun score, aucun nom de membre, aucun possesseur
+- [x] 61ᵉ appel de l'heure : 429 ; anonyme : 401
+- [x] 390 px et bureau, ajout et retrait d'invité au clavier, aucun débordement horizontal
 
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F24-S01 | Nominal | membre + 2 invités · POST · ≤ 20 jeux, ceux déjà joués par le membre absents | F | |
-| F24-S02 | Nominal | invités aimant des jeux coopératifs · résultat · jeux coopératifs en tête | F | |
-| F24-S03 | Données | appel · aucune écriture en base, journaux sans invités | F | |
-| F24-S04 | Limites | 1 et 8 invités acceptés ; 0 et 9 · 422 ; 6 jeux acceptés, 7 · 422 | F | |
-| F24-S05 | Erreurs | identifiant inconnu, extension, doublon dans un invité · 422 | F | |
-| F24-S06 | États | membre sans profil · résultat issu des invités ; invité vide · neutre | F | |
-| F24-S07 | Nominal | jeu de l'asso et jeu hors asso à score proche · le premier devant | F | |
-| F24-S08 | Données | réponse JSON · pas de score, de nom de membre, de possesseur | F | |
-| F24-S09 | Abus | 61 appels · 429 | F | |
-| F24-S10 | Droits | anonyme · 401 | F | |
-| F24-S11 | États | `players` par défaut = 1 + invités ; `maxTime` filtre | F | |
-| F24-S12 | Interface | ajout/retrait d'invités, grille au clavier, « Recommencer », 390 px | UI | |
+| F24-S01 | Nominal | membre + 2 invités · POST · ≤ 20 jeux, ceux déjà joués par le membre absents | F | `GroupRecommendationTest` |
+| F24-S02 | Nominal | invités aimant des jeux coopératifs · résultat · jeux coopératifs en tête | F | `GroupRecommendationTest` |
+| F24-S03 | Données | appel · aucune écriture en base, journaux sans invités | F | `GroupRecommendationTest` |
+| F24-S04 | Limites | 1 et 8 invités acceptés ; 0 et 9 · 422 ; 6 jeux acceptés, 7 · 422 | F | `GroupRecommendationTest` |
+| F24-S05 | Erreurs | identifiant inconnu, extension, doublon dans un invité · 422 | F | `GroupRecommendationTest` |
+| F24-S06 | États | membre sans profil · résultat issu des invités ; invité vide · neutre | F | `GroupRecommendationTest` |
+| F24-S07 | Nominal | jeu de l'asso et jeu hors asso à score proche · le premier devant | F | `GroupRecommendationTest` |
+| F24-S08 | Données | réponse JSON · pas de score, de nom de membre, de possesseur | F | `GroupRecommendationTest` |
+| F24-S09 | Abus | 61 appels · 429 | F | `GroupRecommendationTest` |
+| F24-S10 | Droits | anonyme · 401 | F | `GroupRecommendationTest` |
+| F24-S11 | États | `players` par défaut = 1 + invités ; `maxTime` filtre | F | `GroupRecommendationTest` |
+| F24-S12 | Interface | ajout/retrait d'invités, grille au clavier, « Recommencer », 390 px | UI | `GroupPage.test.jsx`, `f24-groupe.spec.ts` |
 
 ## Hors périmètre
 - Groupe de comptes de membres, sauvegarde d'un groupe, nombre de présents au-delà de 9, explication par invité.
+
+## Choix faits à la réalisation (à trancher en recette)
+- Similarité individuelle = part du profil (4 verbes ou familles au plus) portée par le jeu ; 25 = une clé sur quatre.
+- Profil vide : hors de la moyenne et du minimum.
+- Bonus : +10 jeu de l'asso, sinon +5 jeu de la ludothèque du membre.

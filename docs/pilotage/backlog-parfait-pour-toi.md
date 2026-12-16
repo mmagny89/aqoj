@@ -28,6 +28,6 @@ F22 puis F23 se suivent (même table, migration, planificateur). F23 touche `Hom
 ## Lot 4 — Recommandation de groupe
 | Fiche | Taille | Dépend de | En parallèle avec | Statut |
 |---|---|---|---|---|
-| F24 Recommandation de groupe | M | F19, F20, F21 | — | validée |
+| F24 Recommandation de groupe | M | F19, F20, F21 | — | livrée |
 
 Dernier lot : réutilise la grille (F20) et le moteur (F21). À trancher en recette : coefficients 0,6 / 0,4 et seuil 25.
