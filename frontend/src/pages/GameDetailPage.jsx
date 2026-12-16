@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { getGame, createSession, getSimilarGames } from '../api'
 import GameCard, { coverColor, initials } from '../components/GameCard'
-import { AddPlayIcon, ChevronDownIcon, LinkIcon, NoteIcon, StarIcon, TeachIcon } from '../components/icons'
+import { AddPlayIcon, AwardIcon, ChevronDownIcon, LinkIcon, NoteIcon, TeachIcon } from '../components/icons'
 import IconButton from '../components/IconButton'
 import OwnedToggle from '../components/OwnedToggle'
 import AssociationNote from '../components/AssociationNote'
@@ -384,7 +384,7 @@ export default function GameDetailPage() {
               {reco && (
                 <aside aria-label="Conseil de l’asso" className="rounded-xl border-[3px] border-ink bg-brand-yellow px-4 py-2.5">
                   <p className="m-0 flex items-center gap-2 font-bold">
-                    <StarIcon aria-hidden="true" className="h-5 w-5 shrink-0" />
+                    <AwardIcon aria-hidden="true" className="h-5 w-5 shrink-0" />
                     L’asso vous conseille ce jeu
                   </p>
                   <p className="m-0 mt-1 break-words">
@@ -427,7 +427,7 @@ export default function GameDetailPage() {
                   <IconButton
                     label={reco ? 'Modifier le conseil de l’asso' : 'Conseiller ce jeu'}
                     help="Un conseil signé, visible de tous les membres sur cette fiche et sur l’accueil."
-                    Icon={StarIcon}
+                    Icon={AwardIcon}
                     onClick={() => setDialog('recommend')}
                   />
                 )}
