@@ -46,7 +46,7 @@ export default function ImportMyLudoTab({ target = 'me', onImported }) {
         gameId: choices[r.index].id,
         rating: r.rating,
         // Le titre et l'année permettent au serveur de revérifier le rapprochement avant de lier un code-barres.
-        ...(r.codes?.length ? { codes: r.codes, title: r.title, subtitle: r.subtitle, year: r.year } : {}),
+        ...(r.codes?.length ? { codes: r.codes, title: r.title, subtitle: r.subtitle, year: r.year, isExpansion: r.isExpansion } : {}),
       })), target)
       setReport({ ...bilan, left: analysis.rows.length - selected.length })
       onImported?.()

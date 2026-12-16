@@ -7,7 +7,6 @@ namespace App\Barcode;
 use App\Entity\User;
 use App\MyLudo\Matcher;
 use App\Repository\BarcodeRepository;
-use Doctrine\DBAL\Connection;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /**
@@ -20,13 +19,12 @@ final class BarcodeImporter
     public function __construct(
         private readonly BarcodeRepository $barcodes,
         private readonly Matcher $matcher,
-        private readonly Connection $conn,
         private readonly RateLimiterFactoryInterface $barcodeProposalLimiter,
     ) {
     }
 
     /**
-     * @param list<array{gameId: int, codes: list<string>, title: string, subtitle: string, year: ?int}> $items
+     * @param list<array{gameId: int, codes: list<string>, title: string, subtitle: string, year: ?int, isExpansion: bool}> $items
      *                                                                                                        jeux existants, codes déjà normalisés
      */
     public function import(array $items, User $user, bool $forAssociation): void
@@ -72,21 +70,14 @@ final class BarcodeImporter
     }
 
     /**
-     * Rejoue le rapprochement de l'analyse : vrai si le serveur reconnaît seul le jeu annoncé.
+     * Rejoue le rapprochement de l'analyse, avec le type (jeu ou extension) de la ligne : vrai si le serveur reconnaît seul le jeu annoncé.
      *
-     * @param non-empty-list<array{gameId: int, codes: list<string>, title: string, subtitle: string, year: ?int}> $items
+     * @param non-empty-list<array{gameId: int, codes: list<string>, title: string, subtitle: string, year: ?int, isExpansion: bool}> $items
      *
      * @return array<int, bool> indice de l'élément => reconnu
      */
     private function verify(array $items): array
     {
-        $ids = array_values(array_unique(array_column($items, 'gameId')));
-        // L'envoi ne dit pas si la ligne est une extension : on prend le type du jeu annoncé.
-        $expansions = array_flip(array_map('intval', $this->conn->fetchFirstColumn(
-            'SELECT id FROM game WHERE is_expansion AND id IN ('.implode(',', array_fill(0, \count($ids), '?')).')',
-            $ids,
-        )));
-
         $rows = [];
         foreach ($items as $i => $item) {
             $rows[] = [
@@ -94,7 +85,7 @@ final class BarcodeImporter
                 'title' => $item['title'],
                 'subtitle' => $item['subtitle'],
                 'year' => $item['year'],
-                'isExpansion' => isset($expansions[$item['gameId']]),
+                'isExpansion' => $item['isExpansion'],
             ];
         }
 

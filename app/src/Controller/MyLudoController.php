@@ -66,8 +66,8 @@ class MyLudoController extends AbstractController
     }
 
     /**
-     * Ajoute à la ludothèque du joueur les jeux confirmés : `{items: [{gameId, rating?, codes?, title?, subtitle?, year?}]}`.
-     * Les quatre derniers champs n'alimentent que les codes-barres ({@see BarcodeImporter}).
+     * Ajoute à la ludothèque du joueur les jeux confirmés : `{items: [{gameId, rating?, codes?, title?, subtitle?, year?, isExpansion?}]}`.
+     * Les cinq derniers champs n'alimentent que les codes-barres ({@see BarcodeImporter}).
      */
     #[Route('/api/myludo/import', name: 'api_myludo_import', methods: ['POST'])]
     public function import(
@@ -114,6 +114,7 @@ class MyLudoController extends AbstractController
                 'title' => \is_string($item['title'] ?? null) ? $item['title'] : '',
                 'subtitle' => \is_string($item['subtitle'] ?? null) ? $item['subtitle'] : '',
                 'year' => \is_int($year) && $year >= 1000 && $year <= 2100 ? $year : null,
+                'isExpansion' => true === ($item['isExpansion'] ?? null),
             ];
             $rating = $item['rating'] ?? null;
             $rating = \is_int($rating) || \is_float($rating) ? (float) $rating : null;

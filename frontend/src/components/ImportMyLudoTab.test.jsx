@@ -103,7 +103,7 @@ describe('ImportMyLudoTab', () => {
     analyzeMyLudo.mockResolvedValue({
       summary: { total: 2, matched: 2, ambiguous: 0, unmatched: 0 },
       rows: [
-        row(0, 'Happy City', { status: 'matched', game: game(10, 'Happy City', 2021), codes: ['3760267990656', '3770000010510'] }),
+        row(0, 'Happy City', { status: 'matched', isExpansion: false, game: game(10, 'Happy City', 2021), codes: ['3760267990656', '3770000010510'] }),
         row(1, 'Just One', { status: 'matched', game: game(11, 'Just One', 2018), codes: [] }),
       ],
     })
@@ -113,7 +113,7 @@ describe('ImportMyLudoTab', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Importer 2 jeux' }))
 
     expect(importMyLudo.mock.calls[0][0]).toStrictEqual([
-      { gameId: 10, rating: null, codes: ['3760267990656', '3770000010510'], title: 'Happy City', subtitle: '', year: 2020 },
+      { gameId: 10, rating: null, codes: ['3760267990656', '3770000010510'], title: 'Happy City', subtitle: '', year: 2020, isExpansion: false },
       { gameId: 11, rating: null },
     ])
   })

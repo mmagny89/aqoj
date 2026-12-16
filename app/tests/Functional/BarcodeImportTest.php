@@ -32,16 +32,42 @@ final class BarcodeImportTest extends ApiTestCase
         self::assertSame([], $this->propositions());
     }
 
-    /** F25-S01 : le type extension est retrouvé d'après le jeu annoncé. */
+    /** F25-S01 : une ligne d'extension est rapprochée parmi les extensions. */
     public function testUneExtensionReconnueCreeAussiUnLien(): void
     {
         $client = static::createClient();
         $token = $this->register($client, 'cb-extension@example.test');
         $jeu = $this->jeu('Zzcb Extension', extension: true);
 
-        $this->importer($client, $token, [$this->ligne($jeu, 'Zzcb Extension')]);
+        $this->importer($client, $token, [['isExpansion' => true] + $this->ligne($jeu, 'Zzcb Extension')]);
 
         self::assertSame($jeu, $this->lien(self::CODE)['game_id'] ?? null);
+    }
+
+    /** F25-S09 : une ligne « jeu de base » rapprochée à la main vers une extension homonyme n'est pas reconnue. */
+    public function testUnChoixDUnAutreTypeNeDonneQuUneProposition(): void
+    {
+        $client = static::createClient();
+        $token = $this->register($client, 'cb-autre-type@example.test');
+        $jeu = $this->jeu('Zzcb Homonyme', extension: true);
+
+        $this->importer($client, $token, [$this->ligne($jeu, 'Zzcb Homonyme')]);
+
+        self::assertNull($this->lien(self::CODE));
+        self::assertCount(1, $this->propositions());
+    }
+
+    /** F25-S10 : le membre retrouve ses propositions dans l'export de ses données. */
+    public function testLExportDuCompteContientSesPropositions(): void
+    {
+        $client = static::createClient();
+        $token = $this->register($client, 'cb-export@example.test');
+        $jeu = $this->jeu('Zzcb Export');
+        $this->importer($client, $token, [$this->ligne($jeu, 'Autre titre')]);
+
+        $export = $this->call($client, 'GET', '/api/user/export', null, $token);
+
+        self::assertSame([self::CODE], array_column($export['barcodeProposals'], 'code'));
     }
 
     /** F25-S02 */
