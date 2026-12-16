@@ -34,6 +34,8 @@ async function request(path, options = {}) {
     const error = new Error(err.error || `HTTP ${res.status}`)
     // Le code machine d'une erreur (ex. email_not_verified) permet à la page de proposer la bonne suite.
     error.code = err.code
+    error.status = res.status
+    error.data = err
     throw error
   }
   if (res.status === 204) return null
@@ -149,6 +151,11 @@ export const getBarcodeLinks = (q, offset = 0) =>
 export const updateBarcodeLink = (code, gameId) =>
   request(`/admin/barcodes/links/${code}`, { method: 'PUT', body: JSON.stringify({ gameId }) })
 export const deleteBarcodeLink = (code) => request(`/admin/barcodes/links/${code}`, { method: 'DELETE' })
+
+// F26 : lecture d'un code-barres (404 = boîte inconnue) et proposition d'un jeu pour un code inconnu.
+export const lookupBarcode = (code) => request(`/barcodes/${encodeURIComponent(code)}`)
+export const proposeBarcode = (code, gameId) =>
+  request(`/barcodes/${encodeURIComponent(code)}/proposals`, { method: 'POST', body: JSON.stringify({ gameId }) })
 
 // « Je l'ai » / « Je ne l'ai plus » : idempotents ; 429 au-delà de 120 écritures par heure (le message vient de l'API).
 export const addToLibrary = (id) => request(`/library/${id}`, { method: 'PUT' })

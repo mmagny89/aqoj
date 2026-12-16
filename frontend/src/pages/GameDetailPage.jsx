@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { getGame, createSession, getSimilarGames } from '../api'
 import GameCard, { coverColor, initials } from '../components/GameCard'
 import { AddPlayIcon } from '../components/icons'
@@ -160,6 +160,8 @@ function ExpansionsPanel({ expansions }) {
 export default function GameDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
+  // Message laissé par la page qui ouvre la fiche (F26 : proposition de code refusée pour la journée).
+  const notice = useLocation().state?.notice
   const auth = useAuth()
   const [game, setGame] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -275,6 +277,8 @@ export default function GameDetailPage() {
       <button type="button" onClick={() => navigate(-1)} className="inline-flex min-h-11 items-center gap-2 font-bold hover:underline underline-offset-4">
         <span aria-hidden="true">←</span> Retour
       </button>
+
+      {notice && <p role="status" className="panel bg-amber-100 p-4 font-bold">{notice}</p>}
 
       {/* ── Hero : image gauche + infos droite ────────────────────────── */}
       <div className="panel overflow-hidden shadow-token-lg">
