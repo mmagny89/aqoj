@@ -57,8 +57,9 @@ export default function PrivacyPage() {
           vendues, ni utilisées pour de la publicité. Le fichier CSV de MyLudo que vous déposez n'est pas conservé : seuls
           les jeux que vous confirmez entrent dans votre ludothèque. Les codes-barres des boîtes que porte ce fichier sont, eux,
           conservés avec le jeu pour que d'autres puissent le reconnaître. Quand un code ne peut pas être confirmé
-          automatiquement, il est gardé comme proposition à vérifier, avec votre compte pour auteur ; supprimer votre compte
-          efface ce nom. Vos parties comptent, sans votre nom, dans les totaux
+          automatiquement, il est gardé comme proposition à vérifier, avec votre compte pour auteur ; les administrateurs
+          voient alors votre adresse e-mail à côté de la proposition. Elle disparaît avec la proposition dès que celle-ci est
+          validée ou refusée, et la suppression de votre compte efface ce nom. Vos parties comptent, sans votre nom, dans les totaux
           « joué par les autres membres » de l'accueil, qui n'apparaissent qu'à partir de deux joueurs distincts.
         </p>
         <p>

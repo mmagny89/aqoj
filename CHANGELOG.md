@@ -15,6 +15,9 @@ version devient le texte de sa release GitHub.
 
 ### Ajouté
 
+- **Modération des codes-barres** : un onglet « Codes-barres » de l'administration valide ou refuse les codes proposés, et corrige ou retire un lien
+  déjà validé. Pas de migration.
+
 - **Codes-barres des boîtes** : l'import MyLudo (membres et association) retient les codes de la colonne `EAN` avec les jeux confirmés, en vue du
   scan. Migration `Version20261226100000`.
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Repository\BarcodeRepository;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -16,6 +17,7 @@ class AdminStatsController extends AbstractController
     #[Route('/api/admin/stats', name: 'api_admin_stats', methods: ['GET'])]
     public function stats(
         Connection $conn,
+        BarcodeRepository $barcodes,
     ): JsonResponse {
         // ── Jeux ─────────────────────────────────────────────────────────────
         $games = $conn->fetchAssociative("
@@ -131,6 +133,7 @@ class AdminStatsController extends AbstractController
         ");
 
         return $this->json([
+            'barcodes' => ['pending' => $barcodes->pendingCount()],
             'games' => $games,
             'expansions' => $expansions,
             'users' => array_merge($users, ['collections' => $collections]),
