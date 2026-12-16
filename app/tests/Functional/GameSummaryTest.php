@@ -95,7 +95,8 @@ final class GameSummaryTest extends ApiTestCase
         $fiche = $this->call($client, 'GET', '/api/games/'.$sansVerbe, token: $token);
 
         self::assertResponseIsSuccessful();
-        self::assertNull($fiche['summary']['similarTo']);
+        // Ni famille ni geste : la fiche n'a pas de résumé (joueurs, durée et niveau sont dans les faits clés).
+        self::assertNull($fiche['summary']);
     }
 
     private function jeu(string $nom, array $verbes, ?int $rang, bool $vide = false): int

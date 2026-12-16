@@ -108,11 +108,11 @@ function SideRail({ user, onLogout, collapsed, onToggle }) {
           onClick={onToggle}
           aria-expanded={!collapsed}
           aria-controls="rail"
-          title={collapsed ? 'Déployer le menu' : undefined}
-          className={`flex min-h-11 items-center gap-2 self-start rounded-lg text-sm text-stone-500 hover:text-ink ${collapsed ? 'w-full justify-center' : 'px-4'}`}
+          aria-label={collapsed ? 'Déployer le menu' : 'Réduire le menu'}
+          title={collapsed ? 'Déployer le menu' : 'Réduire le menu'}
+          className={`grid h-11 w-11 place-items-center rounded-lg text-stone-500 hover:bg-amber-200 hover:text-ink ${collapsed ? 'self-center' : 'self-start ml-1'}`}
         >
-          <CollapseIcon width={16} height={16} className={`shrink-0 ${collapsed ? 'rotate-180' : ''}`} />
-          <span className={collapsed ? 'sr-only' : ''}>{collapsed ? 'Déployer le menu' : 'Réduire le menu'}</span>
+          <CollapseIcon width={18} height={18} className={collapsed ? 'rotate-180' : ''} />
         </button>
         <RailLink to="/aide" label="Aide" Icon={HelpIcon} collapsed={collapsed} />
         {/* Un animateur n'y voit que les jeux repères ; un administrateur, tout. */}

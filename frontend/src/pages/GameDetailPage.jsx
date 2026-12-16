@@ -2,10 +2,11 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { getGame, createSession, getSimilarGames } from '../api'
 import GameCard, { coverColor, initials } from '../components/GameCard'
-import { AddPlayIcon, LinkIcon, NoteIcon, StarIcon, TeachIcon } from '../components/icons'
+import { AddPlayIcon, ChevronDownIcon, LinkIcon, NoteIcon, StarIcon, TeachIcon } from '../components/icons'
 import IconButton from '../components/IconButton'
 import OwnedToggle from '../components/OwnedToggle'
 import AssociationNote from '../components/AssociationNote'
+import { playerCounts } from '../utils/contexte'
 import RuleVideo from '../components/RuleVideo'
 import RecommendGame from '../components/RecommendGame'
 import ActionDialog from '../components/ActionDialog'
@@ -108,12 +109,15 @@ function CartIcon() {
 /* Bloc replié par défaut : le titre (un `h2`) est le résumé, le contenu reste dans le DOM. */
 function Disclosure({ id, title, count, children }) {
   return (
-    <details className="panel p-4">
+    <details className="group panel p-4">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3">
         <h2 id={id} className="m-0 text-xl">
           {title}{count != null && <span className="text-base font-normal text-stone-600"> ({count})</span>}
         </h2>
-        <span aria-hidden="true" className="font-bold text-brand-blue">Afficher ▾</span>
+        {/* Indicateur seul (le résumé entier est cliquable) : chevron rond qui pivote à l'ouverture. */}
+        <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-ink bg-cream transition-transform group-open:rotate-180 group-hover:bg-brand-yellow">
+          <ChevronDownIcon width={18} height={18} />
+        </span>
       </summary>
       <div className="mt-2">{children}</div>
     </details>
@@ -264,6 +268,9 @@ export default function GameDetailPage() {
   const image       = gameImage(game)
   const editionFr   = frenchEditionLabel(game)
   const origine     = originalEditionLabel(game)
+  // Sondage BGG : « Idéal à » et « Conseillé à », sous le nombre de joueurs (null = sondage absent, rien d'affiché).
+  const ideal       = playerCounts(game.bestPlayers)
+  const conseille   = playerCounts(game.recommendedPlayers)
   // La traduction automatique de la description, quand elle existe, passe devant l'original anglais.
   const translated      = Boolean(game.descriptionFr) && !showOriginal
   const descriptionText = (translated ? game.descriptionFr : game.description) ?? ''
@@ -310,8 +317,10 @@ export default function GameDetailPage() {
               {hasFrName && <p className="mt-0.5 text-sm text-stone-500">{game.nameOriginal}</p>}
               {(origine || editionFr) && (
                 <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-stone-600">
-                  {origine && <span>Édition d'origine : <strong className="text-ink">{origine}</strong></span>}
-                  {editionFr && <span>Édition française : <strong className="text-ink">{editionFr}</strong></span>}
+                  {/* Même éditeur et même année des deux côtés : une seule mention. */}
+                  {origine && origine === editionFr && <span>Édition d'origine et française : <strong className="text-ink">{origine}</strong></span>}
+                  {origine && origine !== editionFr && <span>Édition d'origine : <strong className="text-ink">{origine}</strong></span>}
+                  {editionFr && editionFr !== origine && <span>Édition française : <strong className="text-ink">{editionFr}</strong></span>}
                 </p>
               )}
               {game.summary?.text && (
@@ -339,6 +348,11 @@ export default function GameDetailPage() {
               <div className="rounded-xl border-[3px] border-ink bg-cream px-3 py-1.5">
                 <dt className="text-xs font-bold uppercase text-stone-600">Joueurs</dt>
                 <dd className="m-0 font-display text-2xl leading-tight">{playerRange}</dd>
+                {(ideal || conseille) && (
+                  <dd className="m-0 text-xs text-stone-700">
+                    {[ideal && `Idéal à ${ideal}`, conseille && `Conseillé à ${conseille}`].filter(Boolean).join(' · ')}
+                  </dd>
+                )}
               </div>
               {game.playingTime > 0 && (
                 <div className="rounded-xl border-[3px] border-ink bg-cream px-3 py-1.5">

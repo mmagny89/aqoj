@@ -73,6 +73,19 @@ describe('GameDetailPage : description et éditions', () => {
   })
 })
 
+describe('GameDetailPage : éditions identiques et sondage des joueurs', () => {
+  it('ne répète pas une édition française identique à l’origine', async () => {
+    renderPage({ publisherOriginal: 'Unexpected', yearPublished: 2026, editionFrPublisher: 'Unexpected', editionFrYear: 2026 })
+    expect(await screen.findByText(/Édition d'origine et française/)).toBeInTheDocument()
+    expect(screen.queryByText(/^Édition française/)).not.toBeInTheDocument()
+  })
+
+  it('affiche « Idéal à » et « Conseillé à » sous le nombre de joueurs', async () => {
+    renderPage({ minPlayers: 2, maxPlayers: 5, bestPlayers: [3], recommendedPlayers: [2, 3, 4] })
+    expect(await screen.findByText('Idéal à 3 · Conseillé à 2 à 4')).toBeInTheDocument()
+  })
+})
+
 describe('GameDetailPage : extensions et fiche technique', () => {
   beforeEach(() => vi.clearAllMocks())
 
