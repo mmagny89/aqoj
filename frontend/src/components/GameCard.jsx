@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { AwardIcon } from './icons'
 import { Link } from 'react-router-dom'
 import { familyLabel } from '../utils/verbes'
 import { gameImage } from '../utils/game'
@@ -31,7 +32,7 @@ export function weightDots(complexity) {
    `owned` (booléen) ajoute le bouton « Je l'ai » / « Je ne l'ai plus » ; `onOwnedChange(next)` prévient la page quand l'API a accepté.
    Sans `owned` ni `onFeedback`, la carte prend la possession et le retour chargés pour le membre (`MyGamesContext`) : toutes
    les listes offrent ainsi les mêmes actions (`GameActions`). `onFeedback` reste celui de la page quand elle doit retirer un jeu écarté. */
-export default function GameCard({ game, rank, onAddSession, userRating, owned, similarity, why, verdict, onFeedback, context, onOwnedChange }) {
+export default function GameCard({ game, onAddSession, userRating, owned, similarity, why, verdict, onFeedback, context, onOwnedChange }) {
   const [ownedNow, setOwnedNow] = useState(owned)
   // La page peut changer la possession d'ailleurs (scan en série, F28) : la carte suit.
   const [ownedGiven, setOwnedGiven] = useState(owned)
@@ -79,8 +80,12 @@ export default function GameCard({ game, rank, onAddSession, userRating, owned, 
           </div>
         )}
 
-        {rank != null && (
-          <span className="badge absolute left-2.5 top-2.5 bg-paper">#{rank}</span>
+        {/* Conseillé par l'asso : une médaille à la place de l'ancien rang, le nom passe en texte caché et en infobulle. */}
+        {(game.associationRecommendation || myGames?.isRecommended(game.id)) && (
+          <span title="Conseillé par l’asso" className="badge absolute left-2.5 top-2.5 bg-brand-yellow !px-1.5">
+            <AwardIcon aria-hidden="true" width={18} height={18} />
+            <span className="sr-only">Conseillé par l’asso</span>
+          </span>
         )}
 
         {/* Note BGG, ou % de ressemblance quand il est fourni */}

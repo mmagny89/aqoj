@@ -125,7 +125,8 @@ class GameFeedbackController extends AbstractController
 
     /**
      * L'état du joueur sur tous ses jeux, chargé une fois par l'interface pour que chaque carte de jeu, sur toutes
-     * les listes, montre la même chose : identifiants possédés et retour courant par jeu (clic ou déduit).
+     * les listes, montre la même chose : identifiants possédés, retour courant par jeu (clic ou déduit) et jeux que
+     * l'asso conseille en ce moment (le même conseil pour tous, F22).
      */
     #[Route('/api/user/game-states', name: 'api_user_game_states', methods: ['GET'])]
     public function states(Connection $connection): JsonResponse
@@ -144,7 +145,11 @@ class GameFeedbackController extends AbstractController
             $verdicts[(string) $row['game_id']] = $row['verdict'];
         }
 
-        return $this->json(['owned' => $owned, 'verdicts' => $verdicts]);
+        $recommended = array_map('intval', $connection->fetchFirstColumn(
+            'SELECT DISTINCT game_id FROM association_recommendation WHERE recipient_id IS NULL AND expires_at > NOW() ORDER BY game_id',
+        ));
+
+        return $this->json(['owned' => $owned, 'verdicts' => $verdicts, 'recommended' => $recommended]);
     }
 
     /** Annule le retour : le jeu peut de nouveau être proposé. Sans effet s'il n'y en avait pas. */

@@ -34,6 +34,23 @@ describe('AppShell', () => {
     expect(within(navigations[1]).getByRole('link', { name: 'Compte' })).toHaveAttribute('href', '/compte')
   })
 
+  it('replie le rail en icônes seules, garde les noms accessibles et s’en souvient', async () => {
+    const { unmount } = renderShell()
+    const rail = screen.getAllByRole('navigation', { name: 'Navigation principale' })[0]
+    expect(within(rail).getByText('Accueil')).not.toHaveClass('sr-only')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Réduire le menu' }))
+
+    expect(within(rail).getByRole('link', { name: 'Accueil' })).toHaveAttribute('title', 'Accueil')
+    expect(within(rail).getByText('Accueil')).toHaveClass('sr-only')
+    expect(screen.getByRole('button', { name: 'Déployer le menu' })).toHaveAttribute('aria-expanded', 'false')
+    expect(localStorage.getItem('aqoj_rail_replie')).toBe('1')
+
+    unmount()
+    renderShell()
+    expect(screen.getByRole('button', { name: 'Déployer le menu' })).toBeInTheDocument()
+  })
+
   it('n’offre aux visiteurs ni menu, ni recherche, ni aide : seulement la connexion', () => {
     currentUser = null
     renderShell()

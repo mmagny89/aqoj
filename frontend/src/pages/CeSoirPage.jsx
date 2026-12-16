@@ -211,9 +211,9 @@ export default function CeSoirPage() {
 
       {batch.length > 0 && (
         <ul className="m-0 mt-2 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-3">
-          {batch.map(({ game, why, feedback: saved }, i) => (
+          {batch.map(({ game, why, feedback: saved }) => (
             <li key={game.id}>
-              <GameCard game={game} rank={i + 1} why={why} verdict={feedback.verdictOf(game.id, saved)} onFeedback={feedback.send} context={context} />
+              <GameCard game={game} why={why} verdict={feedback.verdictOf(game.id, saved)} onFeedback={feedback.send} context={context} />
             </li>
           ))}
         </ul>

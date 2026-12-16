@@ -21,6 +21,7 @@ export function MyGamesProvider({ children }) {
         setState({
           userId,
           owned: new Set((data.owned ?? []).map(Number)),
+          recommended: new Set((data.recommended ?? []).map(Number)),
           verdicts: new Map(Object.entries(data.verdicts ?? {}).map(([id, verdict]) => [Number(id), verdict])),
         })
       })
@@ -50,6 +51,8 @@ export function MyGamesProvider({ children }) {
   const value = useMemo(() => ({
     loaded: current != null,
     isOwned: (id) => (current ? current.owned.has(Number(id)) : undefined),
+    // Conseillé par l'asso (F22) : `false` tant que rien n'est chargé, la médaille n'apparaît qu'à coup sûr.
+    isRecommended: (id) => Boolean(current?.recommended.has(Number(id))),
     verdictOf: (id) => (current ? current.verdicts.get(Number(id)) ?? null : undefined),
     setOwned,
     setVerdict,

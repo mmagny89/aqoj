@@ -80,6 +80,12 @@ export const CheckIcon = (props) => (
 export const MoreIcon = (props) => (
   <svg {...base} {...props}><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></svg>
 )
+export const CollapseIcon = (props) => (
+  <svg {...base} {...props}><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5" /></svg>
+)
+export const AwardIcon = (props) => (
+  <svg {...base} {...props}><circle cx="12" cy="9" r="6" /><path d="M8.5 13.9L7 22l5-3 5 3-1.5-8.1" /></svg>
+)
 export const PlayIcon = (props) => (
   <svg {...base} {...props}><rect x="2" y="4" width="20" height="16" rx="4" /><path d="M10 9l5 3-5 3z" /></svg>
 )

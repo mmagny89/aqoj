@@ -99,6 +99,12 @@ describe('GameCard', () => {
     expect(screen.queryByRole('button', { name: /Pas intéressé/ })).not.toBeInTheDocument()
   })
 
+  it('montre une médaille, sans numéro, pour un jeu conseillé par l’asso', () => {
+    renderCard({ game: { ...game, associationRecommendation: { authorName: 'Camille' } } })
+    expect(screen.getByText('Conseillé par l’asso')).toHaveClass('sr-only')
+    expect(screen.queryByText(/^#\d/)).not.toBeInTheDocument()
+  })
+
   it('affiche le tag de sortie fourni par l’API', () => {
     renderCard()
     expect(screen.queryByText('Nouveauté')).not.toBeInTheDocument()
