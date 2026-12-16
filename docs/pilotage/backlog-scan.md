@@ -13,7 +13,7 @@ Cahier : `cahier-scan-code-barres.md`. Lot 0 : F00, complément scan (réalisé 
 | Fiche | Taille | Dépend de | En parallèle avec | Statut |
 |---|---|---|---|---|
 | F26 Scanner une boîte | M | F25, F00 | F27 | à faire |
-| F27 Valider en administration | M | F25 | F26 | à faire |
+| F27 Valider en administration | M | F25 | F26 | livrée |
 
 F26 et F27 touchent des écrans et des contrôleurs distincts ; `api.js`, les routes du front, `README.md` et `CHANGELOG` sont communs : fusionner l'une puis l'autre.
 

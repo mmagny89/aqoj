@@ -171,7 +171,7 @@ function Links({ version, onChange }) {
   const [query, setQuery] = useState('')
   const load = useCallback((offset) => getBarcodeLinks(query, offset), [query, version]) // eslint-disable-line react-hooks/exhaustive-deps
   const page = usePage(query ? load : null)
-  const { setOffset } = page
+  const { setOffset, setError } = page
   const { busy, act, listRef } = useAction(page, onChange)
   const [status, setStatus] = useState('')
 
@@ -180,9 +180,10 @@ function Links({ version, onChange }) {
     const timer = setTimeout(() => {
       setQuery(search.trim())
       setOffset(0)
+      setError('')
     }, 300)
     return () => clearTimeout(timer)
-  }, [search, setOffset])
+  }, [search, setOffset, setError])
 
   const run = async (fn, done) => setStatus(await act(fn, done) ?? '')
 
