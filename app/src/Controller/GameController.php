@@ -78,7 +78,8 @@ class GameController extends AbstractController
         return $this->json($repository->findByCriteria(null, null));
     }
 
-    private const RECOMMENDATION_PAGE_SIZE = 30;
+    /** 60 : divisible par 2, 3 et 4 colonnes, la dernière rangée de la grille est toujours pleine. */
+    private const RECOMMENDATION_PAGE_SIZE = 60;
 
     #[Route('/api/games/recommendation', name: 'api_games_recommendation', methods: ['GET'])]
     public function recommendation(
@@ -124,7 +125,7 @@ class GameController extends AbstractController
         };
 
         // La liste complète est classée une fois ; la page n'en découpe qu'une tranche d'un seul type de fiche (jeux de base
-        // par défaut, `type=expansion` pour les extensions) : une page de 30 donne toujours 30 résultats du type affiché.
+        // par défaut, `type=expansion` pour les extensions) : une page de 60 donne toujours 60 résultats du type affiché.
         $totals = [
             'base' => \count(array_filter($results, static fn ($r) => !$r['game']->isExpansion())),
             'expansion' => \count(array_filter($results, static fn ($r) => $r['game']->isExpansion())),

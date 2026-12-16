@@ -222,7 +222,7 @@ export default function SearchPage() {
             id="resultats-panneau"
             role={hasExpansions ? 'tabpanel' : undefined}
             aria-labelledby={hasExpansions ? `resultats-${activeTab}` : undefined}
-            className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 2xl:grid-cols-5"
+            className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4"
           >
             {visibleGames.map(game => (
               <li key={game.id}>

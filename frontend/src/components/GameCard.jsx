@@ -90,6 +90,8 @@ export default function GameCard({ game, rank, onAddSession, userRating, owned, 
           <span className="badge absolute right-2.5 top-2.5 bg-paper">★ {game.ratingBgg.toFixed(1)}</span>
         ) : null}
 
+        {/* « Idéal à N » : posé sur l'image, comme la note, pour ne pas s'ajouter aux étiquettes du texte. */}
+        {fit && <span className="badge absolute bottom-2.5 left-2.5 bg-brand-green text-paper">{fit}</span>}
 
         {userRating != null && (
           <span className="badge absolute bottom-2.5 right-2.5 bg-brand-yellow">Ma note {userRating}/10</span>
@@ -124,9 +126,8 @@ export default function GameCard({ game, rank, onAddSession, userRating, owned, 
           )}
         </p>
 
-        {(fit || unknown.length > 0) && (
+        {unknown.length > 0 && (
           <p className="flex flex-wrap gap-1">
-            {fit && <span className="badge bg-brand-green text-paper">{fit}</span>}
             {unknown.map(label => <span key={label} className="badge bg-cream">{label}</span>)}
           </p>
         )}

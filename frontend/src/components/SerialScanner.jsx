@@ -120,7 +120,7 @@ export default function SerialScanner({ ownedOf, onOwnedChange, count }) {
             <h2 id="titre-boites" className="text-2xl">Boîtes scannées</h2>
             <p className="font-bold tabular-nums">{count} jeu{count > 1 ? 'x' : ''} dans ma ludothèque</p>
           </div>
-          <ul aria-labelledby="titre-boites" className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 2xl:grid-cols-5">
+          <ul aria-labelledby="titre-boites" className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
             {boxes.map(({ code, game, notice, error: failure }) => game ? (
               <li key={code}>
                 <GameCard game={game} owned={ownedOf(game)} onOwnedChange={(next) => changed(game, next)} />

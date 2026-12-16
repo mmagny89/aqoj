@@ -137,7 +137,7 @@ export default function BuildLibraryPage() {
           <p role="status">Aucun jeu ne correspond à « {trimmed} ».</p>
         )}
         {searchActive && results && results.length > 0 && (
-          <ul aria-label="Résultats de la recherche" className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 2xl:grid-cols-5">
+          <ul aria-label="Résultats de la recherche" className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
             {results.map(renderCard)}
           </ul>
         )}
@@ -148,7 +148,7 @@ export default function BuildLibraryPage() {
           <h2 id="titre-grille" className="text-2xl">Jeux à cocher</h2>
           <ErrorMessage>{error}</ErrorMessage>
           {items.length > 0 && (
-            <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 2xl:grid-cols-5">
+            <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
               {items.map(renderCard)}
             </ul>
           )}

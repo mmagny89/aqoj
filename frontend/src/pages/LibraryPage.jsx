@@ -391,7 +391,7 @@ export default function LibraryPage() {
         )}
 
         {tab.games.length > 0 && (
-          <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 2xl:grid-cols-5">
+          <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
             {tab.games.map(game => (
               <li key={game.id}>
                 <GameCard

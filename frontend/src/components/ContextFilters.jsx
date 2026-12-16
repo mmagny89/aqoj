@@ -52,8 +52,9 @@ export function ClearFilters({ filters, onChange }) {
     <button
       type="button"
       onClick={() => onChange({ ...NO_FILTERS })}
-      className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
+      className="chip chip-sm gap-1.5 self-start"
     >
+      <span aria-hidden="true">×</span>
       Effacer les filtres
     </button>
   )

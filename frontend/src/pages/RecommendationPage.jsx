@@ -49,7 +49,7 @@ function FilterSection({ title, children, active = false }) {
 }
 
 /* ── Grille de résultats avec sous-onglets base / extension ─────────── */
-// Chaque type de fiche a sa propre liste paginée côté API : une page de 30 donne toujours 30 résultats du type affiché.
+// Chaque type de fiche a sa propre liste paginée côté API : une page de 60 donne toujours 60 résultats du type affiché.
 function ResultsGrid({ list, totals, type, onType, loading, error, onLoadMore, feedback, context }) {
   const loaded = list.data ?? []
   // Un jeu écarté disparaît sans attendre le rechargement ; le compte suit.
@@ -314,7 +314,8 @@ export default function RecommendationPage() {
             <div className="flex items-center justify-between">
               <h2 className="text-2xl">Filtres</h2>
               {activeFiltersCount > 0 && (
-                <button type="button" onClick={clearAll} className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">
+                <button type="button" onClick={clearAll} className="chip chip-sm gap-1.5">
+                  <span aria-hidden="true">×</span>
                   Réinitialiser ({activeFiltersCount})
                 </button>
               )}
@@ -408,7 +409,7 @@ export default function RecommendationPage() {
             )}
 
             {/* Filtres avancés : les 13 verbes d'action, repliés par défaut */}
-            <VerbFilters selected={selectedVerbs} onToggle={toggleVerb} id="reco-verbes" className="mt-1" />
+            <VerbFilters selected={selectedVerbs} onToggle={toggleVerb} id="reco-verbes" className="mt-4" />
           </aside>
 
           {/* ── Bouton mobile toggle filtres ─────────────────────────── */}

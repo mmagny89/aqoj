@@ -19,7 +19,8 @@ class UserGameRepository
 
     /** Un jeu possédé par moins de membres n'est jamais classé d'après ce compte : à ce niveau il désignerait presque un membre. */
     public const SUGGESTION_MIN_OWNERS = 3;
-    public const SUGGESTION_PAGE_SIZE = 24;
+    /** 60 : divisible par 2, 3 et 4 colonnes, la dernière rangée de la grille est toujours pleine. */
+    public const SUGGESTION_PAGE_SIZE = 60;
 
     public function __construct(private readonly Connection $conn)
     {

@@ -10,7 +10,7 @@ use Doctrine\DBAL\Connection;
 final class LibrarySuggestionsTest extends ApiTestCase
 {
     /** F09-S01 */
-    public function testLaGrilleRend24JeuxEtCeuxDeLAssociationPassentEnPremierSelonLeNombreDeMembres(): void
+    public function testLaGrilleRend60JeuxEtCeuxDeLAssociationPassentEnPremierSelonLeNombreDeMembres(): void
     {
         $client = static::createClient();
         $client->disableReboot();
@@ -20,7 +20,7 @@ final class LibrarySuggestionsTest extends ApiTestCase
         $petit = $this->jeu('Zzsg S01 asso petit');
         $grand = $this->jeu('Zzsg S01 asso grand');
         $autre = $this->jeu('Zzsg S01 membres');
-        foreach (range(1, 28) as $i) {
+        foreach (range(1, 64) as $i) {
             $this->jeu(\sprintf('Zzsg S01 neutre %02d', $i));
         }
         $this->association($petit, 'sugg-s01-1@example.test');
@@ -38,7 +38,7 @@ final class LibrarySuggestionsTest extends ApiTestCase
         $reponse = $this->call($client, 'GET', '/api/library/suggestions', null, $token);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(24, $reponse['items']);
+        self::assertCount(60, $reponse['items']);
         self::assertTrue($reponse['hasMore']);
         self::assertSame([$grand, $petit, $autre], \array_slice(array_column($reponse['items'], 'id'), 0, 3));
         self::assertSame([5, 3, 4], \array_slice(array_column($reponse['items'], 'owners'), 0, 3));
