@@ -13,6 +13,7 @@ import LibraryPage from './pages/LibraryPage'
 import BuildLibraryPage from './pages/BuildLibraryPage'
 import SessionsPage from './pages/SessionsPage'
 import SearchPage from './pages/SearchPage'
+import ScannerPage from './pages/ScannerPage'
 import GameDetailPage from './pages/GameDetailPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
@@ -56,6 +57,7 @@ export default function App() {
           <Route path="/groupe" element={<Members><GroupPage /></Members>} />
           <Route path="/recommander" element={<Members><RecommendationPage /></Members>} />
           <Route path="/rechercher" element={<Members><SearchPage /></Members>} />
+          <Route path="/scanner" element={<Members><ScannerPage /></Members>} />
           <Route path="/games/:id" element={<Members><GameDetailPage /></Members>} />
           <Route path="/ludotheque" element={<Members><LibraryPage /></Members>} />
           <Route path="/ludotheque/construire" element={<Members><BuildLibraryPage /></Members>} />

@@ -1,13 +1,21 @@
 # Headless : l'accueil est servi par Vite (service node, port 5173), pas par Caddy qui ne route que /api.
 export BASE_URL ?= http://localhost:5173
 
-.PHONY: up down build logs restart shell-php shell-node console test test-only avant-integration stan lint qualite ci check test-ui test-ui-cible controle-leger avant-merge merger avant-pr hooks sauvegarde
+.PHONY: https-mobile up down build logs restart shell-php shell-node console test test-only avant-integration stan lint qualite ci check test-ui test-ui-cible controle-leger avant-merge merger avant-pr hooks sauvegarde
 
 # Les commandes passent par la clé de service (php, node, worker, database), jamais par le nom de conteneur.
 up:
 	@# Compose ne lit que le .env racine : les secrets YouTube (F16) viennent du .env.local, exportés pour le seul worker.
 	@set -a; [ ! -f .env.local ] || eval "$$(grep -E '^(YOUTUBE_API_KEY|LUDOCHRONO_PLAYLIST_ID)=' .env.local)"; set +a; \
 	docker compose --profile frontend up -d --wait
+
+# F26 : serveur de développement en HTTPS sur le réseau local, pour la caméra d'un téléphone (README.docker.md).
+# « make up » revient en HTTP.
+https-mobile:
+	@test -n "$(IP)" || { echo "Usage : make https-mobile IP=192.168.1.20"; exit 2; }
+	docker compose --profile frontend run --rm --no-deps -T -v ./docker/certs-lan:/certs-ecriture node sh /certs-ecriture/generer.sh $(IP)
+	VITE_HTTPS=1 docker compose --profile frontend up -d --force-recreate --wait node
+	@echo "Certificat à installer sur le téléphone : docker/certs-lan/ca.crt — puis https://$(IP):5173"
 
 down:
 	docker compose --profile frontend down

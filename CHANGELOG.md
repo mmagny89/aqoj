@@ -15,6 +15,10 @@ version devient le texte de sa release GitHub.
 
 ### Ajouté
 
+- **Scanner une boîte** (`/scanner`) : la caméra ou la saisie des chiffres ouvre la fiche du jeu ; pour une boîte inconnue, on choisit le jeu, ce qui
+  le propose à la modération. Pas de migration. Ajoute la dépendance `barcode-detector` ; la CSP gagne `'wasm-unsafe-eval'` et la
+  `Permissions-Policy` ouvre la caméra au seul site (image à reconstruire).
+
 - **Modération des codes-barres** : un onglet « Codes-barres » de l'administration valide ou refuse les codes proposés, et corrige ou retire un lien
   déjà validé. Pas de migration.
 

@@ -44,6 +44,30 @@ Pour faire tourner ce projet en parallele d'un autre, decaler
 `HTTP_PORT`/`HTTPS_PORT`/`HTTP3_PORT` dans le `.env` — jamais en
 inspectant l'hote (conventions, section 4).
 
+## Essayer la caméra sur un téléphone (HTTPS local)
+
+Un navigateur n'ouvre la caméra que sur `localhost` ou en HTTPS. Pour essayer « Scanner une boîte » (`/scanner`)
+depuis un téléphone du même réseau Wi-Fi, le serveur de développement du front passe en HTTPS, à la demande :
+
+1. Relever l'adresse du poste : `ipconfig getifaddr en0` (macOS).
+2. `make https-mobile IP=192.168.1.20` : génère dans `docker/certs-lan/` (ignoré par git, hors du build des images) un
+   certificat de 30 jours pour cette adresse et une autorité dont la clé est aussitôt supprimée, puis relance `node`
+   en HTTPS. Rien n'est installé sur le poste.
+3. Envoyer `docker/certs-lan/ca.crt` au téléphone (AirDrop, e-mail à soi-même) et l'approuver :
+   - iPhone : ouvrir le fichier, installer le profil (Réglages > Général > VPN et gestion de l'appareil), puis activer
+     la confiance dans Réglages > Général > Informations > Réglages des certificats de confiance ;
+   - Android : Réglages > Sécurité > Chiffrement et identifiants > Installer un certificat > Certificat CA (l'intitulé
+     varie selon le fabricant).
+4. Ouvrir `https://192.168.1.20:5173/scanner` sur le téléphone (accepter l'alerte du pare-feu macOS s'il y en a une).
+5. Ensuite : `make up` revient en HTTP ; retirer le certificat du téléphone et supprimer
+   `docker/certs-lan/ca.crt`, `dev.crt` et `dev.key`.
+
+Le serveur de développement (inscription libre) est alors joignable par tout le réseau local : le faire sur un réseau
+de confiance. L'approbation du certificat par Safari sur iPhone pour ouvrir la caméra **reste à vérifier**.
+
+Vite ne pose aucun en-tête : la CSP et la `Permissions-Policy` se vérifient sur le build servi par Caddy
+(image `prod`, ou `frontend/dist` copié dans `/srv/frontend` du conteneur `php`).
+
 ## Environnements
 
 Deux environnements deployes, chacun sur sa branche et dans son propre clone.

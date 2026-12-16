@@ -19,7 +19,10 @@ export default defineConfig({
     locale: 'fr-FR',
     timezoneId: 'Europe/Paris',
     trace: 'retain-on-failure',
-    launchOptions: { args: [`--host-resolver-rules=MAP localhost ${host}`, '--ignore-certificate-errors'] },
+    // Caméra factice de Chromium (F26) : sans elle, le conteneur n'a aucun périphérique à ouvrir.
+    launchOptions: {
+      args: [`--host-resolver-rules=MAP localhost ${host}`, '--ignore-certificate-errors', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+    },
   },
   projects: [
     { name: 'mobile-390', use: { browserName: 'chromium', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },

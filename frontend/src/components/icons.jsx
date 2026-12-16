@@ -20,6 +20,9 @@ export const SparkIcon = (props) => (
 export const SearchIcon = (props) => (
   <svg {...base} {...props}><circle cx="11" cy="11" r="7" /><path d="M21 21l-5-5" /></svg>
 )
+export const ScanIcon = (props) => (
+  <svg {...base} {...props}><path d="M3 7V4h4M17 4h4v3M21 17v3h-4M7 20H3v-3M7 8v8M11 8v8M14 8v8M17 8v8" /></svg>
+)
 export const ShelfIcon = (props) => (
   <svg {...base} {...props}><rect x="3" y="3" width="7" height="18" rx="1" /><rect x="12" y="3" width="4" height="18" rx="1" /><path d="M18 5l3 .8-3.6 15.2-3-.8z" /></svg>
 )

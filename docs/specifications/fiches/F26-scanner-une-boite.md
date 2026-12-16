@@ -1,6 +1,6 @@
 # F26 — Scanner une boîte
 
-Statut : validée (2026-12-16) · Taille : M · Dépend de : F25, F00 (complément scan)
+Statut : livrée (develop), essai sur iPhone et Android à faire · Taille : M · Dépend de : F25, F00 (complément scan)
 
 ## Récit
 En tant que membre, je veux scanner le code-barres d'une boîte afin d'ouvrir la fiche du jeu sans taper son titre.
@@ -31,17 +31,17 @@ En tant que membre, je veux scanner le code-barres d'une boîte afin d'ouvrir la
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F26-S01 | Nominal | code lié · lecture · fiche du jeu | UI | |
-| F26-S02 | Nominal | code inconnu · choix d'un jeu · proposition au nom du membre, fiche ouverte | F, UI | |
-| F26-S03 | Limites | UPC-A saisi · trouve le lien en EAN-13 | F | |
-| F26-S04 | Erreurs | clé fausse, lettres · 422 et message ; jeu inexistant · 422 | F | |
-| F26-S05 | Erreurs | caméra refusée ou absente · message, saisie utilisable | UI | |
-| F26-S06 | Droits | anonyme · 401 sur les deux routes | F | |
-| F26-S07 | États | code validé entre lecture et proposition · 409 | F | |
-| F26-S08 | Rejeu | double clic · une seule proposition | F | |
-| F26-S09 | Abus | 21ᵉ proposition du jour · 429 | F | |
-| F26-S10 | Données | ni code ni identifiant de membre dans les journaux applicatifs | F | |
-| F26-S11 | Interface | résultat annoncé en texte, cibles ≥ 44 px, caméra coupée au départ de la page | UI | |
+| F26-S01 | Nominal | code lié · lecture · fiche du jeu | UI |`ScannerPage.test.jsx`, `BarcodeScanTest`, `f26-scanner.spec.ts` |
+| F26-S02 | Nominal | code inconnu · choix d'un jeu · proposition au nom du membre, fiche ouverte | F, UI |`BarcodeScanTest`, `f26-scanner.spec.ts` |
+| F26-S03 | Limites | UPC-A saisi · trouve le lien en EAN-13 | F |`BarcodeScanTest` |
+| F26-S04 | Erreurs | clé fausse, lettres · 422 et message ; jeu inexistant · 422 | F |`BarcodeScanTest` |
+| F26-S05 | Erreurs | caméra refusée ou absente · message, saisie utilisable | UI |`ScannerPage.test.jsx`, `f26-scanner.spec.ts` |
+| F26-S06 | Droits | anonyme · 401 sur les deux routes | F |`BarcodeScanTest` |
+| F26-S07 | États | code validé entre lecture et proposition · 409 | F |`BarcodeScanTest` |
+| F26-S08 | Rejeu | double clic · une seule proposition | F |`BarcodeScanTest` |
+| F26-S09 | Abus | 21ᵉ proposition du jour · 429 | F |`BarcodeScanTest` |
+| F26-S10 | Données | ni code ni identifiant de membre dans les journaux applicatifs | F |`BarcodeScanTest` |
+| F26-S11 | Interface | résultat annoncé en texte, cibles ≥ 44 px, caméra coupée au départ de la page | UI |`ScannerPage.test.jsx`, `f26-scanner.spec.ts` |
 
 ## Hors périmètre
 - Validation des propositions (F27), scan en série (F28), lecture hors ligne.

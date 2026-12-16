@@ -51,6 +51,12 @@ export default function PrivacyPage() {
             et elles sont supprimées avec votre compte.
           </li>
           <li>Vos goûts, si vous les indiquez, et la table (nombre de joueurs, durée) que vous choisissez sur l'accueil.</li>
+          <li>
+            Sur « Scanner une boîte », la caméra ne s'ouvre qu'à votre demande et l'image est lue par votre navigateur : aucune
+            image n'est envoyée ni conservée, seuls les chiffres du code-barres parviennent à notre serveur. Si la boîte est
+            inconnue et que vous choisissez un jeu, le code et ce jeu sont gardés comme proposition à vérifier, avec votre compte
+            pour auteur, dans les mêmes conditions que pour l'import MyLudo (voir ci-dessous).
+          </li>
         </ul>
         <p>
           Elles servent à faire fonctionner votre compte et à vous recommander des jeux, rien d'autre. Elles ne sont ni
@@ -118,7 +124,7 @@ export default function PrivacyPage() {
         <p>
           Vos données restent tant que votre compte existe, y compris votre numéro d'adhérent et la date de fin de saison. Si vous le supprimez, elles sont effacées immédiatement et
           définitivement. Pour limiter les tentatives abusives, votre adresse IP est retenue 15 minutes à la connexion et
-          une heure à l'inscription ; une vérification d'adhésion refusée garde, 10 minutes (une heure pour un même numéro), votre adresse IP et une empreinte du numéro saisi, sans l'e-mail d'adhésion ; lorsque vous cochez ou retirez des jeux de votre ludothèque, ou que vous proposez d'expliquer un jeu, le numéro de votre compte est retenu une heure pour plafonner le nombre de modifications. Les jetons de confirmation et de réinitialisation sont supprimés au bout de 7 jours,
+          une heure à l'inscription ; une vérification d'adhésion refusée garde, 10 minutes (une heure pour un même numéro), votre adresse IP et une empreinte du numéro saisi, sans l'e-mail d'adhésion ; lorsque vous cochez ou retirez des jeux de votre ludothèque, ou que vous proposez d'expliquer un jeu, le numéro de votre compte est retenu une heure pour plafonner le nombre de modifications, et un jour quand vous proposez le jeu d'un code-barres. Les jetons de confirmation et de réinitialisation sont supprimés au bout de 7 jours,
           les journaux des tâches automatiques au bout de 90 jours. Les journaux techniques du serveur (accès au site, adresse IP comprise) sont plafonnés en taille : les plus anciennes lignes
           sont écrasées au fil du trafic, et l'ensemble est supprimé à chaque mise à jour du site.
         </p>
