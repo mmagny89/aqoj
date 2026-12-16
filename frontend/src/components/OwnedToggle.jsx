@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { addToLibrary, removeFromLibrary } from '../api'
 import IconButton from './IconButton'
 import { useMyGames } from '../context/MyGamesContext'
-import { CARD_ACTION } from './cardAction'
+import { CARD_ACTION, CARD_ACTION_SLOT } from './cardAction'
 import { CheckIcon, PlusIcon } from './icons'
 
 const IMPORTED_NOTICE = 'Ce jeu reviendra si vous réimportez votre collection BGG (ou votre export MyLudo).'
@@ -60,8 +60,8 @@ export default function OwnedToggle({ gameId, owned, onChange, origin, gameName,
         onClick={toggle}
         aria-pressed={state}
         aria-disabled={pending || undefined}
-        className={inline ? `${CARD_ACTION} ${state ? 'bg-brand-green text-paper' : ''}` : `btn ${state ? 'bg-brand-green text-paper' : 'bg-paper'}`}
-        wrapperClassName={inline ? 'flex-1' : ''}
+        className={inline ? `${CARD_ACTION} ${state ? '!bg-brand-green !text-paper' : ''}` : `btn ${state ? 'bg-brand-green text-paper' : 'bg-paper'}`}
+        wrapperClassName={inline ? CARD_ACTION_SLOT : ''}
       />
       <p role={message.kind === 'error' ? 'alert' : 'status'} className={`${inline ? 'order-last basis-full' : 'mt-1'} text-xs ${message.kind === 'error' ? 'font-bold text-brand-red' : 'text-stone-600'}`}>
         {message.text}

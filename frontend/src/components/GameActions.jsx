@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import IconButton from './IconButton'
 import OwnedToggle from './OwnedToggle'
-import { CARD_ACTION } from './cardAction'
+import { CARD_ACTION, CARD_ACTION_SLOT } from './cardAction'
 import { AddPlayIcon, BookmarkIcon, EyeIcon, MoreIcon, NotInterestedIcon, ThumbDownIcon, ThumbUpIcon } from './icons'
 
 /* Retours rangés dans le menu « ⋯ » ; « J'ai joué, et j'aime » reste visible sur la carte. */
@@ -62,7 +62,7 @@ function MoreMenu({ gameName, children }) {
   const close = () => setOpen(false)
 
   return (
-    <div className="relative flex-1">
+    <div className={`relative flex ${CARD_ACTION_SLOT}`}>
       <button
         ref={trigger}
         type="button"
@@ -70,7 +70,7 @@ function MoreMenu({ gameName, children }) {
         aria-controls={menuId}
         aria-label={`Plus d’actions : ${gameName}`}
         onClick={() => setOpen(o => !o)}
-        className={`${CARD_ACTION} min-h-11 min-w-11 aria-expanded:bg-cream`}
+        className={`${CARD_ACTION} aria-expanded:bg-cream aria-expanded:text-ink`}
       >
         <MoreIcon aria-hidden="true" className="h-6 w-6 shrink-0" />
       </button>
@@ -109,8 +109,8 @@ export default function GameActions({ game, owned, onOwnedChange, verdict = null
           Icon={ThumbUpIcon}
           onClick={() => toggle('played_liked')}
           aria-pressed={liked}
-          className={`${CARD_ACTION} ${liked ? 'bg-brand-yellow' : ''}`}
-          wrapperClassName="flex-1"
+          className={`${CARD_ACTION} ${liked ? '!bg-brand-yellow !text-ink' : ''}`}
+          wrapperClassName={CARD_ACTION_SLOT}
         />
       )}
 

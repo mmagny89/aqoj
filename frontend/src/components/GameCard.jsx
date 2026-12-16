@@ -63,7 +63,7 @@ export default function GameCard({ game, rank, onAddSession, userRating, owned, 
   const unknown = context ? unknownFields(game, context) : []
 
   return (
-    <article className="token-card group relative h-full">
+    <article data-tip-bounds className="token-card group relative h-full">
       {/* ── Image ────────────────────────────────────────────────────── */}
       <div className={`relative aspect-4/3 shrink-0 overflow-hidden border-b-[3px] border-ink ${image ? 'bg-cream' : coverColor(game)}`}>
         {image ? (

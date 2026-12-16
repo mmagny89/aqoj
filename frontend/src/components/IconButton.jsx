@@ -18,14 +18,18 @@ export default function IconButton({
   const tipId = useId()
   const tipRef = useRef(null)
 
-  // Garde l'infobulle dans l'écran : décalage mesuré à l'affichage, avant que le navigateur ne peigne.
+  // Garde l'infobulle dans l'écran, ou dans la boîte `[data-tip-bounds]` qui l'entoure (une carte coupe ce qui dépasse) :
+  // largeur et décalage mesurés à l'affichage, avant que le navigateur ne peigne.
   useLayoutEffect(() => {
     const tip = tipRef.current
     if (!shown || !tip) return
     const margin = 8
+    const box = tip.closest('[data-tip-bounds]')?.getBoundingClientRect()
+    const minX = Math.max(box ? box.left : 0, 0) + margin
+    const maxX = Math.min(box ? box.right : Infinity, document.documentElement.clientWidth) - margin
+    tip.style.maxWidth = `${Math.max(maxX - minX, 0)}px`
     const { left, right } = tip.getBoundingClientRect()
-    const width = document.documentElement.clientWidth
-    const dx = left < margin ? margin - left : right > width - margin ? width - margin - right : 0
+    const dx = left < minX ? minX - left : right > maxX ? maxX - right : 0
     tip.style.transform = `translateX(${dx}px)`
   }, [shown])
 

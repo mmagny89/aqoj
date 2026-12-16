@@ -4,7 +4,7 @@ import { clearGameFeedback, getReferenceGames, setGameFeedback } from '../api'
 import IconButton from './IconButton'
 import OwnedToggle from './OwnedToggle'
 import { ThumbUpIcon } from './icons'
-import { CARD_ACTION } from './cardAction'
+import { CARD_ACTION, CARD_ACTION_SLOT } from './cardAction'
 import { useMyGames } from '../context/MyGamesContext'
 import ReferenceGrid from './ReferenceGrid'
 
@@ -46,8 +46,8 @@ function LikedToggle({ game, liked, onChange }) {
         onClick={toggle}
         aria-pressed={state}
         aria-disabled={pending || undefined}
-        className={`${CARD_ACTION} ${state ? 'bg-brand-yellow' : ''}`}
-        wrapperClassName="flex-1"
+        className={`${CARD_ACTION} ${state ? '!bg-brand-yellow !text-ink' : ''}`}
+        wrapperClassName={CARD_ACTION_SLOT}
       />
       {error && <p role="alert" className="order-last basis-full text-xs font-bold text-brand-red">{error}</p>}
     </>
