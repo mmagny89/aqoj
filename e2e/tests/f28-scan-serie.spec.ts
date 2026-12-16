@@ -83,7 +83,8 @@ test('F28-S01, S02, S03, S05 : trois boîtes à la suite, caméra ouverte une se
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'défilement horizontal').toBeLessThanOrEqual(0);
   for (const cible of await page.getByRole('main').locator('button, input').all()) {
-    expect((await cible.boundingBox())?.height, await cible.evaluate((e) => e.outerHTML.slice(0, 80))).toBeGreaterThanOrEqual(44);
+    // Arrondi au pixel : une mise en page fractionnaire rend 43,99997 pour une cible de 44 px.
+    expect(Math.round((await cible.boundingBox())?.height ?? 0), await cible.evaluate((e) => e.outerHTML.slice(0, 80))).toBeGreaterThanOrEqual(44);
   }
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).include('main').analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);

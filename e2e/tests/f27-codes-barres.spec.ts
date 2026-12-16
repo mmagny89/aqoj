@@ -48,7 +48,8 @@ test('F27 codes-barres : modération au clavier', async ({ page }) => {
   await expect(page.getByRole('searchbox', { name: 'Nouveau jeu' })).toBeVisible();
   expect(await debordement(page), 'défilement horizontal').toBeLessThanOrEqual(0);
   for (const bouton of await page.getByRole('main').getByRole('button').all()) {
-    expect((await bouton.boundingBox())?.height, await bouton.innerText()).toBeGreaterThanOrEqual(44);
+    // Arrondi au pixel : une mise en page fractionnaire rend 43,99997 pour une cible de 44 px.
+    expect(Math.round((await bouton.boundingBox())?.height ?? 0), await bouton.innerText()).toBeGreaterThanOrEqual(44);
   }
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).include('main').analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
