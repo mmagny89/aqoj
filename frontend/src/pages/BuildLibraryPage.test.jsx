@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import BuildLibraryPage from './BuildLibraryPage'
-import { addToLibrary, getLibrarySuggestions, getReferenceGames, removeFromLibrary, searchGames } from '../api'
+import { addToLibrary, getLibrarySuggestions, getReferenceGames, lookupBarcode, proposeBarcode, removeFromLibrary, searchGames } from '../api'
+import { loadBarcodeReader } from '../utils/barcodeReader'
 
 vi.mock('../api', () => ({
   getLibrarySuggestions: vi.fn(),
@@ -13,7 +14,10 @@ vi.mock('../api', () => ({
   getReferenceGames: vi.fn(),
   setGameFeedback: vi.fn(),
   clearGameFeedback: vi.fn(),
+  lookupBarcode: vi.fn(),
+  proposeBarcode: vi.fn(),
 }))
+vi.mock('../utils/barcodeReader', () => ({ loadBarcodeReader: vi.fn() }))
 
 const jeu = (id, extra = {}) => ({ id, name: `Jeu ${id}`, minPlayers: 2, maxPlayers: 4, owned: false, owners: null, inAssociation: false, ...extra })
 const grille = (n, extra = {}) => ({ items: Array.from({ length: n }, (_, i) => jeu(i + 1)), page: 1, hasMore: false, ownedCount: 0, ...extra })
@@ -126,11 +130,124 @@ describe('BuildLibraryPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Bienvenue dans votre ludothèque' })).toBeInTheDocument()
   })
+})
 
-  it('n’affiche aucun bouton de scan : l’emplacement est réservé', async () => {
+describe('BuildLibraryPage : scanner mes boîtes', () => {
+  const CODE = '3760267990656'
+  const fail = (status, message, data) => Object.assign(new Error(message), { status, data })
+  const boites = () => screen.getByRole('list', { name: 'Boîtes scannées' })
+  const saisir = async (code) => {
+    await userEvent.type(screen.getByRole('textbox', { name: /Saisir les chiffres/ }), code)
+    await userEvent.click(screen.getByRole('button', { name: 'Chercher ce code' }))
+  }
+  const scanner = async () => {
     ouvrir()
     await screen.findByText('Jeu 1')
+    await userEvent.click(screen.getByRole('button', { name: 'Scanner mes boîtes' }))
+  }
 
-    expect(screen.queryByText(/code-barres|scanner/i)).not.toBeInTheDocument()
+  beforeEach(() => {
+    vi.resetAllMocks()
+    addToLibrary.mockResolvedValue({ owned: true })
+    getLibrarySuggestions.mockResolvedValue(grille(2))
+    getReferenceGames.mockResolvedValue([])
+    loadBarcodeReader.mockResolvedValue({ detect: vi.fn().mockResolvedValue([]) })
+    lookupBarcode.mockImplementation(async (code) => ({ barcode: code, game: jeu(Number(code.slice(-1)) + 100) }))
+  })
+
+  afterEach(() => {
+    delete navigator.mediaDevices
+    vi.restoreAllMocks()
+  })
+
+  it('F28-S01 : rien n’est ajouté sans « Je l’ai » ; l’ajout met le compteur à jour', async () => {
+    await scanner()
+    await saisir('1111')
+
+    expect(await screen.findByText('Jeu 101 : touchez « Je l’ai » pour l’ajouter.')).toHaveAttribute('role', 'status')
+    expect(addToLibrary).not.toHaveBeenCalled()
+    await userEvent.click(within(boites()).getByRole('button', { name: 'Je l’ai' }))
+
+    expect(addToLibrary).toHaveBeenCalledWith(101)
+    expect(await screen.findAllByText('1 jeu dans ma ludothèque')).toHaveLength(2)
+    expect(screen.getByText('Jeu 101 : ajouté à votre ludothèque.')).toHaveAttribute('role', 'status')
+    expect(screen.getByRole('textbox', { name: /Saisir les chiffres/ })).toHaveValue('')
+  })
+
+  it('F28-S01 : un jeu de la grille ajouté par le scan est coché dans la grille aussi', async () => {
+    lookupBarcode.mockResolvedValue({ barcode: CODE, game: jeu(1) })
+    await scanner()
+    await saisir(CODE)
+    await userEvent.click(await within(boites()).findByRole('button', { name: 'Je l’ai' }))
+
+    expect(await screen.findAllByRole('button', { name: 'Je ne l’ai plus' })).toHaveLength(2)
+  })
+
+  it('F28-S02 et S03 : un jeu possédé est signalé, et le même code n’a qu’une entrée', async () => {
+    lookupBarcode.mockResolvedValue({ barcode: CODE, game: jeu(9, { owned: true }) })
+    await scanner()
+    await saisir(CODE)
+    await saisir(CODE)
+
+    expect(await screen.findByText('Jeu 9 : déjà dans votre ludothèque.')).toBeInTheDocument()
+    expect(within(boites()).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(boites()).getByRole('button', { name: 'Je ne l’ai plus' })).toBeInTheDocument()
+    expect(lookupBarcode).toHaveBeenCalledTimes(1)
+  })
+
+  it('F28-S04 : un ajout refusé rend la carte à son état, avec un message', async () => {
+    addToLibrary.mockRejectedValue(new Error('Trop de modifications de votre ludothèque en peu de temps.'))
+    await scanner()
+    await saisir('1111')
+    await userEvent.click(await within(boites()).findByRole('button', { name: 'Je l’ai' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Trop de modifications')
+    expect(within(boites()).getByRole('button', { name: 'Je l’ai' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['proposition acceptée', null, 7, ''],
+    ['quota atteint', fail(429, 'Quota atteint.'), 7, 'Quota atteint.'],
+    ['code validé entre-temps', fail(409, 'validé', { game: jeu(3) }), 3, 'Ce code vient d’être validé pour Jeu 3.'],
+  ])('F28-S05 : boîte inconnue, %s, puis « Je l’ai » sans quitter la page', async (_, refus, id, notice) => {
+    lookupBarcode.mockRejectedValue(fail(404, 'Boîte inconnue.', { barcode: CODE }))
+    if (refus) proposeBarcode.mockRejectedValue(refus)
+    else proposeBarcode.mockResolvedValue(null)
+    searchGames.mockResolvedValue([jeu(7, { name: 'Azul' })])
+    await scanner()
+    await saisir(CODE)
+
+    await userEvent.type(await screen.findByRole('searchbox', { name: `Quel est ce jeu ? (code ${CODE})` }), 'azul')
+    await userEvent.click(await screen.findByRole('button', { name: /Azul/ }))
+    await userEvent.click(await within(boites()).findByRole('button', { name: 'Je l’ai' }))
+
+    expect(proposeBarcode).toHaveBeenCalledWith(CODE, 7)
+    expect(addToLibrary).toHaveBeenCalledWith(id)
+    if (notice) expect(within(boites()).getByText(notice)).toBeInTheDocument()
+  })
+
+  it('F28-S03 et S06 : la caméra reste active, lit une fois la boîte laissée devant, et se coupe à la fermeture', async () => {
+    const stop = vi.fn()
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [{ stop }] }) } })
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    const detect = vi.fn().mockResolvedValue([{ rawValue: '1111' }])
+    loadBarcodeReader.mockResolvedValue({ detect })
+    await scanner()
+    const activer = screen.getByRole('button', { name: 'Activer la caméra' })
+    await waitFor(() => expect(activer).toBeEnabled())
+    await userEvent.click(activer)
+
+    await screen.findByText('Jeu 101')
+    await waitFor(() => expect(detect.mock.calls.length).toBeGreaterThan(2))
+    expect(lookupBarcode).toHaveBeenCalledTimes(1)
+    detect.mockResolvedValue([{ rawValue: '2222' }])
+    expect(await screen.findByText('Jeu 102')).toBeInTheDocument()
+    expect(within(boites()).getAllByRole('listitem')).toHaveLength(2)
+    expect(stop).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer le scanner' }))
+
+    expect(stop).toHaveBeenCalled()
+    expect(screen.getByText('Jeu 102')).toBeInTheDocument()
   })
 })

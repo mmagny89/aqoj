@@ -52,7 +52,7 @@ export default function PrivacyPage() {
           </li>
           <li>Vos goûts, si vous les indiquez, et la table (nombre de joueurs, durée) que vous choisissez sur l'accueil.</li>
           <li>
-            Sur « Scanner une boîte », la caméra ne s'ouvre qu'à votre demande et l'image est lue par votre navigateur : aucune
+            Sur « Scanner une boîte » et « Scanner mes boîtes », la caméra ne s'ouvre qu'à votre demande et l'image est lue par votre navigateur : aucune
             image n'est envoyée ni conservée, seuls les chiffres du code-barres parviennent à notre serveur. Si la boîte est
             inconnue et que vous choisissez un jeu, le code et ce jeu sont gardés comme proposition à vérifier, avec votre compte
             pour auteur, dans les mêmes conditions que pour l'import MyLudo (voir ci-dessous).

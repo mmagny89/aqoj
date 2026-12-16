@@ -20,4 +20,4 @@ F26 et F27 touchent des écrans et des contrôleurs distincts ; `api.js`, les ro
 ## Lot 3 — Scan en série
 | Fiche | Taille | Dépend de | En parallèle avec | Statut |
 |---|---|---|---|---|
-| F28 Scanner en série | S | F26 | — | à faire |
+| F28 Scanner en série | S | F26 | — | livrée (essai téléphone à faire) |

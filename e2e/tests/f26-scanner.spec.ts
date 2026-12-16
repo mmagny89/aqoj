@@ -3,6 +3,7 @@
 // La CSP ne vaut que sur le build servi par Caddy (BASE_URL=https://localhost, E2E_HOST=php) : Vite n'en pose aucune.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { coupees, filmer, suivreFlux } from '../support/camera';
 
 const CODE = '3760267990656';
 
@@ -14,18 +15,8 @@ async function preparer(page: Page, liens: Record<string, number> = {}) {
     document.addEventListener('securitypolicyviolation', (e) => {
       (window as any).signalerViolation(`${e.violatedDirective} ${e.blockedURI}`);
     });
-    // Les flux ouverts par la page, pour vérifier qu'ils sont coupés.
-    const pistes: MediaStreamTrack[] = [];
-    (window as any).pistes = pistes;
-    const ouvrir = navigator.mediaDevices?.getUserMedia.bind(navigator.mediaDevices);
-    if (ouvrir) {
-      navigator.mediaDevices.getUserMedia = async (contraintes) => {
-        const flux = await ((window as any).fluxFactice?.() ?? ouvrir(contraintes));
-        pistes.push(...flux.getTracks());
-        return flux;
-      };
-    }
   });
+  await suivreFlux(page);
   page.on('request', (r) => etat.requetes.push(r.url()));
   await page.route('**/api/**', (route) => {
     const chemin = new URL(route.request().url()).pathname;
@@ -47,34 +38,6 @@ async function preparer(page: Page, liens: Record<string, number> = {}) {
   });
   return etat;
 }
-
-// Une « caméra » qui montre un EAN-13 dessiné : la page le lit avec sa vraie bibliothèque.
-const filmer = (page: Page, code: string) => page.addInitScript((chiffres) => {
-  const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
-  const R = L.map((m) => [...m].map((b) => (b === '1' ? '0' : '1')).join(''));
-  const G = R.map((m) => [...m].reverse().join(''));
-  const parite = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'][+chiffres[0]];
-  const gauche = [...chiffres.slice(1, 7)].map((c, i) => (parite[i] === 'L' ? L : G)[+c]).join('');
-  const droite = [...chiffres.slice(7)].map((c) => R[+c]).join('');
-  const barres = `101${gauche}01010${droite}101`;
-  (window as any).fluxFactice = () => {
-    const toile = document.createElement('canvas');
-    toile.width = 640;
-    toile.height = 360;
-    const dessin = toile.getContext('2d')!;
-    const peindre = () => {
-      dessin.fillStyle = '#fff';
-      dessin.fillRect(0, 0, 640, 360);
-      dessin.fillStyle = '#000';
-      [...barres].forEach((b, i) => { if (b === '1') dessin.fillRect(130 + i * 4, 80, 4, 200); });
-    };
-    peindre();
-    setInterval(peindre, 100);
-    return toile.captureStream(10);
-  };
-}, code);
-
-const coupees = (page: Page) => page.evaluate(() => (window as any).pistes.map((p: MediaStreamTrack) => p.readyState));
 
 async function propre(page: Page, etat: Awaited<ReturnType<typeof preparer>>) {
   const origine = new URL(page.url()).origin;

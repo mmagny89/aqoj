@@ -30,6 +30,12 @@ export function weightDots(complexity) {
    `owned` (booléen, connu seulement d'un membre connecté) ajoute le badge et le bouton « Je l'ai » / « Je ne l'ai plus » ; `onOwnedChange(next)` prévient la page quand l'API a accepté. */
 export default function GameCard({ game, rank, onAddSession, userRating, owned, similarity, why, verdict, onFeedback, context, onOwnedChange }) {
   const [ownedNow, setOwnedNow] = useState(owned)
+  // La page peut changer la possession d'ailleurs (scan en série, F28) : la carte suit.
+  const [ownedGiven, setOwnedGiven] = useState(owned)
+  if (owned !== ownedGiven) {
+    setOwnedGiven(owned)
+    setOwnedNow(owned)
+  }
   const image = gameImage(game)
   const playerRange =
     game.minPlayers === game.maxPlayers

@@ -15,6 +15,8 @@ version devient le texte de sa release GitHub.
 
 ### Ajouté
 
+- **Scanner mes boîtes** (« Construire ma ludothèque ») : on lit ses boîtes l'une après l'autre sans refermer la caméra et on touche « Je l'ai »
+  sur chacune ; rien n'est ajouté sans ce geste. Un jeu déjà possédé est signalé, une boîte inconnue peut être identifiée sur place.
 - **Scanner une boîte** (`/scanner`) : la caméra ou la saisie des chiffres ouvre la fiche du jeu ; pour une boîte inconnue, on choisit le jeu, ce qui
   le propose à la modération. Pas de migration. Ajoute la dépendance `barcode-detector` ; la CSP gagne `'wasm-unsafe-eval'` et la
   `Permissions-Policy` ouvre la caméra au seul site (image à reconstruire).

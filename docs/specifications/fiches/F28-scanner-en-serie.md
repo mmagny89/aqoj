@@ -1,6 +1,6 @@
 # F28 — Scanner en série pour construire sa ludothèque
 
-Statut : validée (2026-12-16) · Taille : S · Dépend de : F26 (et F08, F09 livrées)
+Statut : livrée (develop, 2026-12-16 ; essai téléphone à faire) · Taille : S · Dépend de : F26 (et F08, F09 livrées)
 
 ## Récit
 En tant que membre, je veux scanner mes boîtes les unes après les autres afin de remplir ma ludothèque en quelques minutes.
@@ -27,12 +27,12 @@ En tant que membre, je veux scanner mes boîtes les unes après les autres afin 
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F28-S01 | Nominal | code connu · lecture puis « Je l'ai » · jeu ajouté, compteur à jour | UI | |
-| F28-S02 | Limites | jeu déjà possédé · scan · signalé, pas de doublon | UI | |
-| F28-S03 | Rejeu | même code lu en continu · une seule entrée | U, UI | |
-| F28-S04 | Erreurs | échec de l'ajout · carte revenue à l'état précédent avec message | UI | |
-| F28-S05 | Nominal | code inconnu · choix puis « Je l'ai » · proposition et ajout | UI | |
-| F28-S06 | Interface | fermeture · caméra coupée ; saisie des chiffres seule · même résultat | UI | |
+| F28-S01 | Nominal | code connu · lecture puis « Je l'ai » · jeu ajouté, compteur à jour | UI | `BuildLibraryPage.test.jsx`, `f28-scan-serie.spec.ts` |
+| F28-S02 | Limites | jeu déjà possédé · scan · signalé, pas de doublon | UI | idem, `BarcodeScanTest.php` |
+| F28-S03 | Rejeu | même code lu en continu · une seule entrée | U, UI | `scanRepeat.test.js`, Vitest, `f28-scan-serie.spec.ts` |
+| F28-S04 | Erreurs | échec de l'ajout · carte revenue à l'état précédent avec message | UI | Vitest, `f28-scan-serie.spec.ts` |
+| F28-S05 | Nominal | code inconnu · choix puis « Je l'ai » · proposition et ajout | UI | Vitest ; UI : cas accepté seulement |
+| F28-S06 | Interface | fermeture · caméra coupée ; saisie des chiffres seule · même résultat | UI | Vitest, `f28-scan-serie.spec.ts` |
 
 ## Hors périmètre
 - Ajout automatique, ajout à la ludothèque de l'association, édition possédée.
