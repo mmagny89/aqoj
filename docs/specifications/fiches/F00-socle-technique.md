@@ -21,3 +21,19 @@ Projet existant : le socle est en service en local (Symfony 8.2, PostgreSQL 18, 
 
 ## À trancher
 - Rien.
+
+## Complément — Scan du code-barres (2026-12-16)
+Statut du complément : validé (2026-12-16) · Cahier : `cahier-scan-code-barres.md`.
+
+| Besoin | Statut | Élément / écart |
+|---|---|---|
+| Lecture du code-barres | écart | `barcode-detector` 3.2.6 (ponyfill sur `zxing-wasm` 3.1.9, MIT), chargé à la demande, `.wasm` auto-hébergé (l'URL par défaut est jsDelivr : à remplacer). Écarté : `@zxing/library`, en maintenance seule. |
+| CSP | écart | `script-src 'self' 'wasm-unsafe-eval'` (compile du WebAssembly, n'autorise pas `eval`) |
+| Caméra | écart | `Permissions-Policy` : `camera=(self)`. Le Caddyfile de la bibliothèque garde `camera=()` : écart propre au projet, rien à absorber |
+| HTTPS sur téléphone | écart | accès en HTTPS depuis le réseau local, certificat accepté par le téléphone ; méthode à fixer dans la fiche, sans toucher aux overrides de production |
+| Migration, tests, CI, débit | fourni | SQL à la main, `make test-only` / `make merger`, `qualite.yml`, limiteurs Symfony |
+
+### Critères d'acceptation
+- [ ] Aucune requête vers un domaine tiers à l'ouverture du scanner
+- [ ] Aucune violation CSP dans la console
+- [ ] La caméra s'ouvre sur iPhone (Safari) et Android (Chrome) en HTTPS
