@@ -84,6 +84,11 @@ export default function HelpPage() {
           « Boîte inconnue » ? Choisissez le jeu : votre proposition sera vérifiée par un administrateur avant de servir à tous
           (20 propositions par jour au plus, imports MyLudo compris).
         </p>
+        <p>
+          Plusieurs boîtes à la suite ? Sur « <Link to="/ludotheque/construire" className="font-bold text-brand-blue underline underline-offset-4">Construire ma ludothèque</Link> »,
+          « Scanner mes boîtes » garde la caméra ouverte : touchez « Je l'ai » sur chaque jeu lu, rien n'est ajouté sans ce
+          geste. La liste des boîtes scannées disparaît quand vous quittez la page.
+        </p>
       </Section>
 
       <Section id="h-reco" title="Comment marchent les recommandations ?">

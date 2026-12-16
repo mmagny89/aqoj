@@ -8,6 +8,12 @@ const UNKNOWN_ORIGIN_NOTICE = 'S’il venait de BGG ou de MyLudo, il reviendra s
    `origin` n'est connue que si ce jeu vient d'être saisi à la main ici (`manual`) ; sinon le retrait prévient d'un réimport possible. */
 export default function OwnedToggle({ gameId, owned, onChange, origin, gameName }) {
   const [state, setState] = useState(Boolean(owned))
+  // La page peut changer la possession d'ailleurs (scan en série, F28) : le bouton suit.
+  const [given, setGiven] = useState(owned)
+  if (owned !== given) {
+    setGiven(owned)
+    setState(Boolean(owned))
+  }
   const [known, setKnown] = useState(origin ?? null)
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState({ kind: '', text: '' })

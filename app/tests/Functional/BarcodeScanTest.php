@@ -33,7 +33,19 @@ final class BarcodeScanTest extends ApiTestCase
         $data = $this->api('GET', self::CODE);
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['id' => $game, 'name' => 'Zzscan A', 'yearPublished' => 2020, 'imageUrl' => null, 'isExpansion' => false], $data['game']);
+        self::assertSame(['id' => $game, 'name' => 'Zzscan A', 'yearPublished' => 2020, 'imageUrl' => null, 'isExpansion' => false, 'owned' => false], $data['game']);
+    }
+
+    /** F28-S02 : un jeu déjà possédé est signalé, pour ce membre seulement. */
+    public function testUnJeuDejaPossedeEstSignale(): void
+    {
+        $game = $this->game('Zzscan A');
+        $this->link($game);
+        $this->call($this->client, 'PUT', '/api/library/'.$game, null, $this->member);
+
+        self::assertTrue($this->api('GET', self::CODE)['game']['owned']);
+        $other = $this->register($this->client, 'f28-autre@example.test');
+        self::assertFalse($this->call($this->client, 'GET', '/api/barcodes/'.self::CODE, null, $other)['game']['owned']);
     }
 
     /** F26-S02 */

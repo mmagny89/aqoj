@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { getLibrarySuggestions, searchGames } from '../api'
 import GameCard from '../components/GameCard'
 import LikedGamesQuestionnaire from '../components/LikedGamesQuestionnaire'
+import SerialScanner from '../components/SerialScanner'
 import { ErrorMessage, Field } from '../components/forms'
 
 const SEARCH_DELAY_MS = 300
@@ -108,7 +109,7 @@ export default function BuildLibraryPage() {
 
       <LikedGamesQuestionnaire />
 
-      {/* Emplacement réservé au futur scan du code-barres : rien n'est affiché tant que la fonction n'existe pas. */}
+      <SerialScanner ownedOf={ownedOf} onOwnedChange={changed} count={count} />
 
       {count === 0 && !searchActive && !loading && (
         <section className="panel p-5" aria-labelledby="titre-accueil-construire">
