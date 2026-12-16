@@ -123,6 +123,30 @@ class GameFeedbackController extends AbstractController
         return $this->json($out);
     }
 
+    /**
+     * L'état du joueur sur tous ses jeux, chargé une fois par l'interface pour que chaque carte de jeu, sur toutes
+     * les listes, montre la même chose : identifiants possédés et retour courant par jeu (clic ou déduit).
+     */
+    #[Route('/api/user/game-states', name: 'api_user_game_states', methods: ['GET'])]
+    public function states(Connection $connection): JsonResponse
+    {
+        $user = $this->appUser();
+        if (!$user) {
+            return $this->json(['error' => 'Authentification requise.'], 401);
+        }
+
+        $owned = array_map('intval', $connection->fetchFirstColumn(
+            'SELECT game_id FROM user_game WHERE user_id = ? ORDER BY game_id',
+            [$user->getId()],
+        ));
+        $verdicts = [];
+        foreach ($connection->fetchAllAssociative('SELECT game_id, verdict FROM game_feedback WHERE user_id = ?', [$user->getId()]) as $row) {
+            $verdicts[(string) $row['game_id']] = $row['verdict'];
+        }
+
+        return $this->json(['owned' => $owned, 'verdicts' => $verdicts]);
+    }
+
     /** Annule le retour : le jeu peut de nouveau être proposé. Sans effet s'il n'y en avait pas. */
     #[Route('/api/games/{id}/feedback', name: 'api_game_feedback_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
     public function delete(int $id, Connection $connection): Response

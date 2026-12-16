@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import HomePage from './HomePage'
+import { menuAction } from '../test/menu'
 import { clearGameFeedback, dismissRecommendation, getForgottenGems, getReceivedRecommendations, getHomeRecommendations, getTonightRecommendations, getWishlist, saveTable, setGameFeedback } from '../api'
 
 const auth = vi.hoisted(() => ({ user: null }))
@@ -88,7 +89,7 @@ describe('HomePage', () => {
         render(<MemoryRouter><HomePage /></MemoryRouter>)
         await screen.findByText('Conseillé par Camille')
 
-        await userEvent.click(screen.getAllByRole('button', { name: /Pas intéressé/ })[0])
+        await userEvent.click(await menuAction('Jeu Conseillé', 'Pas intéressé'))
 
         expect(setGameFeedback).toHaveBeenCalledWith(5, 'not_interested')
         expect(screen.queryByText('Conseillé par Camille')).not.toBeInTheDocument()
@@ -118,7 +119,7 @@ describe('HomePage', () => {
 
       expect(await screen.findByTestId('why')).toHaveTextContent(/Parce que vous avez aimé Catan, et que vous aimez ce style de jeu\s*:/)
 
-      await userEvent.click(screen.getByRole('button', { name: /Pas intéressé/ }))
+      await userEvent.click(await menuAction('Nouveauté Test', 'Pas intéressé'))
       expect(setGameFeedback).toHaveBeenCalledWith(1, 'not_interested')
       expect(screen.queryByRole('link', { name: 'Nouveauté Test' })).not.toBeInTheDocument()
       expect(screen.getByText(/« Nouveauté Test » ne vous sera plus proposé/)).toBeInTheDocument()
@@ -139,15 +140,16 @@ describe('HomePage', () => {
       const onglet = await screen.findByRole('tab', { name: 'Mes envies de jeu (1)' })
       expect(onglet).toHaveAttribute('aria-selected', 'true')
       expect(screen.getByRole('link', { name: 'Jeu Convoité' })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: /J’aimerais jouer : Jeu Convoité/ })).toHaveAttribute('aria-pressed', 'true')
+      const envieActive = await menuAction('Jeu Convoité', 'J’aimerais jouer')
+      expect(envieActive).toHaveAttribute('aria-pressed', 'true')
 
       // Retirer l'envie vide la liste ; l'onglet disparaît.
-      await userEvent.click(screen.getByRole('button', { name: /J’aimerais jouer : Jeu Convoité/ }))
+      await userEvent.click(envieActive)
       expect(clearGameFeedback).toHaveBeenCalledWith(7)
       expect(screen.queryByRole('tab', { name: /Mes envies de jeu/ })).not.toBeInTheDocument()
 
       // Marquer une nouveauté l'ajoute à la liste sans rechargement.
-      await userEvent.click(screen.getByRole('button', { name: /J’aimerais jouer : Nouveauté Test/ }))
+      await userEvent.click(await menuAction('Nouveauté Test', 'J’aimerais jouer'))
       expect(setGameFeedback).toHaveBeenCalledWith(1, 'want_to_play')
       expect(await screen.findByRole('tab', { name: 'Mes envies de jeu (1)' })).toBeInTheDocument()
     })

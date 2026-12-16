@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { familyLabel } from '../utils/verbes'
-import { AddPlayIcon } from './icons'
 import { gameImage } from '../utils/game'
 import { fitBadge, unknownFields } from '../utils/contexte'
-import { FeedbackButtons, WhyLine } from './GameFeedback'
-import OwnedToggle from './OwnedToggle'
+import { WhyLine } from './GameFeedback'
+import GameActions from './GameActions'
+import { clearGameFeedback, setGameFeedback } from '../api'
+import { useMyGames } from '../context/MyGamesContext'
 
 /* Fond de la pastille d'un jeu sans image : une couleur de la charte, stable pour un même jeu. */
 const COVER_COLORS = ['bg-brand-red', 'bg-brand-yellow', 'bg-[#8fbf9a]', 'bg-board-deep']
@@ -27,7 +28,9 @@ export function weightDots(complexity) {
 }
 
 /* `context` : filtres de contexte actifs ; la carte dit si le jeu est idéal à ce nombre de joueurs et sur quoi on ne sait rien de lui.
-   `owned` (booléen, connu seulement d'un membre connecté) ajoute le badge et le bouton « Je l'ai » / « Je ne l'ai plus » ; `onOwnedChange(next)` prévient la page quand l'API a accepté. */
+   `owned` (booléen) ajoute le badge et le bouton « Je l'ai » / « Je ne l'ai plus » ; `onOwnedChange(next)` prévient la page quand l'API a accepté.
+   Sans `owned` ni `onFeedback`, la carte prend la possession et le retour chargés pour le membre (`MyGamesContext`) : toutes
+   les listes offrent ainsi les mêmes actions (`GameActions`). `onFeedback` reste celui de la page quand elle doit retirer un jeu écarté. */
 export default function GameCard({ game, rank, onAddSession, userRating, owned, similarity, why, verdict, onFeedback, context, onOwnedChange }) {
   const [ownedNow, setOwnedNow] = useState(owned)
   // La page peut changer la possession d'ailleurs (scan en série, F28) : la carte suit.
@@ -36,6 +39,18 @@ export default function GameCard({ game, rank, onAddSession, userRating, owned, 
     setOwnedGiven(owned)
     setOwnedNow(owned)
   }
+  const myGames = useMyGames()
+  const ownedKnown = owned !== undefined ? ownedNow : myGames?.isOwned(game.id)
+
+  // Retour enregistré directement quand la page ne gère pas les retours : rien n'est retiré de la liste.
+  const sendDirect = useCallback((g, next, previous) => {
+    myGames?.setVerdict(g.id, next)
+    const call = next ? setGameFeedback(g.id, next) : clearGameFeedback(g.id)
+    call.catch(() => myGames?.setVerdict(g.id, previous))
+  }, [myGames])
+  const feedback = onFeedback ?? (myGames?.loaded ? sendDirect : null)
+  const verdictNow = onFeedback ? verdict : myGames?.verdictOf(game.id) ?? null
+
   const image = gameImage(game)
   const playerRange =
     game.minPlayers === game.maxPlayers
@@ -75,11 +90,7 @@ export default function GameCard({ game, rank, onAddSession, userRating, owned, 
           <span className="badge absolute right-2.5 top-2.5 bg-paper">★ {game.ratingBgg.toFixed(1)}</span>
         ) : null}
 
-        {ownedNow != null && (
-          <span className={`badge absolute bottom-2.5 left-2.5 ${ownedNow ? 'bg-brand-green text-paper' : 'bg-paper'}`}>
-            {ownedNow ? '✓ Possédé' : 'Non possédé'}
-          </span>
-        )}
+        {ownedKnown && <span className="badge absolute bottom-2.5 left-2.5 bg-brand-green text-paper">✓ Possédé</span>}
 
         {userRating != null && (
           <span className="badge absolute bottom-2.5 right-2.5 bg-brand-yellow">Ma note {userRating}/10</span>
@@ -129,26 +140,14 @@ export default function GameCard({ game, rank, onAddSession, userRating, owned, 
 
         <WhyLine why={why} />
 
-        {onAddSession && (
-          <button
-            type="button"
-            onClick={() => onAddSession(game)}
-            className="relative z-10 mt-auto inline-flex min-h-11 items-center gap-1.5 text-left text-sm font-bold text-brand-blue underline underline-offset-4"
-          >
-            <AddPlayIcon aria-hidden="true" className="h-5 w-5 shrink-0" />
-            Enregistrer une partie
-          </button>
-        )}
-
-        {owned != null && (
-          <OwnedToggle
-            gameId={game.id}
-            owned={owned}
-            onChange={(next) => { setOwnedNow(next); onOwnedChange?.(next) }}
-          />
-        )}
-
-        {onFeedback && <FeedbackButtons game={game} verdict={verdict} onFeedback={onFeedback} />}
+        <GameActions
+          game={game}
+          owned={ownedKnown}
+          onOwnedChange={(next) => { setOwnedNow(next); onOwnedChange?.(next) }}
+          verdict={verdictNow}
+          onFeedback={feedback}
+          onAddSession={onAddSession}
+        />
       </div>
     </article>
   )

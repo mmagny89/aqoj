@@ -195,6 +195,8 @@ export const setGameFeedback = (id, verdict) => request(`/games/${id}/feedback`,
 export const getWishlist = () => request('/user/wishlist')
 // Tous les votes du joueur ([{ game, verdict, source, votedAt }]), dernier d'abord.
 export const getFeedbackHistory = () => request('/user/feedback')
+// Possession et retours du membre sur tous ses jeux ({ owned: [id], verdicts: { id: verdict } }), chargés une fois.
+export const getGameStates = () => request('/user/game-states')
 export const clearGameFeedback = (id) => request(`/games/${id}/feedback`, { method: 'DELETE' })
 export const getSimilarGames = (id, limit = 5) => request(`/games/${id}/similar?limit=${limit}`)
 

@@ -77,6 +77,9 @@ export const PlusIcon = (props) => (
 export const CheckIcon = (props) => (
   <svg {...base} {...props}><path d="M4 12.5l5 5L20 6.5" /></svg>
 )
+export const MoreIcon = (props) => (
+  <svg {...base} {...props}><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></svg>
+)
 export const PlayIcon = (props) => (
   <svg {...base} {...props}><rect x="2" y="4" width="20" height="16" rx="4" /><path d="M10 9l5 3-5 3z" /></svg>
 )

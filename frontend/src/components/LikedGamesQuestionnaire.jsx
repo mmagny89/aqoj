@@ -1,17 +1,22 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { clearGameFeedback, getReferenceGames, setGameFeedback } from '../api'
+import IconButton from './IconButton'
 import OwnedToggle from './OwnedToggle'
+import { ThumbUpIcon } from './icons'
+import { CARD_ACTION } from './cardAction'
+import { useMyGames } from '../context/MyGamesContext'
 import ReferenceGrid from './ReferenceGrid'
 
 const READY_AT = 3
 
-/* « Je l'ai aimé » : verdict `played_liked` (source `user`), indépendant de la possession. La bascule est optimiste
+/* « Je l'ai aimé » (pouce, comme « J'ai joué, et j'aime » des cartes) : verdict `played_liked` (source `user`), indépendant de la possession. La bascule est optimiste
    et revient en arrière avec un message si l'API échoue. */
 function LikedToggle({ game, liked, onChange }) {
   const [state, setState] = useState(liked)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const myGames = useMyGames()
 
   const toggle = async () => {
     if (pending) return
@@ -22,6 +27,7 @@ function LikedToggle({ game, liked, onChange }) {
     try {
       if (next) await setGameFeedback(game.id, 'played_liked')
       else await clearGameFeedback(game.id)
+      myGames?.setVerdict(game.id, next ? 'played_liked' : null)
       onChange(next)
     } catch (err) {
       setState(!next)
@@ -32,19 +38,19 @@ function LikedToggle({ game, liked, onChange }) {
   }
 
   return (
-    <div>
-      <button
-        type="button"
+    <>
+      <IconButton
+        label={`Je l’ai aimé — ${game.name}`}
+        help="Mes suggestions s’en inspirent."
+        Icon={ThumbUpIcon}
         onClick={toggle}
         aria-pressed={state}
         aria-disabled={pending || undefined}
-        aria-label={`Je l’ai aimé — ${game.name}`}
-        className={`btn min-h-11 text-sm font-bold ${state ? 'bg-brand-green text-paper' : 'bg-paper'}`}
-      >
-        Je l’ai aimé
-      </button>
-      {error && <p role="alert" className="mt-1 text-xs font-bold text-brand-red">{error}</p>}
-    </div>
+        className={`${CARD_ACTION} ${state ? 'bg-brand-yellow' : ''}`}
+        wrapperClassName="flex-1"
+      />
+      {error && <p role="alert" className="order-last basis-full text-xs font-bold text-brand-red">{error}</p>}
+    </>
   )
 }
 
@@ -93,10 +99,10 @@ export default function LikedGamesQuestionnaire() {
       )}
       <ReferenceGrid games={games}>
         {game => (
-          <>
-            <OwnedToggle gameId={game.id} owned={game.owned} gameName={game.name} />
+          <div className="relative z-10 -mx-2 flex flex-wrap items-center">
+            <OwnedToggle gameId={game.id} owned={game.owned} gameName={game.name} inline />
             <LikedToggle game={game} liked={likedIds.has(game.id)} onChange={(next) => setLiked(game, next)} />
-          </>
+          </div>
         )}
       </ReferenceGrid>
     </section>

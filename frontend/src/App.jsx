@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
+import { MyGamesProvider } from './context/MyGamesContext'
 import AppShell from './components/AppShell'
 import ProtectedRoute from './components/ProtectedRoute'
 import HomePage from './pages/HomePage'
@@ -60,56 +61,58 @@ function Members({ children }) {
 export default function App() {
   return (
     <AuthProvider>
-      <AppShell>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/ce-soir" element={<Members><CeSoirPage /></Members>} />
-          <Route path="/groupe" element={<Members><GroupPage /></Members>} />
-          <Route path="/recommander" element={<Members><RecommendationPage /></Members>} />
-          <Route path="/rechercher" element={<Members><SearchPage /></Members>} />
-          <Route path="/scanner" element={<Members><ScannerPage /></Members>} />
-          <Route path="/games/:id" element={<Members><GameDetailPage /></Members>} />
-          <Route path="/ludotheque" element={<Members><LibraryPage /></Members>} />
-          <Route path="/ludotheque/construire" element={<Members><BuildLibraryPage /></Members>} />
-          <Route path="/aide" element={<Members><HelpPage /></Members>} />
-          <Route path="/mentions-legales" element={<LegalNoticePage />} />
-          <Route path="/confidentialite" element={<PrivacyPage />} />
-          <Route path="/compte" element={
-            <ProtectedRoute><AccountPage /></ProtectedRoute>
-          } />
-          <Route path="/compte/adhesion" element={<ProtectedRoute><MembershipPage /></ProtectedRoute>} />
-          <Route path="/connexion" element={<LoginPage />} />
-          <Route path="/inscription" element={<RegisterPage />} />
-          <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
-          <Route path="/verifier-adresse" element={<VerifyEmailPage />} />
-          <Route path="/reinitialiser-mot-de-passe" element={<ResetPasswordPage />} />
-          <Route path="/animation/jeux-reperes" element={<Navigate to="/admin/jeux-reperes" replace />} />
-          <Route path="/animation/mes-envois" element={<Navigate to="/" replace />} />
-          <Route path="/importer" element={
-            <ProtectedRoute><ImportRedirect /></ProtectedRoute>
-          } />
-          <Route path="/parties" element={
-            <ProtectedRoute><SessionsPage /></ProtectedRoute>
-          } />
-          <Route path="/admin" element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
-            <Route index element={<AdminOverviewPage />} />
-            <Route path="catalogue" element={<AdminCataloguePage />} />
-            <Route path="explorer" element={<AdminExplorerPage />} />
-            <Route path="taches" element={<AdminJobsPage />} />
-            <Route path="membres" element={<AdminMembersPage />} />
-            <Route path="communaute" element={<AdminCommunityPage />} />
-            <Route path="mappings" element={<AdminMappingsPage />} />
-            <Route path="mappings/mecaniques" element={<AdminMechanicsPage />} />
-            <Route path="mappings/themes" element={<AdminThemesPage />} />
-            <Route path="videos" element={<AdminVideosPage />} />
-            <Route path="codes-barres" element={<AdminBarcodesPage />} />
-            <Route path="jeux-reperes" element={<ReferenceGamesPage />} />
-          </Route>
-          {/* Anciennes adresses */}
-          <Route path="/admin/mecaniques" element={<Navigate to="/admin/mappings/mecaniques" replace />} />
-          <Route path="/admin/themes" element={<Navigate to="/admin/mappings/themes" replace />} />
-        </Routes>
-      </AppShell>
+      <MyGamesProvider>
+        <AppShell>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/ce-soir" element={<Members><CeSoirPage /></Members>} />
+            <Route path="/groupe" element={<Members><GroupPage /></Members>} />
+            <Route path="/recommander" element={<Members><RecommendationPage /></Members>} />
+            <Route path="/rechercher" element={<Members><SearchPage /></Members>} />
+            <Route path="/scanner" element={<Members><ScannerPage /></Members>} />
+            <Route path="/games/:id" element={<Members><GameDetailPage /></Members>} />
+            <Route path="/ludotheque" element={<Members><LibraryPage /></Members>} />
+            <Route path="/ludotheque/construire" element={<Members><BuildLibraryPage /></Members>} />
+            <Route path="/aide" element={<Members><HelpPage /></Members>} />
+            <Route path="/mentions-legales" element={<LegalNoticePage />} />
+            <Route path="/confidentialite" element={<PrivacyPage />} />
+            <Route path="/compte" element={
+              <ProtectedRoute><AccountPage /></ProtectedRoute>
+            } />
+            <Route path="/compte/adhesion" element={<ProtectedRoute><MembershipPage /></ProtectedRoute>} />
+            <Route path="/connexion" element={<LoginPage />} />
+            <Route path="/inscription" element={<RegisterPage />} />
+            <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
+            <Route path="/verifier-adresse" element={<VerifyEmailPage />} />
+            <Route path="/reinitialiser-mot-de-passe" element={<ResetPasswordPage />} />
+            <Route path="/animation/jeux-reperes" element={<Navigate to="/admin/jeux-reperes" replace />} />
+            <Route path="/animation/mes-envois" element={<Navigate to="/" replace />} />
+            <Route path="/importer" element={
+              <ProtectedRoute><ImportRedirect /></ProtectedRoute>
+            } />
+            <Route path="/parties" element={
+              <ProtectedRoute><SessionsPage /></ProtectedRoute>
+            } />
+            <Route path="/admin" element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
+              <Route index element={<AdminOverviewPage />} />
+              <Route path="catalogue" element={<AdminCataloguePage />} />
+              <Route path="explorer" element={<AdminExplorerPage />} />
+              <Route path="taches" element={<AdminJobsPage />} />
+              <Route path="membres" element={<AdminMembersPage />} />
+              <Route path="communaute" element={<AdminCommunityPage />} />
+              <Route path="mappings" element={<AdminMappingsPage />} />
+              <Route path="mappings/mecaniques" element={<AdminMechanicsPage />} />
+              <Route path="mappings/themes" element={<AdminThemesPage />} />
+              <Route path="videos" element={<AdminVideosPage />} />
+              <Route path="codes-barres" element={<AdminBarcodesPage />} />
+              <Route path="jeux-reperes" element={<ReferenceGamesPage />} />
+            </Route>
+            {/* Anciennes adresses */}
+            <Route path="/admin/mecaniques" element={<Navigate to="/admin/mappings/mecaniques" replace />} />
+            <Route path="/admin/themes" element={<Navigate to="/admin/mappings/themes" replace />} />
+          </Routes>
+        </AppShell>
+      </MyGamesProvider>
     </AuthProvider>
   )
 }

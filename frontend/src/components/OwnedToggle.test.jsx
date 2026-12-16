@@ -67,7 +67,7 @@ describe('GameCard et OwnedToggle', () => {
     addToLibrary.mockResolvedValue({})
     render(<MemoryRouter><GameCard game={game} owned={false} /></MemoryRouter>)
 
-    expect(screen.getByText('Non possédé')).toBeInTheDocument()
+    expect(screen.queryByText('✓ Possédé')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Je l’ai' }))
 
     expect(await screen.findByText('✓ Possédé')).toBeInTheDocument()

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { addToLibrary, removeFromLibrary } from '../api'
 import IconButton from './IconButton'
+import { useMyGames } from '../context/MyGamesContext'
+import { CARD_ACTION } from './cardAction'
 import { CheckIcon, PlusIcon } from './icons'
 
 const IMPORTED_NOTICE = 'Ce jeu reviendra si vous réimportez votre collection BGG (ou votre export MyLudo).'
@@ -9,7 +11,8 @@ const UNKNOWN_ORIGIN_NOTICE = 'S’il venait de BGG ou de MyLudo, il reviendra s
 /* « Je l'ai » (+) / « Je ne l'ai plus » (coche verte) : bouton réduit à son icône, le libellé passe en nom accessible
    et en infobulle. L'état change aussitôt, puis revient en arrière avec un message si l'API échoue.
    `origin` n'est connue que si ce jeu vient d'être saisi à la main ici (`manual`) ; sinon le retrait prévient d'un réimport possible. */
-export default function OwnedToggle({ gameId, owned, onChange, origin, gameName }) {
+export default function OwnedToggle({ gameId, owned, onChange, origin, gameName, inline = false }) {
+  const myGames = useMyGames()
   const [state, setState] = useState(Boolean(owned))
   // La page peut changer la possession d'ailleurs (scan en série, F28) : le bouton suit.
   const [given, setGiven] = useState(owned)
@@ -37,6 +40,7 @@ export default function OwnedToggle({ gameId, owned, onChange, origin, gameName 
         setKnown(null)
         if (notice) setMessage({ kind: 'info', text: notice })
       }
+      myGames?.setOwned(gameId, next)
       onChange?.(next)
     } catch (err) {
       setState(!next)
@@ -47,7 +51,8 @@ export default function OwnedToggle({ gameId, owned, onChange, origin, gameName 
   }
 
   return (
-    <div className="relative z-10">
+    // `inline` : bouton dans une rangée d'actions, le message passe sur sa propre ligne sous la rangée.
+    <div className={inline ? 'contents' : 'relative z-10'}>
       <IconButton
         label={`${state ? 'Je ne l’ai plus' : 'Je l’ai'}${gameName ? ` — ${gameName}` : ''}`}
         help={state ? 'Retirer de ma ludothèque' : 'Ajouter à ma ludothèque'}
@@ -55,9 +60,10 @@ export default function OwnedToggle({ gameId, owned, onChange, origin, gameName 
         onClick={toggle}
         aria-pressed={state}
         aria-disabled={pending || undefined}
-        className={`btn ${state ? 'bg-brand-green text-paper' : 'bg-paper'}`}
+        className={inline ? `${CARD_ACTION} ${state ? 'bg-brand-green text-paper' : ''}` : `btn ${state ? 'bg-brand-green text-paper' : 'bg-paper'}`}
+        wrapperClassName={inline ? 'flex-1' : ''}
       />
-      <p role={message.kind === 'error' ? 'alert' : 'status'} className={`mt-1 text-xs ${message.kind === 'error' ? 'font-bold text-brand-red' : 'text-stone-600'}`}>
+      <p role={message.kind === 'error' ? 'alert' : 'status'} className={`${inline ? 'order-last basis-full' : 'mt-1'} text-xs ${message.kind === 'error' ? 'font-bold text-brand-red' : 'text-stone-600'}`}>
         {message.text}
       </p>
     </div>

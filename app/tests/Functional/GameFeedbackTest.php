@@ -156,6 +156,26 @@ final class GameFeedbackTest extends ApiTestCase
         self::assertCount(1, $this->call($client, 'GET', '/api/user/feedback', token: $token));
     }
 
+    public function testLEtatDesJeuxDonnePossessionEtRetoursDuJoueurSeulement(): void
+    {
+        $client = static::createClient();
+        $token = $this->register($client, 'etats@example.test');
+        $a = $this->creerJeu('Zzfb Etat A', 2020, 7.5, 2000);
+        $b = $this->creerJeu('Zzfb Etat B', 2021, 7.5, 2000);
+
+        self::assertSame(['owned' => [], 'verdicts' => []], $this->call($client, 'GET', '/api/user/game-states', token: $token));
+
+        $this->call($client, 'PUT', "/api/library/$a", token: $token);
+        $this->call($client, 'PUT', "/api/games/$b/feedback", ['verdict' => 'played_liked'], $token);
+        $autre = $this->register($client, 'autre-etats@example.test');
+        $this->call($client, 'PUT', "/api/games/$a/feedback", ['verdict' => 'not_interested'], $autre);
+
+        self::assertSame(['owned' => [$a], 'verdicts' => [(string) $b => 'played_liked']], $this->call($client, 'GET', '/api/user/game-states', token: $token));
+
+        $client->request('GET', '/api/user/game-states');
+        self::assertResponseStatusCodeSame(401);
+    }
+
     public function testUnePartieAnnuleLEnvieDeJouerEtLaListeLesRend(): void
     {
         $client = static::createClient();

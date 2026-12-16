@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import CeSoirPage from './CeSoirPage'
+import { menuAction } from '../test/menu'
 import { getRecommendations, getUserPreferences, saveTable, setGameFeedback } from '../api'
 
 vi.mock('../api', () => ({ getRecommendations: vi.fn(), getUserPreferences: vi.fn(), saveTable: vi.fn(), saveTaste: vi.fn(), setGameFeedback: vi.fn(), clearGameFeedback: vi.fn() }))
@@ -109,7 +110,7 @@ describe('CeSoirPage (F21)', () => {
     setGameFeedback.mockResolvedValue({})
     renderPage('/ce-soir?etape=resultat&joueurs=3&duree=60&ambiance=calme')
     await screen.findByText('Jeu 1')
-    await userEvent.click(screen.getByRole('button', { name: /Pas intéressé.*Jeu 1/ }))
+    await userEvent.click(await menuAction('Jeu 1', 'Pas intéressé'))
     expect(await screen.findByText('Jeu 4')).toBeInTheDocument()
     expect(screen.queryByText('Jeu 1')).not.toBeInTheDocument()
   })
