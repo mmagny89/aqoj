@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { putAssociationNote } from '../api'
 import ActionDialog from './ActionDialog'
+import { NoteIcon } from './icons'
 import { ErrorMessage, inputClass } from './forms'
 
 const MAX = 280
@@ -72,7 +73,10 @@ export default function AssociationNote({ gameId, note, canEdit, dialogOpen = fa
         <section aria-label="Bon à savoir" className="rounded-xl border-[3px] border-ink bg-cream px-4 py-2.5">
           {saved && (
             <>
-              <h2 className="font-display text-lg leading-tight">Bon à savoir</h2>
+              <h2 className="m-0 flex items-center gap-2 font-display text-lg leading-tight">
+                <NoteIcon aria-hidden="true" width={20} height={20} className="shrink-0" />
+                Bon à savoir
+              </h2>
               <p className="mt-1 whitespace-pre-line break-words text-base">{saved}</p>
             </>
           )}

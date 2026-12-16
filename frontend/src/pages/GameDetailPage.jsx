@@ -162,8 +162,16 @@ function ExpansionsPanel({ expansions }) {
 }
 
 /* ── Page principale ─────────────────────────────────────────────────── */
+/* Une fiche par jeu : passer d'un jeu à l'autre (jeux similaires, extensions) remonte la page entière,
+   qui repart d'un état vierge (possession, fenêtres, formulaire) et affiche « Chargement du jeu… »
+   au lieu de laisser l'ancien jeu à l'écran ; la vue revient en haut. */
 export default function GameDetailPage() {
   const { id } = useParams()
+  useEffect(() => { window.scrollTo(0, 0) }, [id])
+  return <GameDetail key={id} id={id} />
+}
+
+function GameDetail({ id }) {
   const navigate = useNavigate()
   // Message laissé par la page qui ouvre la fiche (F26 : proposition de code refusée pour la journée).
   const notice = useLocation().state?.notice
@@ -239,8 +247,9 @@ export default function GameDetailPage() {
   }
 
   if (loading) return (
-    <div className="flex items-center justify-center min-h-[60vh]">
-      <div className="w-8 h-8 border-2 border-stone-200 border-t-amber-500 rounded-full animate-spin" />
+    <div role="status" className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
+      <div aria-hidden="true" className="h-10 w-10 animate-spin rounded-full border-4 border-ink/15 border-t-brand-red" />
+      <p className="m-0 font-bold text-stone-700">Chargement du jeu…</p>
     </div>
   )
 
@@ -294,9 +303,10 @@ export default function GameDetailPage() {
         <div className="flex flex-col sm:flex-row gap-0">
 
           {/* Image */}
+          {/* Visuel en pleine largeur de sa colonne, à sa hauteur naturelle (jamais rogné) ; le fond prolonge la colonne. */}
           <div className={`sm:w-72 lg:w-96 xl:w-[30rem] flex-shrink-0 border-b-[3px] sm:border-b-0 sm:border-r-[3px] border-ink ${image ? 'bg-cream' : coverColor(game)}`}>
             {image ? (
-              <img src={image} alt="" className="h-80 w-full object-cover sm:h-full sm:min-h-96" />
+              <img src={image} alt="" className="block h-auto w-full" />
             ) : (
               <div className="grid h-80 w-full place-items-center font-display text-7xl sm:h-full sm:min-h-96" aria-hidden="true">{initials(game.name)}</div>
             )}
@@ -307,12 +317,7 @@ export default function GameDetailPage() {
 
             {/* Identité : nom, éditions sur une ligne, puis le résumé (familles et gestes ; les chiffres sont dans les faits clés) */}
             <div>
-              {(hasFrName || game.isExpansion) && (
-                <div className="mb-1 flex flex-wrap items-start gap-2">
-                  {hasFrName && <span className="badge bg-board">Titre français</span>}
-                  {game.isExpansion && <span className="badge bg-cream">Extension</span>}
-                </div>
-              )}
+              {game.isExpansion && <span className="badge mb-1 bg-cream">Extension</span>}
               {/* Titre (et, en petit dessous, le titre d'origine s'il diffère), notes à droite. */}
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">

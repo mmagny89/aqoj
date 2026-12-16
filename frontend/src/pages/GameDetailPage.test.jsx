@@ -371,3 +371,23 @@ describe('GameDetailPage : qui peut m’expliquer (F18)', () => {
     expect(await screen.findByRole('checkbox', { name: /expliquer ce jeu/ })).not.toBeChecked()
   })
 })
+
+describe('GameDetailPage : passer d’un jeu à un autre', () => {
+  beforeEach(() => { useAuth.mockReturnValue({ user: { isAdmin: false } }) })
+
+  it('affiche « Chargement du jeu… » au lieu de l’ancien jeu, et repart d’un état vierge', async () => {
+    window.scrollTo = vi.fn()
+    getGame.mockImplementation(id => String(id) === '7' ? Promise.resolve({ ...base }) : new Promise(() => {}))
+    getSimilarGames.mockResolvedValue([{ ...base, id: 8, name: 'Calico', similarity: 70 }])
+    render(
+      <MemoryRouter initialEntries={['/games/7']}>
+        <Routes><Route path="/games/:id" element={<GameDetailPage />} /></Routes>
+      </MemoryRouter>,
+    )
+    await userEvent.click(await screen.findByRole('link', { name: /Calico/ }))
+
+    expect(screen.getByRole('status')).toHaveTextContent('Chargement du jeu…')
+    expect(screen.queryByRole('heading', { level: 1, name: 'Azul' })).not.toBeInTheDocument()
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
+  })
+})
