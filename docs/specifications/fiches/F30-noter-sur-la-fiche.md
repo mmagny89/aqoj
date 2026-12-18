@@ -22,7 +22,7 @@ En tant que membre, je veux noter un jeu depuis sa fiche et pouvoir la changer o
 - [x] Une note importée est visible et remplaçable
 - [x] Un échec rend l'ancienne valeur et le dit
 - [x] Anonyme : aucun sélecteur
-- [ ] À 390 px, sans débordement, cibles ≥ 44 px, utilisable au clavier, valeur annoncée en texte
+- [x] À 390 px, sans débordement, cibles ≥ 44 px, utilisable au clavier, valeur annoncée en texte
 - [x] Aide, `CHANGELOG` et `frontend/CLAUDE.md` à jour
 
 ## Scénarios de test
@@ -35,7 +35,7 @@ En tant que membre, je veux noter un jeu depuis sa fiche et pouvoir la changer o
 | F30-S04 | Erreurs | échec réseau · ancienne valeur et message | UI | `GameRating.test.jsx`, `f30-noter-fiche.spec.ts` (réussis) |
 | F30-S05 | Droits | anonyme · pas de bloc | UI | `GameDetailPage.test.jsx` (réussi) |
 | F30-S06 | Données | note importée 7,5 · affichée avec son origine | UI | `GameRating.test.jsx`, `GameDetailPage.test.jsx` (réussis) |
-| F30-S07 | Interface | 390 px et bureau, clavier | UI | `f30-noter-fiche.spec.ts` (réussi ; regard humain restant) |
+| F30-S07 | Interface | 390 px et bureau, clavier | UI | `f30-noter-fiche.spec.ts` (réussi à 390 px et au bureau ; rendu vu dans Chrome au bureau) |
 | F30-S09 | Données | note saisie sur un jeu joué · retour « j'ai aimé » / « bof » recalculé ; suppression · note importée reprend la main | API | `GameRatingTest.php` (réussi) |
 
 ## Hors périmètre
