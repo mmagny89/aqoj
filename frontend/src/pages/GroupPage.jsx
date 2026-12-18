@@ -157,23 +157,13 @@ export default function GroupPage() {
         {games === null && <p role="status">Chargement…</p>}
         {games?.length === 0 && !error && <p>Les jeux repères ne sont pas encore disponibles.</p>}
         {games?.length > 0 && (
-          <ReferenceGrid games={games} label={`Jeux repères pour l’invité ${index + 1}`}>
-            {game => {
-              const chosen = active.gameIds.includes(game.id)
-              return (
-                <button
-                  type="button"
-                  aria-pressed={chosen}
-                  aria-label={`Aimé — ${game.name}`}
-                  disabled={full && !chosen}
-                  onClick={() => toggleGame(game.id)}
-                  className={`btn mt-auto min-h-11 text-sm font-bold disabled:opacity-50 ${chosen ? 'bg-brand-green text-paper' : 'bg-paper'}`}
-                >
-                  {chosen ? '✓ Aimé' : 'Aimé'}
-                </button>
-              )
-            }}
-          </ReferenceGrid>
+          <ReferenceGrid
+            games={games}
+            label={`Jeux repères pour l’invité ${index + 1}`}
+            selected={game => active.gameIds.includes(game.id)}
+            disabled={() => full}
+            onToggle={game => toggleGame(game.id)}
+          />
         )}
       </section>
 
