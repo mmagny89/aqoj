@@ -5,6 +5,7 @@ import GameCard, { coverColor, initials } from '../components/GameCard'
 import { AddPlayIcon, AwardIcon, ChevronDownIcon, LinkIcon, NoteIcon, TeachIcon } from '../components/icons'
 import IconButton from '../components/IconButton'
 import OwnedToggle from '../components/OwnedToggle'
+import GameRating from '../components/GameRating'
 import AssociationNote from '../components/AssociationNote'
 import { playerCounts } from '../utils/contexte'
 import RuleVideo from '../components/RuleVideo'
@@ -334,26 +335,24 @@ function GameDetail({ id }) {
                   <h1 className="text-4xl leading-[1.05] sm:text-5xl">{displayName}</h1>
                   {hasFrName && <p className="mt-0.5 text-sm text-stone-500"><span className="sr-only">Titre d'origine : </span>{game.nameOriginal}</p>}
                 </div>
-                {(game.ratingBgg != null || game.bggUserRating != null) && (
+                {game.ratingBgg != null && (
                   <dl className="m-0 flex shrink-0 gap-2">
-                    {game.ratingBgg != null && (
-                      <div className="rounded-xl border-[3px] border-ink bg-brand-yellow px-3 py-1.5">
-                        <dt className="text-xs font-bold uppercase">note BGG /10</dt>
-                        <dd className="m-0 flex items-baseline gap-1.5">
-                          <span className="font-display text-2xl leading-tight">{game.ratingBgg.toFixed(1)}</span>
-                          {game.usersRated != null && <span className="text-xs text-stone-700">{game.usersRated.toLocaleString('fr')} votes</span>}
-                        </dd>
-                      </div>
-                    )}
-                    {game.bggUserRating != null && (
-                      <div className="rounded-xl border-[3px] border-ink bg-brand-green px-3 py-1.5 text-paper">
-                        <dt className="text-xs font-bold uppercase">ma note /10</dt>
-                        <dd className="m-0 font-display text-2xl leading-tight">{game.bggUserRating}</dd>
-                      </div>
-                    )}
+                    <div className="rounded-xl border-[3px] border-ink bg-brand-yellow px-3 py-1.5">
+                      <dt className="text-xs font-bold uppercase">note BGG /10</dt>
+                      <dd className="m-0 flex items-baseline gap-1.5">
+                        <span className="font-display text-2xl leading-tight">{game.ratingBgg.toFixed(1)}</span>
+                        {game.usersRated != null && <span className="text-xs text-stone-700">{game.usersRated.toLocaleString('fr')} votes</span>}
+                      </dd>
+                    </div>
                   </dl>
                 )}
               </div>
+              {/* F30 : « Ma note », pour un membre connecté, jeu possédé ou non (notes saisie ou importée). */}
+              {auth?.user && (
+                <div className="mt-3 sm:max-w-xs">
+                  <GameRating key={`note-${game.id}`} gameId={game.id} rating={game.myRating ?? null} source={game.myRatingSource ?? null} />
+                </div>
+              )}
               {(origine || editionFr) && (
                 <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-stone-600">
                   {/* Même éditeur et même année des deux côtés : une seule mention. */}

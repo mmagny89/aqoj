@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import GameDetailPage from './GameDetailPage'
 
-vi.mock('../api', () => ({ getGame: vi.fn(), getSimilarGames: vi.fn(), createSession: vi.fn(), addToLibrary: vi.fn(), removeFromLibrary: vi.fn(), putAssociationNote: vi.fn(), getSentRecommendations: vi.fn(() => Promise.resolve({ items: [], lastAuthorName: null })), sendRecommendation: vi.fn(), deleteRecommendation: vi.fn(), putExplain: vi.fn(), deleteExplain: vi.fn() }))
+vi.mock('../api', () => ({ getGame: vi.fn(), getSimilarGames: vi.fn(), createSession: vi.fn(), addToLibrary: vi.fn(), removeFromLibrary: vi.fn(), putAssociationNote: vi.fn(), getSentRecommendations: vi.fn(() => Promise.resolve({ items: [], lastAuthorName: null })), sendRecommendation: vi.fn(), deleteRecommendation: vi.fn(), putExplain: vi.fn(), deleteExplain: vi.fn(), putGameRating: vi.fn(), deleteGameRating: vi.fn() }))
 vi.mock('../context/AuthContext', () => ({ useAuth: vi.fn() }))
 import { getGame, getSimilarGames, createSession, putAssociationNote, addToLibrary, removeFromLibrary } from '../api'
 import { useAuth } from '../context/AuthContext'
@@ -190,6 +190,27 @@ describe('GameDetailPage : « Je l’ai »', () => {
     renderPage({})
     await screen.findByRole('heading', { name: 'Azul' })
     expect(screen.queryByRole('button', { name: /Je l’ai|Je ne l’ai plus/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('GameDetailPage : « Ma note » (F30)', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  // F30-S05
+  it('F30-S05 : un anonyme ne voit aucun sélecteur de note', async () => {
+    useAuth.mockReturnValue({ user: null })
+    renderPage({})
+    await screen.findByRole('heading', { name: 'Azul' })
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+    expect(screen.queryByText('Ma note')).not.toBeInTheDocument()
+  })
+
+  // F30-S06
+  it('F30-S06 : un membre voit sa note importée, jeu non possédé compris', async () => {
+    useAuth.mockReturnValue({ user: { id: 1 } })
+    renderPage({ owned: false, myRating: 7.5, myRatingSource: 'import' })
+    expect(await screen.findByText('Ma note : 7,5 sur 10')).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'Ma note sur 10' })).toBeInTheDocument()
   })
 })
 

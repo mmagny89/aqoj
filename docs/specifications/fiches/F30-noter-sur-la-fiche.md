@@ -15,27 +15,28 @@ En tant que membre, je veux noter un jeu depuis sa fiche et pouvoir la changer o
 - Nom de la note distinct de « Note BGG » et de l'avis sur une partie.
 
 ## Critères d'acceptation
-- [ ] Un membre pose, puis change, sa note sur la fiche ; elle est retrouvée après rechargement
-- [ ] Un demi-point se pose (7,5) et s'affiche « 7,5 sur 10 »
-- [ ] Une note saisie se supprime ; la note importée, s'il y en a une, redevient visible
-- [ ] Un jeu non possédé se note de la même façon
-- [ ] Une note importée est visible et remplaçable
-- [ ] Un échec rend l'ancienne valeur et le dit
-- [ ] Anonyme : aucun sélecteur
+- [x] Un membre pose, puis change, sa note sur la fiche ; elle est retrouvée après rechargement
+- [x] Un demi-point se pose (7,5) et s'affiche « 7,5 sur 10 »
+- [x] Une note saisie se supprime ; la note importée, s'il y en a une, redevient visible
+- [x] Un jeu non possédé se note de la même façon
+- [x] Une note importée est visible et remplaçable
+- [x] Un échec rend l'ancienne valeur et le dit
+- [x] Anonyme : aucun sélecteur
 - [ ] À 390 px, sans débordement, cibles ≥ 44 px, utilisable au clavier, valeur annoncée en texte
-- [ ] Aide, `CHANGELOG` et `frontend/CLAUDE.md` à jour
+- [x] Aide, `CHANGELOG` et `frontend/CLAUDE.md` à jour
 
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F30-S01 | Nominal | fiche sans note · clic 7 · « 7 sur 10 », retrouvé au rechargement | UI | `f30-noter-fiche.spec.ts` |
-| F30-S02 | États | note 7 · clic 4 · « 4 sur 10 » | UI | idem |
-| F30-S03 | Limites | étoiles 1 et 10 ; un toucher sur la 7e · 7, deux · 6,5, trois · 7 ; flèches ± 0,5 ; 0,5 impossible sous 1 | UI | `GameRating.test.jsx` |
-| F30-S08 | États | note saisie 4, import 7,5 · « Supprimer » · 7,5 importée ; sans import · « Pas encore noté » | UI | idem, `f30-noter-fiche.spec.ts` |
-| F30-S04 | Erreurs | échec réseau · ancienne valeur et message | UI | Vitest |
-| F30-S05 | Droits | anonyme · pas de bloc | UI | Vitest |
-| F30-S06 | Données | note importée 7,5 · affichée avec son origine | UI | Vitest |
-| F30-S07 | Interface | 390 px et bureau, clavier | UI | `f30-noter-fiche.spec.ts` |
+| F30-S01 | Nominal | fiche sans note · clic 7 · « 7 sur 10 », retrouvé au rechargement | UI | `f30-noter-fiche.spec.ts` (réussi) |
+| F30-S02 | États | note 7 · clic 4 · « 4 sur 10 » | UI | `f30-noter-fiche.spec.ts` (réussi) |
+| F30-S03 | Limites | étoiles 1 et 10 ; un toucher sur la 7e · 7, deux · 6,5, trois · 7 ; flèches ± 0,5 ; 0,5 impossible sous 1 | UI | `GameRating.test.jsx` (réussi) |
+| F30-S08 | États | note saisie 4, import 7,5 · « Supprimer » · 7,5 importée ; sans import · « Pas encore noté » | UI | `GameRating.test.jsx`, `f30-noter-fiche.spec.ts` (réussis) |
+| F30-S04 | Erreurs | échec réseau · ancienne valeur et message | UI | `GameRating.test.jsx`, `f30-noter-fiche.spec.ts` (réussis) |
+| F30-S05 | Droits | anonyme · pas de bloc | UI | `GameDetailPage.test.jsx` (réussi) |
+| F30-S06 | Données | note importée 7,5 · affichée avec son origine | UI | `GameRating.test.jsx`, `GameDetailPage.test.jsx` (réussis) |
+| F30-S07 | Interface | 390 px et bureau, clavier | UI | `f30-noter-fiche.spec.ts` (réussi ; regard humain restant) |
+| F30-S09 | Données | note saisie sur un jeu joué · retour « j'ai aimé » / « bof » recalculé ; suppression · note importée reprend la main | API | `GameRatingTest.php` (réussi) |
 
 ## Hors périmètre
 - Supprimer une note seulement importée ; note sur les cartes de listes.

@@ -111,6 +111,11 @@ export const getGame = (id) => request(`/games/${id}`)
 export const putAssociationNote = (id, note) =>
   request(`/games/${id}/association-note`, { method: 'PUT', body: JSON.stringify({ note }) })
 
+// F29/F30 : note d'un jeu (1 à 10 par demi-point). PUT et DELETE répondent { rating, source } (note effective : saisie,
+// sinon importée) ; DELETE répond 204 (null) s'il n'y avait pas de note saisie.
+export const putGameRating = (id, rating) => request(`/games/${id}/rating`, { method: 'PUT', body: JSON.stringify({ rating }) })
+export const deleteGameRating = (id) => request(`/games/${id}/rating`, { method: 'DELETE' })
+
 // F19 : jeux repères. GET pour tout membre ; PUT (animateurs) remplace toute la liste, `gameIds` vide = retour au repli calculé.
 export const getReferenceGames = () => request('/reference-games')
 export const putReferenceGames = (gameIds) =>

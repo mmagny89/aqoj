@@ -4,7 +4,7 @@ import { publisher, host, mailer } from '../legal'
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Politique de confidentialité" updated="16 décembre 2026">
+    <LegalPage title="Politique de confidentialité" updated="18 décembre 2026">
       <LegalSection title="Qui est responsable">
         <p>
           {publisher.name}, {publisher.form}, éditrice du site (siège : {publisher.address}). Contact pour toute question
@@ -26,6 +26,11 @@ export default function PrivacyPage() {
           </li>
           <li>Votre nom d'utilisateur BoardGameGeek, si vous importez votre collection.</li>
           <li>Votre ludothèque : les jeux que vous possédez et vos notes personnelles, y compris les parties importées de MyLudo.</li>
+          <li>
+            Votre note sur un jeu, si vous en posez une depuis sa fiche (de 1 à 10, jeu possédé ou non) : elle ne sert qu'à vos
+            suggestions et à l'export de vos données, aucun autre membre ne la voit, et vous la supprimez à tout moment ; elle
+            est aussi supprimée avec votre compte.
+          </li>
           <li>Vos parties jouées : jeu, nombre de joueurs, note, commentaire, date.</li>
           <li>
             Votre volontariat pour expliquer un jeu, si vous le proposez : pour chaque jeu de votre ludothèque, la case « Je veux bien

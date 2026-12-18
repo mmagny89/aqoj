@@ -11,7 +11,8 @@ version devient le texte de sa release GitHub.
 ## [Non publié]
 
 ### Ajouté
-- Notes des jeux : un membre note un jeu de 1 à 10, par demi-point, même sans le posséder ; sa note passe avant celle importée, la supprimer rend la note importée, et un jeu bien noté fait monter ses familles dans les goûts. La note figure dans l'export des données (interface à venir).
+- Notes des jeux : un membre note un jeu de 1 à 10, par demi-point, même sans le posséder ; sa note passe avant celle importée, la supprimer rend la note importée, et un jeu bien noté fait monter ses familles dans les goûts. La note figure dans l'export des données.
+- Fiche d'un jeu : le bloc « Ma note » se règle en dix étoiles sur deux rangées de cinq, demi-points compris (un deuxième toucher sur l'étoile choisie passe au demi-point), au clavier aussi ; la note est enregistrée aussitôt, « Supprimer ma note » la retire et fait revenir la note importée. Une note saisie sur un jeu déjà joué coche de même « j'ai joué, et j'aime » ou « déjà joué, bof ».
 
 ### Retiré
 - Le numéro d'adhérent saisi à la main (non vérifié) disparaît du profil : seul le numéro vérifié auprès de l'association est conservé et affiché (menu du compte, liste d'administration).

@@ -91,11 +91,24 @@ export default function HelpPage() {
         </p>
       </Section>
 
+      <Section id="h-note" title="Noter un jeu">
+        <p>
+          Sur la fiche d'un jeu, possédé ou non, « Ma note » se règle en touchant une étoile (dix étoiles, sur deux rangées de
+          cinq). Touchez de nouveau l'étoile choisie pour passer au demi-point (6,5), une troisième fois pour revenir à la note
+          entière. Au clavier, les flèches ajoutent ou retirent un demi-point, Début donne 1 et Fin 10. La note est enregistrée
+          aussitôt ; « Supprimer ma note » l'efface. Elle reste privée.
+        </p>
+        <p>
+          Si vous avez importé une note (BGG ou MyLudo), elle s'affiche tant que vous n'en posez pas une vôtre ; la supprimer
+          fait revenir la note importée, qui ne se supprime pas depuis la fiche.
+        </p>
+      </Section>
+
       <Section id="h-reco" title="Comment marchent les recommandations ?">
         <p>Elles combinent plusieurs signaux :</p>
         <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
           <li><strong>Vos parties jouées</strong> : les jeux que vous avez aimés pèsent davantage.</li>
-          <li><strong>Vos notes BGG</strong> : une note de 6/10 ou plus signale un jeu apprécié.</li>
+          <li><strong>Vos notes</strong> (saisies sur la fiche, ou importées de BGG ou MyLudo) : une note de 6/10 ou plus signale un jeu apprécié.</li>
           <li><strong>Votre collection</strong> : posséder un jeu est un signal positif léger.</li>
           <li><strong>Vos retours</strong> : « J'ai joué, et j'aime » et « J'aimerais jouer » comptent comme des goûts.</li>
           <li><strong>Les jeux écartés</strong> : une note BGG sous 5, une partie « Pas aimé », ou un retour « Pas intéressé ».</li>
