@@ -5,7 +5,7 @@ Cahier : `cahier-notation-des-jeux.md`. Lot 0 : F00 (état de départ propre, au
 ## Lot 1 — Les notes en base et dans les goûts (rien de visible)
 | Fiche | Taille | Dépend de | En parallèle avec | Statut |
 |---|---|---|---|---|
-| F29 Table, note effective, API | M | F00 | — | validée |
+| F29 Table, note effective, API | M | F00 | — | livrée (develop) |
 
 ## Lot 2 — Noter, partout où on joue
 | Fiche | Taille | Dépend de | En parallèle avec | Statut |

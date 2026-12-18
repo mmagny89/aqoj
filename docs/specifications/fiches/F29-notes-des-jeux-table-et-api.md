@@ -1,6 +1,6 @@
 # F29 — Notes des jeux : table, note effective et API
 
-Statut : validée (2026-12-18) · Taille : M · Dépend de : F00
+Statut : livrée (develop, 2026-12-18) · Taille : M · Dépend de : F00
 
 ## Récit
 En tant que membre, je veux que ma note d'un jeu (de 1 à 10) soit enregistrée, même si je n'ai pas le jeu, afin qu'elle serve mes recommandations.
