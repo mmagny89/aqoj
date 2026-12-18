@@ -168,11 +168,20 @@
     color: var(--color-ink);
     font-weight: 700;
     cursor: pointer;
-    transition: transform 0.12s, box-shadow 0.12s;
+    transition: transform 0.15s ease-out, box-shadow 0.15s ease-out, background-color 0.15s, filter 0.15s;
   }
 
-  .btn:hover {
-    transform: translate(-1px, -1px);
+  .btn:hover:not(:disabled) {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--shadow-token);
+    filter: brightness(1.05);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 var(--color-ink);
+    filter: none;
+    transition-duration: 0.05s;
   }
 
   .btn:disabled {
@@ -206,6 +215,22 @@
     color: var(--color-ink);
     font-weight: 700;
     cursor: pointer;
+    transition: transform 0.15s ease-out, background-color 0.15s, color 0.15s, box-shadow 0.15s;
+  }
+
+  .chip:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 3px 0 rgb(23 25 34 / 0.25);
+  }
+
+  .chip:active:not(:disabled) {
+    transform: translateY(0);
+    box-shadow: none;
+    transition-duration: 0.05s;
+  }
+
+  .chip:not([aria-pressed="true"], .is-on, [aria-selected="true"]):hover:not(:disabled) {
+    background: var(--color-amber-100);
   }
 
   .chip[aria-pressed="true"],
@@ -237,6 +262,11 @@
     color: var(--color-ink);
     font-weight: 800;
     cursor: pointer;
+    transition: background-color 0.15s, transform 0.15s ease-out;
+  }
+
+  .tab:hover:not([aria-selected="true"]) {
+    transform: translateY(-2px);
   }
 
   .tab:hover {
@@ -278,5 +308,65 @@
     font-size: 0.75rem;
     font-weight: 700;
     line-height: 1.4;
+    transition: transform 0.15s ease-out;
+  }
+
+  a:hover > .badge,
+  button:hover > .badge {
+    transform: scale(1.06);
+  }
+}
+
+/* Liens et champs : survol discret, sans toucher à la mise en page. */
+@layer base {
+  a,
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea {
+    transition: color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+
+  input:not([type="checkbox"], [type="radio"]):hover:not(:disabled, :focus),
+  select:hover:not(:disabled, :focus),
+  textarea:hover:not(:disabled, :focus) {
+    box-shadow: 0 0 0 2px rgb(23 25 34 / 0.15);
+  }
+
+  /* Tout ce qui se clique réagit, y compris les boutons écrits en classes Tailwind (:where garde une
+     spécificité nulle : un `transition-*` ou un `hover:` explicite l'emporte toujours). */
+  :where(button, [role="button"], [role="tab"], [role="menuitem"], summary, select, label[for]) {
+    transition: color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, filter 0.15s, scale 0.12s ease-out, opacity 0.15s;
+  }
+
+  :where(button:not(.btn, .chip, .tab):hover:not(:disabled), [role="button"]:hover:not([aria-disabled="true"])) {
+    filter: brightness(0.96);
+  }
+
+  :where(button:not(.btn, .chip, .tab):active:not(:disabled), [role="button"]:active:not([aria-disabled="true"])) {
+    scale: 0.97;
+  }
+
+  :where(a:not(.btn):active) {
+    opacity: 0.8;
+  }
+
+  :where(details > summary) {
+    transition: background-color 0.15s;
+  }
+
+  :where(img) {
+    transition: opacity 0.2s;
+  }
+
+  @keyframes apparition {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  dialog[open],
+  [role="dialog"] {
+    animation: apparition 0.18s ease-out;
   }
 }

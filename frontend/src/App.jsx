@@ -4,8 +4,6 @@ import { MyGamesProvider } from './context/MyGamesContext'
 import AppShell from './components/AppShell'
 import ProtectedRoute from './components/ProtectedRoute'
 import HomePage from './pages/HomePage'
-import CeSoirPage from './pages/CeSoirPage'
-import GroupPage from './pages/GroupPage'
 import LandingPage from './pages/LandingPage'
 import { useAuth } from './context/AuthContext'
 import RecommendationPage from './pages/RecommendationPage'
@@ -18,6 +16,7 @@ import GameDetailPage from './pages/GameDetailPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import AdminMechanicsPage from './pages/AdminMechanicsPage'
+import AdminAssociationPage from './pages/AdminAssociationPage'
 import AdminLayout from './components/AdminLayout'
 import {
   AdminCataloguePage, AdminCommunityPage, AdminExplorerPage, AdminJobsPage, AdminMappingsPage, AdminMembersPage, AdminOverviewPage,
@@ -65,8 +64,7 @@ export default function App() {
         <AppShell>
           <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/ce-soir" element={<Members><CeSoirPage /></Members>} />
-            <Route path="/groupe" element={<Members><GroupPage /></Members>} />
+            <Route path="/groupe" element={<Navigate to="/recommander?groupe=1" replace />} />
             <Route path="/recommander" element={<Members><RecommendationPage /></Members>} />
             <Route path="/rechercher" element={<Members><SearchPage /></Members>} />
             <Route path="/scanner" element={<Members><ScannerPage /></Members>} />
@@ -105,6 +103,7 @@ export default function App() {
               <Route path="mappings/themes" element={<AdminThemesPage />} />
               <Route path="videos" element={<AdminVideosPage />} />
               <Route path="codes-barres" element={<AdminBarcodesPage />} />
+              <Route path="association" element={<AdminAssociationPage />} />
               <Route path="jeux-reperes" element={<ReferenceGamesPage />} />
             </Route>
             {/* Anciennes adresses */}

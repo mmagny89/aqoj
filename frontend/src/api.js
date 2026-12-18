@@ -172,14 +172,13 @@ export const removeFromLibrary = (id) => request(`/library/${id}`, { method: 'DE
 export const getLibrarySuggestions = (page = 1) => request('/library/suggestions' + (page > 1 ? `?page=${page}` : ''))
 
 export const getRecommendations = (params = {}) => {
-  const { families = [], verbs = [], categories = [], scope = 'collection', difficulty, page = 1, type, mood } = params
+  const { families = [], verbs = [], categories = [], scope = 'collection', difficulty, page = 1, type } = params
   const qs = new URLSearchParams()
   setContext(qs, params)
   if (scope !== 'collection') qs.set('scope', scope)
   if (difficulty) qs.set('difficulty', difficulty)
   if (page > 1) qs.set('page', page)
   if (type === 'expansion') qs.set('type', type)
-  if (mood) qs.set('mood', mood)
   if (params.hidden) qs.set('hidden', '1')
   families.forEach(f => qs.append('families[]', f))
   verbs.forEach(v => qs.append('verbs[]', v))
@@ -215,7 +214,6 @@ export const analyzeMyLudo = (csv) => request('/myludo/analyze', { method: 'POST
 export const analyzeMyLudoPlays = (csv) => request('/myludo/plays/analyze', { method: 'POST', body: JSON.stringify({ csv }) })
 export const importMyLudoPlays = (csv, mapping) => request('/myludo/plays/import', { method: 'POST', body: JSON.stringify({ csv, mapping }) })
 export const importMyLudo = (items, target = 'me') => request('/myludo/import', { method: 'POST', body: JSON.stringify({ items, target }) })
-export const saveTable = ({ players, maxTime }) => request('/user/table', { method: 'PUT', body: JSON.stringify({ players, maxTime }) })
 export const saveTaste = (families) => request('/user/taste', { method: 'PUT', body: JSON.stringify({ families }) })
 export const recomputeUserPreferences = () => request('/user/preferences/recompute', { method: 'POST' })
 
@@ -245,6 +243,7 @@ export const unlinkBgg = (clearLibrary = false) =>
 
 // Ludothèque de l'association (administrateurs)
 export const getAssociationGames = () => request('/admin/association/games')
+export const addAssociationGame = (id) => request(`/admin/association/games/${id}`, { method: 'PUT' })
 export const removeAssociationGame = (id) => request(`/admin/association/games/${id}`, { method: 'DELETE' })
 
 // Admin — Mechanic Mappings

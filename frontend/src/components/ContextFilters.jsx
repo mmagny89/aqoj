@@ -1,6 +1,6 @@
 // Rangées de filtres de contexte posées en haut de la liste de « À quoi on joue » ; les autres réglages sont dans sa barre latérale.
 import FilterRow from './FilterRow'
-import { NO_FILTERS, SCENARIOS, activeCount, sameFilters } from '../utils/contexte'
+import { NO_FILTERS, SCENARIOS, sameFilters } from '../utils/contexte'
 
 function Chip({ active, onClick, children, title }) {
   return (
@@ -42,21 +42,6 @@ export function PlayedRow({ filters, onChange, idPrefix = 'ctx' }) {
       <Chip active={filters.played === true} onClick={() => toggle(true)}>Déjà joué</Chip>
       <Chip active={filters.played === false} onClick={() => toggle(false)}>Jamais joué</Chip>
     </FilterRow>
-  )
-}
-
-/** Bouton « Effacer les filtres » : retire tous les réglages de contexte. */
-export function ClearFilters({ filters, onChange }) {
-  if (activeCount(filters) === 0) return null
-  return (
-    <button
-      type="button"
-      onClick={() => onChange({ ...NO_FILTERS })}
-      className="chip chip-sm gap-1.5 self-start"
-    >
-      <span aria-hidden="true">×</span>
-      Effacer les filtres
-    </button>
   )
 }
 

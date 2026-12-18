@@ -93,10 +93,10 @@ framework:
             policy: sliding_window
             limit: 60
             interval: '1 hour'
-        # Recommandation de groupe (F24) : 60 recherches par heure et par membre.
+        # Recommandation de groupe (F24) : 180 appels par heure et par membre (une recherche en fait trois, un par périmètre).
         group_recommendation:
             policy: sliding_window
-            limit: 60
+            limit: 180
             interval: '1 hour'
         # Invités choisis parmi les membres : recherche de la liste et réglage du nom affiché, 300 par heure et par membre.
         group_members:

@@ -6,6 +6,9 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Repository\GroupMemberRepository;
+use App\Service\ActionVerbs;
+use App\Service\AudienceFamilies;
+use App\Service\ContextFilters;
 use App\Service\GroupRecommendationService;
 use App\Service\RecommendationService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -63,7 +66,7 @@ class GroupRecommendationController extends AbstractController
         $scope = $payload['scope'] ?? 'library';
         if (!\is_int($players) || $players < 1 || $players > 99
             || (null !== $maxTime && (!\is_int($maxTime) || $maxTime < 1 || $maxTime > 1000))
-            || !\in_array($scope, ['library', 'discover'], true)) {
+            || !\in_array($scope, GroupRecommendationService::SCOPES, true)) {
             return $this->refused('Nombre de joueurs, durée ou périmètre invalide.');
         }
 
@@ -84,13 +87,26 @@ class GroupRecommendationController extends AbstractController
             $profiles[] = $member instanceof User ? $recommendations->memberProfile($member) : $gameProfiles[$i];
         }
 
+        // Mêmes réglages que « À quoi on joue » (poids, âge, mode, joué, genres, verbes, univers) ; une valeur invalide est ignorée.
+        $filters = \is_array($payload['filters'] ?? null) ? $payload['filters'] : [];
+        $context = ContextFilters::fromArray($filters, $players, $maxTime);
+        $familyKeys = $this->keys($filters['families'] ?? null, static fn (string $k): bool => AudienceFamilies::isKey($k) || ActionVerbs::isVerb($k));
+        $categoryKeys = $this->keys($filters['categories'] ?? null, static fn (string $k): bool => '' !== $k && mb_strlen($k) <= 80);
+
         $feedback = $recommendations->feedbackMap($user);
 
+        $withFeedback = static fn (array $list): array => array_map(
+            static fn (array $item): array => $item + ['feedback' => $feedback[$item['game']->getId()] ?? null],
+            $list,
+        );
+        $bases = $group->recommend($user, $profiles, $players, $maxTime, $scope, context: $context, familyKeys: $familyKeys, categoryKeys: $categoryKeys);
+        $expansions = $group->recommend($user, $profiles, $players, $maxTime, $scope, expansions: true, context: $context, familyKeys: $familyKeys, categoryKeys: $categoryKeys);
+
+        // Jeux de base dans `items`, extensions dans `expansions` ; `totals` = candidats classés de chaque type.
         return $this->json([
-            'items' => array_map(
-                static fn (array $item): array => $item + ['feedback' => $feedback[$item['game']->getId()] ?? null],
-                $group->recommend($user, $profiles, $players, $maxTime, 'library' === $scope),
-            ),
+            'items' => $withFeedback($bases['items']),
+            'expansions' => $withFeedback($expansions['items']),
+            'totals' => ['base' => $bases['total'], 'expansion' => $expansions['total']],
             'players' => $players,
         ]);
     }
@@ -125,6 +141,20 @@ class GroupRecommendationController extends AbstractController
         }
 
         return $guests;
+    }
+
+    /**
+     * @param callable(string): bool $accepts
+     *
+     * @return list<string>
+     */
+    private function keys(mixed $value, callable $accepts): array
+    {
+        if (!\is_array($value)) {
+            return [];
+        }
+
+        return \array_slice(array_values(array_unique(array_filter($value, static fn (mixed $k): bool => \is_string($k) && $accepts($k)))), 0, 60);
     }
 
     private function refused(string $message): JsonResponse

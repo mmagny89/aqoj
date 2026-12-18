@@ -180,6 +180,7 @@ class GameRepository extends ServiceEntityRepository
      *
      * @param string[] $familyKeys filtre sur familles grand public et verbes d'action si non vide
      * @param bool     $library    true : seulement les jeux de la ludothèque de l'association ou d'un membre
+     * @param bool     $collection true : seulement les jeux de la ludothèque du joueur (prime sur `$library`)
      */
     public function findDiscoverForRecommendation(
         User $user,
@@ -197,13 +198,20 @@ class GameRepository extends ServiceEntityRepository
         bool $library = false,
         ?float $minComplexity = null,
         ?ContextFilters $context = null,
+        bool $collection = false,
+        bool $expansionsOnly = false,
     ): array {
         $conn = $this->getEntityManager()->getConnection();
 
         $conditions = [];
         $params = [];
 
-        if ($library) {
+        if ($collection) {
+            // Ludothèque du joueur : on y joue ce qu'on a, sans seuil de note, de votes ni de mécaniques.
+            $conditions[] = 'EXISTS (SELECT 1 FROM user_game ugc WHERE ugc.game_id = g.id AND ugc.user_id = ?)';
+            $params[] = $user->getId();
+            $minVotes = null;
+        } elseif ($library) {
             // Ludothèque de l'association et des membres : on y joue, donc la collection du joueur n'est pas exclue.
             // Seule l'appartenance sort, jamais le propriétaire.
             $conditions[] = self::IN_LIBRARY;
@@ -265,6 +273,8 @@ class GameRepository extends ServiceEntityRepository
 
         if ($baseGamesOnly) {
             $conditions[] = 'g.is_expansion = false';
+        } elseif ($expansionsOnly) {
+            $conditions[] = 'g.is_expansion = true';
         }
 
         if (null !== $maxComplexity) {

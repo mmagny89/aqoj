@@ -27,6 +27,7 @@ final class AccessControlTest extends ApiTestCase
         yield 'tâches (arrêt demandé)' => ['POST', '/api/admin/jobs/1/stop'];
         yield 'tâches (arrêt forcé)' => ['POST', '/api/admin/jobs/1/kill'];
         yield 'ludothèque asso (liste)' => ['GET', '/api/admin/association/games'];
+        yield 'ludothèque asso (ajout)' => ['PUT', '/api/admin/association/games/1'];
         yield 'ludothèque asso (retrait)' => ['DELETE', '/api/admin/association/games/1'];
         yield 'comptes (liste)' => ['GET', '/api/admin/users'];
         yield 'comptes (rôle)' => ['PATCH', '/api/admin/users/1'];

@@ -91,12 +91,6 @@ class GameController extends AbstractController
             return $this->json(['error' => 'Authentification requise pour les recommandations.'], 401);
         }
 
-        // Ambiance de l'assistant « Ce soir » (F21) : les familles de l'ambiance deviennent un filtre de genre.
-        $mood = $request->query->has('mood') ? $request->query->getString('mood') : null;
-        if (null !== $mood && !isset(RecommendationService::MOODS[$mood])) {
-            return $this->json(['error' => 'Ambiance inconnue.'], 400);
-        }
-
         $criteria = [
             'players' => $request->query->getInt('players') ?: null,
             'maxTime' => $request->query->getInt('maxTime') ?: null,
@@ -110,13 +104,6 @@ class GameController extends AbstractController
             'context' => ContextFilters::fromRequest($request),
             'showHidden' => $request->query->getBoolean('hidden'),
         ];
-
-        // Des genres choisis explicitement (mode expert) priment sur l'ambiance.
-        if (null !== $mood && [] === $criteria['families']) {
-            $criteria['families'] = RecommendationService::MOODS[$mood];
-        } else {
-            $mood = null;
-        }
 
         $scope = $request->query->getString('scope', 'collection');
         $results = match ($scope) {
@@ -151,8 +138,6 @@ class GameController extends AbstractController
             'total' => \count($results),
             'totals' => $totals,
             'page' => $page,
-            // Familles de l'ambiance demandée : « Plus de réglages » les reprend en genres, sans que React connaisse la correspondance.
-            'moodFamilies' => null === $mood ? null : RecommendationService::MOODS[$mood],
         ]);
     }
 

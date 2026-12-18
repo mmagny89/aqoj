@@ -57,7 +57,7 @@ export default function HelpPage() {
         <p>
           <strong>À quoi on joue</strong> est l'application de recommandation de jeux de société des adhérents d'<strong>Envie de Jouer</strong>.
           Elle importe votre collection depuis <strong>BoardGameGeek (BGG)</strong> ou depuis un export <strong>MyLudo</strong>,
-          puis vous propose des jeux adaptés à votre table du soir : la vôtre, celle de l'association ou tout le catalogue.
+          puis vous propose des jeux adaptés à votre table : dans votre ludothèque, celle de l'association ou tout le catalogue.
         </p>
         <p>
           Pas de réseau social, pas de partage public : juste l'essentiel, <em>à quoi on joue ?</em>
@@ -147,6 +147,25 @@ export default function HelpPage() {
         <p>
           Un jeu dont une donnée manque (durée, difficulté, âge, vote de la communauté) <strong>n'est jamais caché</strong> : il reste dans la liste,
           avec la mention « inconnu » sur sa carte.
+        </p>
+      </Section>
+
+      <Section id="h-groupe" title="On joue à plusieurs ?">
+        <p>
+          Sur <Link to="/recommander" className="font-bold text-brand-blue underline underline-offset-4">À quoi on joue</Link>, le bouton
+          « On joue à plusieurs ? » ouvre une fenêtre pour décrire jusqu'à 8 invités. Chaque invité se décrit par un
+          <strong> membre de la plateforme</strong> ou par 1 à 6 <strong>jeux qu'il aime</strong> ; sans rien, ses goûts sont inconnus
+          et il compte comme joueur sans orienter la liste. « Valider » applique le groupe, « Annuler » le retire.
+        </p>
+        <p>
+          Les jeux proposés conviennent au groupe, dans votre ludothèque, celle de l'association ou le catalogue, en jeux de base et en extensions.
+          « Plaît à tout le monde » signale un jeu qui convient à chacun. Les réglages de la page (durée, difficulté…) restent valables.
+          Rien n'est enregistré, et les goûts, jeux et notes d'un membre choisi ne sont jamais montrés.
+        </p>
+        <p>
+          Pour être proposable comme invité, donnez un nom affiché dans
+          <Link to="/compte" className="font-bold text-brand-blue underline underline-offset-4"> Mon compte</Link> (Profil et sécurité) ;
+          vous pouvez aussi y refuser d'être proposé.
         </p>
       </Section>
 

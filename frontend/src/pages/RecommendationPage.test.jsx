@@ -3,11 +3,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import RecommendationPage from './RecommendationPage'
-import { getRecommendations, getThemeMappings, getUserPreferences } from '../api'
+import { getGroupMembers, getGroupRecommendation, getRecommendations, getReferenceGames, getThemeMappings, getUserPreferences } from '../api'
 
 const auth = vi.hoisted(() => ({ value: { user: { id: 1 }, loading: false } }))
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth.value }))
-vi.mock('../api', () => ({ getRecommendations: vi.fn(), getUserPreferences: vi.fn(), getThemeMappings: vi.fn() }))
+vi.mock('../api', () => ({ getRecommendations: vi.fn(), getUserPreferences: vi.fn(), getThemeMappings: vi.fn(), getGroupRecommendation: vi.fn(), getGroupMembers: vi.fn(), getReferenceGames: vi.fn() }))
 
 const jeu = (id, name) => ({ game: { id, name, yearPublished: 2024, ratingBgg: 7.5, minPlayers: 2, maxPlayers: 4, playingTime: 30, complexity: 2, isExpansion: false }, reason: 'Pour vous' })
 
@@ -24,6 +24,37 @@ describe('RecommendationPage', () => {
       })[scope]
       return { items, total: items.length, totals: { base: items.length, expansion: 0 }, page: 1 }
     })
+  })
+
+  it('« On joue à plusieurs ? » passe par l’API de groupe, avec les mêmes filtres', async () => {
+    getReferenceGames.mockResolvedValue([{ id: 1, name: 'Repère 1', image: null, families: [] }])
+    getGroupMembers.mockResolvedValue({ items: [] })
+    getGroupRecommendation.mockImplementation(async ({ scope }) => ({
+      players: 2,
+      items: [{ ...jeu(10 + scope.length, `Groupe ${scope}`), everyone: scope === 'library' }],
+      expansions: [],
+      totals: { base: 1, expansion: 0 },
+    }))
+    render(<MemoryRouter><RecommendationPage /></MemoryRouter>)
+    await waitFor(() => expect(getRecommendations).toHaveBeenCalledTimes(3))
+    const avant = getRecommendations.mock.calls.length
+
+    await userEvent.click(screen.getByRole('button', { name: 'On joue à plusieurs ?' }))
+    // La table de 5 joueurs donne 4 invités.
+    await userEvent.click(await screen.findByRole('button', { name: /Par des jeux/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Aimé — Repère 1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Terminer' }))
+    // Rien ne part tant que la fenêtre n'est pas validée.
+    expect(getGroupRecommendation).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Valider' }))
+
+    await waitFor(() => expect(getGroupRecommendation).toHaveBeenCalledWith(expect.objectContaining({
+      guests: [{ gameIds: [1] }, { gameIds: [] }, { gameIds: [] }, { gameIds: [] }], scope: 'library', maxTime: 90, filters: expect.objectContaining({ families: ['cooperatif'] }),
+    })))
+    expect(getRecommendations).toHaveBeenCalledTimes(avant)
+    expect(screen.getAllByText('5 joueurs dont vous').length).toBeGreaterThan(0)
+    await userEvent.click(screen.getByRole('tab', { name: /À l’association/ }))
+    expect(await screen.findByText('Plaît à tout le monde')).toBeInTheDocument()
   })
 
   it('part tout seul de la table et des styles favoris, sans bouton de recherche', async () => {

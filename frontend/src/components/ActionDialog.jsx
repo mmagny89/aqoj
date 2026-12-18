@@ -22,6 +22,9 @@ export default function ActionDialog({ open, title, onClose, wide = false, child
     first?.focus()
 
     const onKey = (e) => {
+      // Avec deux fenêtres imbriquées, Échap ne ferme que la plus haute.
+      const open = document.querySelectorAll('[role="dialog"]')
+      if (open.length > 0 && open[open.length - 1] !== panel) return
       if (e.key === 'Escape') {
         e.stopPropagation()
         onCloseRef.current()

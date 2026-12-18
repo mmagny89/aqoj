@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import HomePage from './HomePage'
 import { menuAction } from '../test/menu'
-import { clearGameFeedback, dismissRecommendation, getForgottenGems, getReceivedRecommendations, getHomeRecommendations, getTonightRecommendations, getWishlist, saveTable, setGameFeedback } from '../api'
+import { clearGameFeedback, dismissRecommendation, getForgottenGems, getReceivedRecommendations, getHomeRecommendations, getTonightRecommendations, getWishlist, setGameFeedback } from '../api'
 
 const auth = vi.hoisted(() => ({ user: null }))
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: auth.user, loading: false }) }))
-vi.mock('../api', () => ({ getHomeRecommendations: vi.fn(), getForgottenGems: vi.fn(), getTonightRecommendations: vi.fn(), saveTable: vi.fn(), setGameFeedback: vi.fn(), clearGameFeedback: vi.fn(), getWishlist: vi.fn(), getReceivedRecommendations: vi.fn(), dismissRecommendation: vi.fn() }))
+vi.mock('../api', () => ({ getHomeRecommendations: vi.fn(), getForgottenGems: vi.fn(), getTonightRecommendations: vi.fn(), setGameFeedback: vi.fn(), clearGameFeedback: vi.fn(), getWishlist: vi.fn(), getReceivedRecommendations: vi.fn(), dismissRecommendation: vi.fn() }))
 
 describe('HomePage', () => {
   beforeEach(() => {
@@ -17,14 +17,6 @@ describe('HomePage', () => {
     getWishlist.mockResolvedValue([])
     getReceivedRecommendations.mockResolvedValue([])
     dismissRecommendation.mockResolvedValue(null)
-  })
-
-  it('n’a ni bouton d’envoi ni lien de recherche dans le bandeau : le filtrage est immédiat', () => {
-    render(<MemoryRouter><HomePage /></MemoryRouter>)
-
-    expect(screen.queryByRole('button', { name: 'Trouver un jeu' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Chercher par nom/ })).not.toBeInTheDocument()
-    expect(saveTable).not.toHaveBeenCalled()
   })
 
   it('propose les entrées principales quand on n’est pas connecté', () => {
@@ -178,46 +170,45 @@ describe('HomePage', () => {
       expect(screen.getByRole('link', { name: 'Choisir mes goûts' })).toBeInTheDocument()
     })
 
-    it('cherche dans la ludothèque par défaut, retient le choix « Tout le catalogue » et redemande les idées', async () => {
-      getHomeRecommendations.mockResolvedValue(froid)
-      render(<MemoryRouter><HomePage /></MemoryRouter>)
-
-      const ludotheque = await screen.findByRole('button', { name: 'Ludothèque de l’asso et des membres' })
-      expect(ludotheque).toHaveAttribute('aria-pressed', 'true')
-      expect(getHomeRecommendations).toHaveBeenLastCalledWith({ scope: 'library' })
-
-      await userEvent.click(screen.getByRole('button', { name: 'Tout le catalogue' }))
-
-      await waitFor(() => expect(getHomeRecommendations).toHaveBeenLastCalledWith({ scope: 'catalogue' }))
-      await waitFor(() => expect(getTonightRecommendations).toHaveBeenLastCalledWith(expect.objectContaining({ scope: 'catalogue' })))
-      expect(localStorage.getItem('aqoj_perimetre')).toBe('catalogue')
-    })
-
-    it('regroupe nouveautés, oubliés et époques en onglets', async () => {
+    it('regroupe les suggestions en trois blocs sans aucun filtre : ma ludothèque, l’asso, à découvrir', async () => {
       const ancien = { ...jeu, id: 2, name: 'Jeu Oublié' }
+      const maison = { ...jeu, id: 4, name: 'Jeu Maison' }
       const classique = { ...jeu, id: 3, name: 'Jeu Classique' }
-      getHomeRecommendations.mockResolvedValue({ ...froid, coldStart: false, families: ['cooperatif'], declared: ['cooperatif'], byDecade: { Classiques: [{ game: classique, reason: 'Culte' }] } })
-      getForgottenGems.mockResolvedValue([{ game: ancien, reason: 'Pas joué depuis un an' }])
+      getHomeRecommendations.mockResolvedValue({ ...froid, hasHistory: true, coldStart: false, declared: ['cooperatif'], byDecade: { Classiques: [{ game: classique, reason: 'Culte' }] } })
+      getForgottenGems.mockImplementation(({ scope } = {}) => Promise.resolve(scope === 'library' ? [{ game: ancien, reason: 'Pas joué depuis un an' }] : [{ game: maison, reason: 'Aucune partie enregistrée' }]))
       render(<MemoryRouter><HomePage /></MemoryRouter>)
 
-      expect(await screen.findByRole('tab', { name: 'Nouveautés pour vous' })).toHaveAttribute('aria-selected', 'true')
-      expect(screen.queryByText('Jeu Oublié')).not.toBeInTheDocument()
-
-      await userEvent.click(await screen.findByRole('tab', { name: 'Oubliés de la ludothèque' }))
+      expect(await screen.findByRole('heading', { name: 'Dans ma ludothèque' })).toBeInTheDocument()
+      expect(screen.getByText('Jeu Maison')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'À l’association' })).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('tab', { name: 'Oubliés de la ludothèque' }))
       expect(screen.getByText('Jeu Oublié')).toBeInTheDocument()
 
+      expect(screen.getByRole('heading', { name: 'À découvrir' })).toBeInTheDocument()
       await userEvent.click(screen.getByRole('tab', { name: 'Par époque' }))
       expect(screen.getByText('Jeu Classique')).toBeInTheDocument()
-      expect(getForgottenGems).toHaveBeenLastCalledWith({ scope: 'library' })
 
-      // Dans tout le catalogue, « oubliés » n'a pas de sens : l'onglet disparaît, les autres restent.
-      await userEvent.click(screen.getByRole('button', { name: 'Tout le catalogue' }))
-      await waitFor(() => expect(screen.queryByRole('tab', { name: 'Oubliés de la ludothèque' })).not.toBeInTheDocument())
-      expect(await screen.findByRole('tab', { name: 'Par époque' })).toBeInTheDocument()
+      // Plus aucun bandeau de filtres.
+      expect(screen.queryByRole('button', { name: 'Tout le catalogue' })).not.toBeInTheDocument()
+      expect(screen.queryByText('Joueurs')).not.toBeInTheDocument()
+      expect(getForgottenGems).toHaveBeenCalledWith({ scope: 'library' })
+      expect(getTonightRecommendations).toHaveBeenCalledWith({ scope: 'library' })
+    })
+
+    it('met en avant les raccourcis vers les fonctionnalités de la plateforme', async () => {
+      getHomeRecommendations.mockResolvedValue({ ...froid, hasHistory: true })
+      render(<MemoryRouter><HomePage /></MemoryRouter>)
+
+      const raccourcis = await screen.findByRole('list', { name: 'Raccourcis' })
+      expect(within(raccourcis).queryByRole('link', { name: /On joue à plusieurs/ })).not.toBeInTheDocument()
+      expect(within(raccourcis).getByRole('link', { name: /À quoi on joue/ })).toHaveAttribute('href', '/recommander')
+      expect(within(raccourcis).getByRole('link', { name: /Ma ludothèque/ })).toHaveAttribute('href', '/ludotheque')
+      expect(within(raccourcis).getByRole('link', { name: /Scanner une boîte/ })).toHaveAttribute('href', '/scanner')
+      expect(screen.queryByRole('link', { name: /Choisir pour ce soir/ })).not.toBeInTheDocument()
     })
   })
 
-  describe('connecté : pour votre table', () => {
+  describe('connecté : suggestions', () => {
     const jeu = (id, name) => ({ id, name, yearPublished: 2024, ratingBgg: 7.5, minPlayers: 2, maxPlayers: 4, playingTime: 30, complexity: 2 })
     const reco = { families: ['cooperatif'], recent: [], byDecade: {}, coldStart: false, declared: ['cooperatif'] }
 
@@ -228,74 +219,18 @@ describe('HomePage', () => {
       getTonightRecommendations.mockResolvedValue({ easy: [], popular: [] })
     })
 
-    it('retrouve la table enregistrée et la propose pour les idées du soir', async () => {
-      getHomeRecommendations.mockResolvedValue({ ...reco, table: { players: 6, maxTime: 90, scope: 'library', difficulty: null } })
-      render(<MemoryRouter><HomePage /></MemoryRouter>)
-
-      await waitFor(() => expect(getTonightRecommendations).toHaveBeenCalled())
-      expect(screen.getByRole('button', { name: '6' })).toHaveAttribute('aria-pressed', 'true')
-      expect(screen.getByRole('button', { name: '≤ 1 h 30' })).toHaveAttribute('aria-pressed', 'true')
-      expect(getTonightRecommendations).toHaveBeenCalledTimes(1)
-      expect(getTonightRecommendations).toHaveBeenCalledWith({ players: 6, maxTime: 90, scope: 'library', difficulty: null })
-    })
-
-    it('enregistre chaque changement de table et le dit', async () => {
-      saveTable.mockResolvedValue({})
-      render(<MemoryRouter><HomePage /></MemoryRouter>)
-      await waitFor(() => expect(getTonightRecommendations).toHaveBeenCalled())
-
-      await userEvent.click(screen.getByRole('button', { name: '8' }))
-      expect(saveTable).toHaveBeenLastCalledWith({ players: 8, maxTime: 60 })
-      expect(await screen.findByText(/Table enregistrée/)).toBeInTheDocument()
-
-      await userEvent.click(screen.getByRole('button', { name: '≤ 15 min' }))
-      expect(saveTable).toHaveBeenLastCalledWith({ players: 8, maxTime: 15 })
-    })
-
-    it('prévient quand l’enregistrement échoue', async () => {
-      saveTable.mockRejectedValue(new Error('boom'))
-      render(<MemoryRouter><HomePage /></MemoryRouter>)
-      await waitFor(() => expect(getTonightRecommendations).toHaveBeenCalled())
-
-      await userEvent.click(screen.getByRole('button', { name: '2' }))
-
-      expect(await screen.findByText(/Impossible d’enregistrer la table/)).toBeInTheDocument()
-    })
-
-    it('affiche ce que jouent les autres membres et les jeux faciles pour la table choisie', async () => {
+    it('affiche ce que jouent les autres membres et les jeux faciles de l’asso', async () => {
       getTonightRecommendations.mockResolvedValue({
         popular: [{ game: jeu(1, 'Jeu Partagé'), reason: 'Joué par 3 membres cette année' }],
         easy: [{ game: jeu(2, 'Jeu Facile'), reason: 'Facile à aborder' }],
       })
       render(<MemoryRouter><HomePage /></MemoryRouter>)
 
-      expect(await screen.findByRole('heading', { name: 'Pour votre table' })).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: 'Ce que jouent les autres membres' })).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: 'Faciles à expliquer' })).toBeInTheDocument()
-      expect(getTonightRecommendations).toHaveBeenCalledWith({ players: 4, maxTime: 60, scope: 'library', difficulty: null })
-    })
-
-    it('redemande les idées quand on change la table, et ne filtre plus la durée avec « Peu importe »', async () => {
-      getTonightRecommendations.mockResolvedValue({ popular: [], easy: [{ game: jeu(2, 'Jeu Facile'), reason: 'Facile à aborder' }] })
-      render(<MemoryRouter><HomePage /></MemoryRouter>)
-      await screen.findByRole('heading', { name: 'Pour votre table' })
-
-      await userEvent.click(screen.getByRole('button', { name: '2' }))
-      await userEvent.click(screen.getByRole('button', { name: 'Peu importe' }))
-
-      expect(getTonightRecommendations).toHaveBeenLastCalledWith({ players: 2, maxTime: null, scope: 'library', difficulty: null })
-      expect(await screen.findByText('2 joueurs')).toBeInTheDocument()
-    })
-
-    it('filtre les idées selon la difficulté choisie', async () => {
-      getTonightRecommendations.mockResolvedValue({ popular: [], easy: [{ game: jeu(2, 'Jeu Costaud'), reason: '' }] })
-      render(<MemoryRouter><HomePage /></MemoryRouter>)
-      await screen.findByRole('heading', { name: 'Pour votre table' })
-
-      await userEvent.click(screen.getByRole('button', { name: 'Costaud' }))
-
-      expect(getTonightRecommendations).toHaveBeenLastCalledWith({ players: 4, maxTime: 60, scope: 'library', difficulty: 'heavy' })
-      expect(await screen.findByRole('heading', { name: 'Pour les costauds' })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: 'À l’association' })).toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: 'Ce que jouent les autres membres' })).toHaveAttribute('aria-selected', 'true')
+      expect(screen.getByText('Jeu Partagé')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('tab', { name: 'Faciles à expliquer' }))
+      expect(screen.getByText('Jeu Facile')).toBeInTheDocument()
     })
 
     it('n’affiche un jeu qu’une fois, même s’il est à la fois récent et facile', async () => {
@@ -304,9 +239,8 @@ describe('HomePage', () => {
       getTonightRecommendations.mockResolvedValue({ popular: [], easy: [{ game: partage, reason: 'Facile à aborder' }] })
       render(<MemoryRouter><HomePage /></MemoryRouter>)
 
-      await screen.findByRole('tab', { name: 'Nouveautés pour vous' })
+      await screen.findByRole('heading', { name: 'À l’association' })
       expect(screen.getAllByText('Jeu Doublon')).toHaveLength(1)
-      expect(screen.queryByRole('heading', { name: 'Pour votre table' })).not.toBeInTheDocument()
     })
 
     it('invite à renseigner ses goûts quand le profil vient de l’historique, et se tait une semaine après « Plus tard »', async () => {
@@ -336,7 +270,7 @@ describe('HomePage', () => {
       render(<MemoryRouter><HomePage /></MemoryRouter>)
 
       await waitFor(() => expect(getTonightRecommendations).toHaveBeenCalled())
-      expect(screen.queryByRole('heading', { name: 'Pour votre table' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'À l’association' })).not.toBeInTheDocument()
     })
   })
 })

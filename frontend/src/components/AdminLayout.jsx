@@ -19,6 +19,7 @@ const GROUPS = [
       { to: '/admin/membres', label: 'Membres' },
       { to: '/admin/communaute', label: 'Communauté' },
       { to: '/admin/mappings', label: 'Mappings', badgeKey: 'unmapped' },
+      { to: '/admin/association', label: 'Ludothèque de l’asso' },
       { to: '/admin/videos', label: 'Vidéos' },
       { to: '/admin/codes-barres', label: 'Codes-barres', badgeKey: 'barcodes' },
     ],

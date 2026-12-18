@@ -101,7 +101,7 @@ final class GroupRecommendationTest extends ApiTestCase
         $reponse = $this->groupe($client, $token, [[$aime], [$aime]]);
 
         self::assertResponseStatusCodeSame(200);
-        self::assertCount(20, $reponse['items']);
+        self::assertGreaterThan(20, \count($reponse['items']));
         $ids = $this->ids($reponse);
         self::assertContains($libre, $ids);
         self::assertContains($envie, $ids);
@@ -227,7 +227,7 @@ final class GroupRecommendationTest extends ApiTestCase
             $this->groupe($client, $token, $refuses);
             self::assertResponseStatusCodeSame(422);
         }
-        foreach ([['players' => 0], ['maxTime' => 'long'], ['scope' => 'collection']] as $extra) {
+        foreach ([['players' => 0], ['maxTime' => 'long'], ['scope' => 'tout']] as $extra) {
             $this->groupe($client, $token, [[$jeu]], $extra);
             self::assertResponseStatusCodeSame(422);
         }
@@ -274,6 +274,56 @@ final class GroupRecommendationTest extends ApiTestCase
         self::assertSame([$asso, $aMoi, $horsAsso], $this->ids($this->groupe($client, $token, [[$coop]])));
     }
 
+    // Périmètres et types de fiche : ma ludothèque, l'association, le catalogue ; jeux de base et extensions
+    public function testPerimetresEtExtensions(): void
+    {
+        $client = static::createClient();
+        $token = $this->register($client, 'g8b@example.test');
+        $aime = $this->jeu(['cooperatif']);
+        $maison = $this->jeu(['cooperatif']);
+        $asso = $this->jeu(['cooperatif'], asso: true);
+        $ext = $this->jeu(['cooperatif'], extension: true);
+        $this->conn()->executeStatement('INSERT INTO user_game (user_id, game_id) VALUES (?, ?)', [$this->uid('g8b@example.test'), $maison]);
+        $this->conn()->executeStatement('INSERT INTO user_game (user_id, game_id) VALUES (?, ?)', [$this->uid('g8b@example.test'), $ext]);
+        $this->conn()->executeStatement('INSERT INTO game_session (user_id, game_id, players_count, played_at) VALUES (?, ?, 2, NOW())', [$this->uid('g8b@example.test'), $maison]);
+
+        $collection = $this->groupe($client, $token, [[$aime]], ['scope' => 'collection']);
+
+        self::assertResponseStatusCodeSame(200);
+        // Dans sa ludothèque, un jeu déjà joué reste proposé ; les extensions viennent à part.
+        self::assertSame([$maison], $this->ids($collection));
+        self::assertSame([$ext], array_values(array_filter(array_map(static fn (array $i): int => $i['game']['id'], $collection['expansions']), static fn (int $id): bool => $id > 987650000)));
+        self::assertSame(['base' => 1, 'expansion' => 1], $collection['totals']);
+
+        $association = $this->groupe($client, $token, [[$aime]], ['scope' => 'library']);
+        self::assertContains($asso, $this->ids($association));
+        self::assertNotContains($maison, $this->ids($association));
+    }
+
+    // Fusion avec « À quoi on joue » : mêmes filtres (genres, poids, âge, mode), valeurs invalides ignorées
+    public function testFiltresDeLaPageFusionnee(): void
+    {
+        $client = static::createClient();
+        $token = $this->register($client, 'g8c@example.test');
+        $aime = $this->jeu(['cooperatif']);
+        $duo = $this->proposable('duo');
+        $coop = $this->proposable('cooperatif');
+        $strategie = $this->proposable('strategie');
+
+        $reponse = $this->groupe($client, $token, [[$aime]], ['filters' => ['families' => ['duo']]]);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame([$duo], $this->ids($reponse));
+
+        $reponse = $this->groupe($client, $token, [[$aime]], ['filters' => ['families' => ['duo', 'strategie', 'inconnue', 5], 'weight' => 'inconnu', 'age' => 'x', 'coop' => 'oui']]);
+        self::assertSame([$duo, $strategie], $this->ids($reponse));
+
+        $reponse = $this->groupe($client, $token, [[$aime]], ['filters' => ['weight' => 'heavy']]);
+        // Poids connu (2.0) : écarté par « costaud », les jeux de ce test valent 2.0.
+        self::assertSame([], $this->ids($reponse));
+        self::assertNotContains($coop, $this->ids($reponse));
+    }
+
     // F24-S08
     public function testReponseSansScoreNiNomNiPossesseur(): void
     {
@@ -286,7 +336,7 @@ final class GroupRecommendationTest extends ApiTestCase
 
         $reponse = $this->groupe($client, $token, [[$coop]]);
 
-        self::assertSame(['items', 'players'], array_keys($reponse));
+        self::assertSame(['items', 'expansions', 'totals', 'players'], array_keys($reponse));
         self::assertSame(['game', 'fit', 'everyone', 'feedback'], array_keys($reponse['items'][0]));
         $brut = (string) $client->getResponse()->getContent();
         foreach (['possesseur', '"score"', '"owner', '"similarity"'] as $interdit) {
@@ -295,12 +345,12 @@ final class GroupRecommendationTest extends ApiTestCase
     }
 
     // F24-S09
-    public function testSoixanteEtUnAppels(): void
+    public function testCentQuatreVingtUnAppels(): void
     {
         $client = static::createClient();
         $token = $this->register($client, 'g9@example.test');
 
-        for ($i = 0; $i < 60; ++$i) {
+        for ($i = 0; $i < 180; ++$i) {
             $this->groupe($client, $token, []);
             self::assertResponseStatusCodeSame(422);
         }
