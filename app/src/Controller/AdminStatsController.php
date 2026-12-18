@@ -74,7 +74,7 @@ class AdminStatsController extends AbstractController
                 COUNT(DISTINCT user_id)                              AS users_with_games,
                 ROUND(AVG(per_user.cnt), 1)                         AS avg_per_user,
                 MAX(per_user.cnt)                                    AS max_per_user,
-                COUNT(*) FILTER (WHERE bgg_user_rating IS NOT NULL)  AS rated_links
+                (SELECT COUNT(*) FROM user_game_rating_effective)    AS rated_links
             FROM user_game
             LEFT JOIN (
                 SELECT user_id, COUNT(*) AS cnt FROM user_game GROUP BY user_id

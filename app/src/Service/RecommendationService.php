@@ -541,10 +541,10 @@ class RecommendationService
             "SELECT family_key, COUNT(*) AS cnt
              FROM (
                  SELECT jsonb_array_elements_text(g.action_verbs::jsonb || g.audience_families::jsonb) AS family_key
-                 FROM user_game ug
-                 JOIN game g ON g.id = ug.game_id
-                 WHERE ug.user_id = ?
-                   AND ug.bgg_user_rating >= 6
+                 FROM user_game_rating_effective r
+                 JOIN game g ON g.id = r.game_id
+                 WHERE r.user_id = ?
+                   AND r.rating >= 6
                    AND (g.action_verbs::text != '[]' OR g.audience_families::text != '[]')
                  UNION ALL
                  ".$positiveFamilies.'
@@ -595,8 +595,9 @@ class RecommendationService
                      SELECT jsonb_array_elements_text(g.action_verbs::jsonb || g.audience_families::jsonb) AS family_key
                      FROM user_game ug
                      JOIN game g ON g.id = ug.game_id
+                     LEFT JOIN user_game_rating_effective r ON r.user_id = ug.user_id AND r.game_id = ug.game_id
                      WHERE ug.user_id = ?
-                       AND (ug.bgg_user_rating IS NULL OR ug.bgg_user_rating >= 5)
+                       AND (r.rating IS NULL OR r.rating >= 5)
                        AND (g.action_verbs::text != '[]' OR g.audience_families::text != '[]')
                  ) sub
                  GROUP BY family_key
@@ -615,8 +616,8 @@ class RecommendationService
     {
         $rows = $this->conn->fetchFirstColumn(
             "SELECT DISTINCT game_id FROM (
-                 SELECT ug.game_id FROM user_game ug
-                 WHERE ug.user_id = ? AND ug.bgg_user_rating < 5
+                 SELECT r.game_id FROM user_game_rating_effective r
+                 WHERE r.user_id = ? AND r.rating < 5
                  UNION
                  SELECT gs.game_id FROM game_session gs
                  WHERE gs.user_id = ? AND gs.rating = 1
@@ -691,9 +692,9 @@ class RecommendationService
 
         $ids = $this->conn->fetchFirstColumn(
             "SELECT game_id FROM (
-                 SELECT ug.game_id, ug.bgg_user_rating AS score
-                 FROM user_game ug JOIN game g ON g.id = ug.game_id
-                 WHERE ug.user_id = ? AND ug.bgg_user_rating >= 7 AND g.is_expansion = false
+                 SELECT r.game_id, r.rating AS score
+                 FROM user_game_rating_effective r JOIN game g ON g.id = r.game_id
+                 WHERE r.user_id = ? AND r.rating >= 7 AND g.is_expansion = false
                  UNION ALL
                  SELECT gs.game_id, 10 AS score
                  FROM game_session gs JOIN game g ON g.id = gs.game_id
@@ -1134,7 +1135,7 @@ class RecommendationService
         $parts = [];
 
         if (null !== $bggUserRating) {
-            $parts[] = "vous avez noté {$bggUserRating}/10 sur BGG";
+            $parts[] = "vous avez noté {$bggUserRating}/10";
         } elseif (null === $stats) {
             $parts[] = 'jamais joué — à découvrir';
         } elseif (($stats['worstRating'] ?? null) !== 1) {

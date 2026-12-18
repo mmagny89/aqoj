@@ -12,6 +12,15 @@ use Doctrine\ORM\EntityManagerInterface;
 
 class UserPreferenceService
 {
+    /**
+     * Les jeux qui comptent pour les goûts : ceux de la ludothèque (`owned`) et ceux que le membre a seulement notés
+     * (F29 : sans le point de possession).
+     */
+    private const RATED_OR_OWNED = 'SELECT user_id, game_id, TRUE AS owned FROM user_game
+                 UNION ALL
+                 SELECT gr.user_id, gr.game_id, FALSE FROM game_rating gr
+                 WHERE NOT EXISTS (SELECT 1 FROM user_game u WHERE u.user_id = gr.user_id AND u.game_id = gr.game_id)';
+
     public function __construct(
         private readonly Connection $conn,
         private readonly UserPreferenceRepository $prefRepository,
@@ -58,9 +67,9 @@ class UserPreferenceService
      *
      * Trois signaux, à des échelles comparables pour qu'une collection MyLudo, souvent sans notes,
      * pèse autant qu'une collection BGG notée :
-     *   - jeu noté 6 ou plus : `(note - 5) × 2` points (6 → 2, 8 → 6, 10 → 10)
+     *   - jeu noté 6 ou plus : `(note - 5) × 2` points (6 → 2, 8 → 6, 10 → 10), possédé ou non ; la note est la note effective (F29)
      *   - partie aimée       : 2 points
-     *   - jeu possédé, non détesté (sans note, ou noté 5 ou plus) : 1 point, que la note vienne de BGG ou de MyLudo
+     *   - jeu possédé, non détesté (sans note, ou noté 5 ou plus) : 1 point, d'où que vienne la note ; un jeu noté mais non possédé n'a pas ce point
      *
      * @return array<string, float> famille => score, trié desc
      */
@@ -70,10 +79,11 @@ class UserPreferenceService
             "SELECT family_key, SUM(points) AS score
              FROM (
                  SELECT jsonb_array_elements_text(g.action_verbs::jsonb || g.audience_families::jsonb) AS family_key,
-                        CASE WHEN ug.bgg_user_rating >= 6 THEN (ug.bgg_user_rating - 5) * 2 ELSE 0 END
-                        + CASE WHEN ug.bgg_user_rating IS NULL OR ug.bgg_user_rating >= 5 THEN 1 ELSE 0 END AS points
-                 FROM user_game ug
+                        CASE WHEN r.rating >= 6 THEN (r.rating - 5) * 2 ELSE 0 END
+                        + CASE WHEN ug.owned AND (r.rating IS NULL OR r.rating >= 5) THEN 1 ELSE 0 END AS points
+                 FROM (".self::RATED_OR_OWNED.") ug
                  JOIN game g ON g.id = ug.game_id
+                 LEFT JOIN user_game_rating_effective r ON r.user_id = ug.user_id AND r.game_id = ug.game_id
                  WHERE ug.user_id = ? AND (g.action_verbs::text != '[]' OR g.audience_families::text != '[]')
                  UNION ALL
                  SELECT jsonb_array_elements_text(g.action_verbs::jsonb || g.audience_families::jsonb) AS family_key, 2 AS points
@@ -106,10 +116,11 @@ class UserPreferenceService
             "SELECT cat, SUM(points) AS total
              FROM (
                  SELECT json_array_elements_text(g.categories) AS cat,
-                        CASE WHEN ug.bgg_user_rating >= 6 THEN (ug.bgg_user_rating - 5) * 2 ELSE 0 END
-                        + CASE WHEN ug.bgg_user_rating IS NULL OR ug.bgg_user_rating >= 5 THEN 1 ELSE 0 END AS points
-                 FROM user_game ug
+                        CASE WHEN r.rating >= 6 THEN (r.rating - 5) * 2 ELSE 0 END
+                        + CASE WHEN ug.owned AND (r.rating IS NULL OR r.rating >= 5) THEN 1 ELSE 0 END AS points
+                 FROM (".self::RATED_OR_OWNED.") ug
                  JOIN game g ON g.id = ug.game_id
+                 LEFT JOIN user_game_rating_effective r ON r.user_id = ug.user_id AND r.game_id = ug.game_id
                  WHERE ug.user_id = ? AND g.categories::text != '[]'
                  UNION ALL
                  SELECT json_array_elements_text(g.categories) AS cat, 2 AS points

@@ -53,6 +53,11 @@ framework:
             policy: sliding_window
             limit: 120
             interval: '1 hour'
+        # Note d'un jeu (F29) : 120 écritures par heure et par membre, notes et suppressions confondues.
+        game_rating_write:
+            policy: sliding_window
+            limit: 120
+            interval: '1 hour'
         # « Je veux bien expliquer ce jeu » (F18) : 120 écritures par heure et par membre, volontariats et retraits confondus.
         explain_write:
             policy: sliding_window

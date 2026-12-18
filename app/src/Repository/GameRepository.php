@@ -447,8 +447,8 @@ class GameRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    /** « Déjà joué » : noté sur BGG, ou au moins une partie enregistrée (saisie ici ou importée de MyLudo). Alias `ug` requis. */
-    private const USER_GAME_PLAYED = '(ug.bgg_user_rating IS NOT NULL
+    /** « Déjà joué » : noté (note effective, F29), ou au moins une partie enregistrée (saisie ici ou importée de MyLudo). Alias `ug` requis. */
+    private const USER_GAME_PLAYED = '(EXISTS (SELECT 1 FROM user_game_rating_effective ugr WHERE ugr.user_id = ug.user_id AND ugr.game_id = ug.game_id)
         OR EXISTS (SELECT 1 FROM game_session gs WHERE gs.user_id = ug.user_id AND gs.game_id = ug.game_id))';
 
     /**
@@ -474,7 +474,7 @@ class GameRepository extends ServiceEntityRepository
         // Pas encore joués → ordre alphabétique
         // Tous → rang BGG croissant
         $orderBy = match ($played) {
-            true => 'ug.bgg_user_rating DESC NULLS LAST, g.rating_bgg DESC NULLS LAST',
+            true => '(SELECT ugr.rating FROM user_game_rating_effective ugr WHERE ugr.user_id = ug.user_id AND ugr.game_id = ug.game_id) DESC NULLS LAST, g.rating_bgg DESC NULLS LAST',
             false => 'g.name ASC',
             null => 'g.bgg_rank ASC NULLS LAST, g.rating_bgg DESC NULLS LAST',
         };

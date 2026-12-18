@@ -15,28 +15,28 @@ En tant que membre, je veux que ma note d'un jeu (de 1 à 10) soit enregistrée,
 - `user_game.bgg_user_rating` n'est jamais modifiée par cette fonctionnalité ; un import ne touche pas `game_rating`.
 
 ## Critères d'acceptation
-- [ ] `PUT` crée puis remplace la note, 7,5 compris ; la base refuse seule 0, 11, 7,3 et NULL
-- [ ] `DELETE` supprime la note saisie et rend la note importée, ou aucune
-- [ ] Un jeu non possédé peut être noté et n'entre pas dans la ludothèque
-- [ ] Une note saisie prime sur la note importée ; sans note saisie, la note importée est renvoyée
-- [ ] Rejouer un import MyLudo ne change pas une note saisie
-- [ ] Une note ≥ 6 sur un jeu non possédé fait monter ses familles dans les goûts ; < 5 ne les fait pas monter
-- [ ] La note d'un membre n'apparaît jamais dans une réponse destinée à un autre
-- [ ] La note part avec la suppression du compte et figure dans l'export
+- [x] `PUT` crée puis remplace la note, 7,5 compris ; la base refuse seule 0, 11, 7,3 et NULL
+- [x] `DELETE` supprime la note saisie et rend la note importée, ou aucune
+- [x] Un jeu non possédé peut être noté et n'entre pas dans la ludothèque
+- [x] Une note saisie prime sur la note importée ; sans note saisie, la note importée est renvoyée
+- [x] Rejouer un import MyLudo ne change pas une note saisie
+- [x] Une note ≥ 6 sur un jeu non possédé fait monter ses familles dans les goûts ; < 5 ne les fait pas monter
+- [x] La note d'un membre n'apparaît jamais dans une réponse destinée à un autre
+- [x] La note part avec la suppression du compte et figure dans l'export
 
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
 | F29-S01 | Nominal | membre · PUT 8 puis PUT 6 · une ligne, valeur 6 | F | `GameRatingTest.php` |
-| F29-S02 | Limites | PUT 1, 7.5 et 10 · acceptés ; 0, 10.5, 7.3, "8" · 422 | F | idem |
-| F29-S03 | Intégrité | insertion SQL de 0, 11, 7.3 · refusée par la base | B | idem |
-| F29-S04 | États | note importée 7,5 puis note saisie 4 · effective 4 ; sans saisie · 7,5 | F | idem |
-| F29-S05 | Rejeu | import rejoué · note saisie intacte | F | idem |
-| F29-S06 | Droits | anonyme · 401 ; fiche d'un autre membre · aucune note exposée | F | idem |
-| F29-S07 | Abus | 121 écritures en une heure · 429 | F | idem |
-| F29-S08 | Données | suppression du compte · lignes supprimées ; export · note présente | F | idem |
-| F29-S10 | États | note saisie 4 sur un jeu importé 7,5 · DELETE · effective 7,5 ; sans import · aucune ; DELETE répété · 204 | F | idem |
-| F29-S09 | Nominal | jeu non possédé noté 9 · familles favorisées dans les goûts | F | `UserPreferenceServiceTest.php` |
+| F29-S02 | Limites | PUT 1, 7.5 et 10 · acceptés ; 0, 10.5, 7.3, "8" · 422 | F | `GameRatingTest.php` (✓) |
+| F29-S03 | Intégrité | insertion SQL de 0, 11, 7.3 · refusée par la base | B | `GameRatingTest.php` (✓) |
+| F29-S04 | États | note importée 7,5 puis note saisie 4 · effective 4 ; sans saisie · 7,5 | F | `GameRatingTest.php` (✓) |
+| F29-S05 | Rejeu | import rejoué · note saisie intacte | F | `GameRatingTest.php` (✓) |
+| F29-S06 | Droits | anonyme · 401 ; fiche d'un autre membre · aucune note exposée | F | `GameRatingTest.php` (✓) |
+| F29-S07 | Abus | 121 écritures en une heure · 429 | F | `GameRatingTest.php` (✓) |
+| F29-S08 | Données | suppression du compte · lignes supprimées ; export · note présente | F | `GameRatingTest.php` (✓) |
+| F29-S10 | États | note saisie 4 sur un jeu importé 7,5 · DELETE · effective 7,5 ; sans import · aucune ; DELETE répété · 204 | F | `GameRatingTest.php` (✓) |
+| F29-S09 | Nominal | jeu non possédé noté 9 · familles favorisées dans les goûts | F | `UserPreferenceServiceTest.php` (✓) |
 
 ## Hors périmètre
 - Interface (F30, F31).

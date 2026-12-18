@@ -363,9 +363,11 @@ class GameController extends AbstractController
             $translator->translate($game, 8.0);
         }
         $bggUserRating = null;
+        $myRating = ['rating' => null, 'source' => null];
         if ($user) {
-            $ratings = $userGameRepository->getBggUserRatings($user);
-            $bggUserRating = $ratings[$game->getId()] ?? null;
+            $state = $userGameRepository->ratingState($user, (int) $game->getId());
+            $bggUserRating = $state['imported'];
+            $myRating = $state;
         }
         $owned = null !== $user && isset($userGameRepository->getOwnedGameIds($user)[$game->getId()]);
 
@@ -455,6 +457,8 @@ class GameController extends AbstractController
         $data['descriptionFr'] = $game->hasFreshTranslation() ? $game->getDescriptionFr() : null;
         $data['descriptionFrPending'] = $translator->needsTranslation($game);
         $data['bggUserRating'] = $bggUserRating;
+        $data['myRating'] = $myRating['rating'];
+        $data['myRatingSource'] = $myRating['source'];
         $data['owned'] = $owned;
         $data['expansions'] = $expansions;
         $data['baseGames'] = $baseGames;

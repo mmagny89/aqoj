@@ -31,9 +31,16 @@ class AccountController extends AbstractController
             'exportedAt' => (new \DateTimeImmutable())->format('c'),
             'account' => $user,
             'collection' => $connection->fetchAllAssociative(
-                'SELECT g.bgg_id AS "bggId", g.name, ug.bgg_user_rating AS "rating"
+                'SELECT g.bgg_id AS "bggId", g.name, r.rating::float AS "rating"
                  FROM user_game ug JOIN game g ON g.id = ug.game_id
+                 LEFT JOIN user_game_rating_effective r ON r.user_id = ug.user_id AND r.game_id = ug.game_id
                  WHERE ug.user_id = ? ORDER BY g.name',
+                [$id],
+            ),
+            'ratings' => $connection->fetchAllAssociative(
+                'SELECT g.bgg_id AS "bggId", g.name, gr.rating::float AS "rating", gr.created_at AS "createdAt", gr.updated_at AS "updatedAt"
+                 FROM game_rating gr JOIN game g ON g.id = gr.game_id
+                 WHERE gr.user_id = ? ORDER BY g.name',
                 [$id],
             ),
             'sessions' => $connection->fetchAllAssociative(
