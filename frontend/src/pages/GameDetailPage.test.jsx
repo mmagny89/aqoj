@@ -178,6 +178,48 @@ describe('GameDetailPage : extensions et fiche technique', () => {
   })
 })
 
+describe('GameDetailPage : note du jeu en déclarant une partie', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  // F31-S06
+  it('propose la note d’un jeu non noté et l’envoie avec la partie', async () => {
+    createSession.mockResolvedValue({})
+    renderPage({ myRating: null })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Noter une partie' }))
+    const dialog = screen.getByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('radio', { name: '8 sur 10' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer la partie' }))
+
+    expect(createSession).toHaveBeenCalledWith({ gameId: 7, playersCount: 4, rating: null, gameRating: 8, note: null })
+  })
+
+  // F31-S06
+  it('dit la note d’un jeu déjà noté, sans champ, et n’envoie pas gameRating', async () => {
+    createSession.mockResolvedValue({})
+    renderPage({ myRating: 7, myRatingSource: 'member' })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Noter une partie' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText(/Vous l’avez noté 7 sur 10/)).toBeInTheDocument()
+    expect(within(dialog).queryByRole('radiogroup')).not.toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer la partie' }))
+
+    expect(createSession.mock.calls[0][0]).not.toHaveProperty('gameRating')
+  })
+
+  // F31-S08
+  it('n’envoie qu’une partie sur un double clic', async () => {
+    createSession.mockImplementation(() => new Promise((r) => setTimeout(() => r({}), 50)))
+    renderPage({ myRating: null })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Noter une partie' }))
+    await userEvent.dblClick(within(screen.getByRole('dialog')).getByRole('button', { name: 'Enregistrer la partie' }))
+
+    await waitFor(() => expect(createSession).toHaveBeenCalledTimes(1))
+  })
+})
+
 describe('GameDetailPage : « Je l’ai »', () => {
   beforeEach(() => vi.clearAllMocks())
 

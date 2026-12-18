@@ -6,6 +6,7 @@ import { AddPlayIcon, AwardIcon, ChevronDownIcon, LinkIcon, NoteIcon, TeachIcon 
 import IconButton from '../components/IconButton'
 import OwnedToggle from '../components/OwnedToggle'
 import GameRating from '../components/GameRating'
+import SessionGameRating from '../components/SessionGameRating'
 import AssociationNote from '../components/AssociationNote'
 import { playerCounts } from '../utils/contexte'
 import RuleVideo from '../components/RuleVideo'
@@ -200,7 +201,7 @@ function GameDetail({ id }) {
   const [showSessionForm, setShowSessionForm] = useState(false)
   // Une seule fenêtre à la fois : 'note' | 'recommend' | 'explain', ouvertes par les boutons de la barre d'actions.
   const [dialog, setDialog] = useState(null)
-  const [sessionForm, setSessionForm] = useState({ playersCount: 4, rating: null, note: '' })
+  const [sessionForm, setSessionForm] = useState({ playersCount: 4, rating: null, gameRating: null, note: '' })
   const [submitting, setSubmitting] = useState(false)
   const [sessionDone, setSessionDone] = useState(false)
   const [sessionError, setSessionError] = useState('')
@@ -246,10 +247,14 @@ function GameDetail({ id }) {
         gameId: Number(id),
         playersCount: sessionForm.playersCount,
         rating: sessionForm.rating,
+        // Seulement un jeu non noté ; le serveur l'ignore de toute façon si une note existe déjà.
+        ...(game.myRating == null && sessionForm.gameRating != null ? { gameRating: sessionForm.gameRating } : {}),
         note: sessionForm.note || null,
       })
       setSessionDone(true)
       setShowSessionForm(false)
+      setSessionForm(f => ({ ...f, gameRating: null }))
+      if (sessionForm.gameRating != null) reloadGame()
     } catch (err) {
       setSessionError(err.message)
     } finally {
@@ -350,7 +355,7 @@ function GameDetail({ id }) {
               {/* F30 : « Ma note », pour un membre connecté, jeu possédé ou non (notes saisie ou importée). */}
               {auth?.user && (
                 <div className="mt-3 sm:max-w-xs">
-                  <GameRating key={`note-${game.id}`} gameId={game.id} rating={game.myRating ?? null} source={game.myRatingSource ?? null} />
+                  <GameRating key={`note-${game.id}-${game.myRating ?? 'x'}`} gameId={game.id} rating={game.myRating ?? null} source={game.myRatingSource ?? null} />
                 </div>
               )}
               {(origine || editionFr) && (
@@ -662,7 +667,7 @@ function GameDetail({ id }) {
           </div>
         </fieldset>
         <fieldset>
-          <legend className="mb-2 font-bold">Votre avis <span className="font-normal text-stone-600">(facultatif)</span></legend>
+          <legend className="mb-2 font-bold">Votre avis sur la partie <span className="font-normal text-stone-600">(facultatif)</span></legend>
           <div className="flex flex-wrap gap-2">
             {[{ val: 5, icon: '👍', label: 'Aimé' }, { val: 1, icon: '👎', label: 'Pas aimé' }].map(({ val, icon, label }) => (
               <button key={val} type="button" aria-pressed={sessionForm.rating === val}
@@ -671,6 +676,7 @@ function GameDetail({ id }) {
             ))}
           </div>
         </fieldset>
+        <SessionGameRating id="partie-fiche" current={game.myRating ?? null} value={sessionForm.gameRating} onChange={v => setSessionForm(f => ({ ...f, gameRating: v }))} />
         <div>
           <label htmlFor="note-partie" className="mb-1 block font-bold">
             Un commentaire <span className="font-normal text-stone-600">(facultatif)</span>

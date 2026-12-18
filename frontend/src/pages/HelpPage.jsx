@@ -96,7 +96,7 @@ export default function HelpPage() {
           Sur la fiche d'un jeu, possédé ou non, « Ma note » se règle en touchant une étoile (dix étoiles, sur deux rangées de
           cinq). Touchez de nouveau l'étoile choisie pour passer au demi-point (6,5), une troisième fois pour revenir à la note
           entière. Au clavier, les flèches ajoutent ou retirent un demi-point, Début donne 1 et Fin 10. La note est enregistrée
-          aussitôt ; « Supprimer ma note » l'efface. Elle reste privée.
+          aussitôt ; « Supprimer ma note » l'efface. Elle reste privée. En enregistrant une partie, la question « Note du jeu » (facultative) vous laisse noter un jeu que vous n'avez pas encore noté, sans la confondre avec « Votre avis sur la partie » ; un jeu déjà noté n'est pas reproposé, sa note se change sur la fiche.
         </p>
         <p>
           Si vous avez importé une note (BGG ou MyLudo), elle s'affiche tant que vous n'en posez pas une vôtre ; la supprimer

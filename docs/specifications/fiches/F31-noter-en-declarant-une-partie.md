@@ -16,26 +16,26 @@ En tant que membre, quand je déclare une partie, je veux noter le jeu joué s'i
 - Les préférences sont recalculées (note ou partie aimée).
 
 ## Critères d'acceptation
-- [ ] Jeu sans note : le champ « Note du jeu » est proposé, et la partie déclarée avec 8 fixe la note à 8 sur la fiche
-- [ ] Jeu déjà noté (saisie ou importée) : le champ n'est pas proposé, la note ne change pas
-- [ ] Un envoi forcé de `gameRating` sur un jeu déjà noté est ignoré
-- [ ] L'avis 👍/👎 sur la partie reste indépendant : partie aimée + jeu noté 4, ou l'inverse
-- [ ] Partie sans note du jeu : enregistrée, jeu non noté
-- [ ] `gameRating` invalide : 422, aucune partie ni note créées
-- [ ] 390 px et bureau, clavier, valeurs annoncées en texte ; aide, `CHANGELOG`, `README.md`, `PrivacyPage` (date) à jour
+- [x] Jeu sans note : le champ « Note du jeu » est proposé, et la partie déclarée avec 8 fixe la note à 8 sur la fiche
+- [x] Jeu déjà noté (saisie ou importée) : le champ n'est pas proposé, la note ne change pas
+- [x] Un envoi forcé de `gameRating` sur un jeu déjà noté est ignoré
+- [x] L'avis 👍/👎 sur la partie reste indépendant : partie aimée + jeu noté 4, ou l'inverse
+- [x] Partie sans note du jeu : enregistrée, jeu non noté
+- [x] `gameRating` invalide : 422, aucune partie ni note créées
+- [x] 390 px et bureau, clavier, valeurs annoncées en texte ; aide, `CHANGELOG`, `README.md`, `PrivacyPage` (date) à jour
 
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F31-S01 | Nominal | jeu non noté · partie avec `gameRating` 8 et avis 👍 · note 8, partie 👍 | F | `SessionRatingTest.php` |
-| F31-S02 | États | jeu noté 6 · partie avec `gameRating` 9 · note restée 6, partie créée | F | idem |
-| F31-S03 | Limites | `gameRating` 1, 7.5, 10 acceptés ; 0, 11, 7.3, "x" · 422 sans partie | F | idem |
-| F31-S04 | Nominal | sans `gameRating` · partie créée, jeu non noté | F | idem |
-| F31-S05 | Intégrité | échec d'écriture de la note · aucune partie | F | idem |
-| F31-S06 | Interface | fiche, jeu non noté · champ présent ; jeu noté · message sans champ | UI | `f31-partie-note.spec.ts` |
-| F31-S07 | Interface | « Mes parties », changement de jeu · le champ suit le jeu | UI | idem |
-| F31-S08 | Rejeu | double clic sur « Enregistrer » · une partie, une note | UI | Vitest |
-| F31-S09 | Interface | 390 px, clavier | UI | `f31-partie-note.spec.ts` |
+| F31-S01 | Nominal | jeu non noté · partie avec `gameRating` 8 et avis 👍 · note 8, partie 👍 | F | `SessionRatingTest.php` (réussi) |
+| F31-S02 | États | jeu noté 6 · partie avec `gameRating` 9 · note restée 6, partie créée | F | idem (réussi) |
+| F31-S03 | Limites | `gameRating` 1, 7.5, 10 acceptés ; 0, 11, 7.3, "x" · 422 sans partie | F | idem (réussi) |
+| F31-S04 | Nominal | sans `gameRating` · partie créée, jeu non noté | F | idem (réussi) |
+| F31-S05 | Intégrité | échec d'écriture de la note · aucune partie | F | idem (réussi) |
+| F31-S06 | Interface | fiche, jeu non noté · champ présent ; jeu noté · message sans champ | UI | `f31-partie-note.spec.ts`, `GameDetailPage.test.jsx` (réussis) |
+| F31-S07 | Interface | « Mes parties », changement de jeu · le champ suit le jeu | UI | idem (réussi) |
+| F31-S08 | Rejeu | double clic sur « Enregistrer » · une partie, une note | UI | `GameDetailPage.test.jsx`, `SessionsPage.test.jsx` (réussis) |
+| F31-S09 | Interface | 390 px, clavier | UI | `f31-partie-note.spec.ts`, `GameDetailPage.test.jsx` (réussis) |
 
 ## Hors périmètre
 - Changer la note d'un jeu déjà noté depuis le formulaire ; note par partie ; import des parties.

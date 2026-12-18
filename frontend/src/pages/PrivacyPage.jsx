@@ -27,7 +27,7 @@ export default function PrivacyPage() {
           <li>Votre nom d'utilisateur BoardGameGeek, si vous importez votre collection.</li>
           <li>Votre ludothèque : les jeux que vous possédez et vos notes personnelles, y compris les parties importées de MyLudo.</li>
           <li>
-            Votre note sur un jeu, si vous en posez une depuis sa fiche (de 1 à 10, jeu possédé ou non) : elle ne sert qu'à vos
+            Votre note sur un jeu, si vous en posez une depuis sa fiche ou en déclarant une partie (de 1 à 10, jeu possédé ou non) : elle ne sert qu'à vos
             suggestions et à l'export de vos données, aucun autre membre ne la voit, et vous la supprimez à tout moment ; elle
             est aussi supprimée avec votre compte.
           </li>

@@ -4,14 +4,15 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import SessionsPage from './SessionsPage'
 
-vi.mock('../api', () => ({ getSessions: vi.fn(), getSessionsSummary: vi.fn(), getSessionsStats: vi.fn(), createSession: vi.fn(), deleteSession: vi.fn(), searchGames: vi.fn() }))
-import { createSession, deleteSession, getSessions, getSessionsStats, getSessionsSummary, searchGames } from '../api'
+vi.mock('../api', () => ({ getSessions: vi.fn(), getSessionsSummary: vi.fn(), getSessionsStats: vi.fn(), createSession: vi.fn(), deleteSession: vi.fn(), searchGames: vi.fn(), getGame: vi.fn() }))
+import { createSession, deleteSession, getGame, getSessions, getSessionsStats, getSessionsSummary, searchGames } from '../api'
 
 describe('SessionsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     getSessionsSummary.mockResolvedValue({ plays: 1, games: 1, liked: 1 })
     getSessions.mockResolvedValue([{ id: 1, game: { name: 'Azul' }, playersCount: 3, rating: 5, playedAt: '2026-10-20T20:00:00+01:00', note: 'Très bien' }])
+    getGame.mockResolvedValue({ id: 7, myRating: null })
     searchGames.mockResolvedValue([{ id: 7, name: 'Catan', yearPublished: 1995 }, { id: 8, name: 'Catan : Marins', isExpansion: true }])
   })
 
@@ -190,5 +191,51 @@ describe('SessionsPage', () => {
     expect(bouton).toHaveAttribute('aria-expanded', 'true')
     await userEvent.click(bouton)
     expect(screen.queryByRole('heading', { name: 'Importer mes parties MyLudo' })).not.toBeInTheDocument()
+  })
+  // F31-S07
+  it('propose la note du jeu seulement pour un jeu non noté, et suit le jeu choisi', async () => {
+    getGame.mockImplementation(async (id) => ({ id, myRating: id === 8 ? 7 : null }))
+    searchGames.mockResolvedValue([{ id: 7, name: 'Catan', yearPublished: 1995 }, { id: 8, name: 'Azul', yearPublished: 2017 }])
+    render(<MemoryRouter><SessionsPage /></MemoryRouter>)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une partie' }))
+    await userEvent.type(screen.getByLabelText('Jeu joué'), 'cat')
+    await userEvent.click(await screen.findByRole('button', { name: /^Catan\s*1995$/ }))
+    expect(await screen.findByRole('radiogroup', { name: 'Note du jeu sur 10' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('radio', { name: '8 sur 10' }))
+    expect(screen.getByText('Note du jeu : 8 sur 10')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(createSession).toHaveBeenCalledWith(expect.objectContaining({ gameId: 7, gameRating: 8 }))
+  })
+
+  // F31-S07
+  it('dit la note d’un jeu déjà noté, sans champ, et n’envoie pas gameRating', async () => {
+    getGame.mockResolvedValue({ id: 7, myRating: 7 })
+    createSession.mockResolvedValue({ id: 2, game: { name: 'Catan' }, playersCount: 4, rating: null, playedAt: '2026-10-25T20:00:00+01:00' })
+    render(<MemoryRouter><SessionsPage /></MemoryRouter>)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une partie' }))
+    await userEvent.type(screen.getByLabelText('Jeu joué'), 'cat')
+    await userEvent.click(await screen.findByRole('button', { name: /^Catan\s*1995$/ }))
+
+    expect(await screen.findByText(/Vous l’avez noté 7 sur 10/)).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Note du jeu sur 10' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(createSession.mock.calls[0][0]).not.toHaveProperty('gameRating')
+  })
+
+  // F31-S08
+  it('n’envoie qu’une partie sur un double clic sur « Enregistrer »', async () => {
+    createSession.mockImplementation(() => new Promise((r) => setTimeout(() => r({ id: 2, game: { name: 'Catan' }, playersCount: 4, rating: null, playedAt: '2026-10-25T20:00:00+01:00' }), 50)))
+    render(<MemoryRouter><SessionsPage /></MemoryRouter>)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une partie' }))
+    await userEvent.type(screen.getByLabelText('Jeu joué'), 'cat')
+    await userEvent.click(await screen.findByRole('button', { name: /^Catan\s*1995$/ }))
+    await screen.findByRole('radiogroup', { name: 'Note du jeu sur 10' })
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Enregistrer' }))
+
+    await waitFor(() => expect(createSession).toHaveBeenCalledTimes(1))
   })
 })
