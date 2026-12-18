@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getSessions, getSessionsSummary, getSessionsStats, createSession, deleteSession, getGame } from '../api'
-import { AddPlayIcon, UploadIcon } from '../components/icons'
+import { AddPlayIcon, CloseIcon, UploadIcon } from '../components/icons'
 import IconButton from '../components/IconButton'
 import ImportPlaysTab from '../components/ImportPlaysTab'
 import GamePicker from '../components/GamePicker'
@@ -220,7 +220,7 @@ export default function SessionsPage() {
         <section id="import-parties" className="panel flex flex-col gap-4 p-5 sm:p-6" aria-labelledby="titre-import-parties">
           <div className="flex items-start justify-between gap-3">
             <h2 id="titre-import-parties" className="m-0 text-2xl">Importer mes parties MyLudo</h2>
-            <button type="button" onClick={toggleImport} className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Fermer</button>
+            <button type="button" onClick={toggleImport} aria-label="Fermer" title="Fermer" className="-mr-2 inline-flex min-h-11 min-w-11 items-center justify-center text-brand-blue"><CloseIcon /></button>
           </div>
           <ImportPlaysTab onImported={afterImport} />
         </section>

@@ -60,6 +60,28 @@
 }
 
 @layer base {
+  /* Tailwind v4 remet le curseur des boutons à `default` : tout ce qui se clique prend la main. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab'],
+  [role='radio'],
+  [role='menuitem'],
+  summary,
+  select:not(:disabled),
+  label[for],
+  label:has(input[type='checkbox']:not(:disabled), input[type='radio']:not(:disabled)),
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  input[type='range']:not(:disabled),
+  input[type='file']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
   html {
     scroll-behavior: smooth;
   }

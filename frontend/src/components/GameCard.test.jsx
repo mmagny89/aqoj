@@ -3,19 +3,33 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { menuAction } from '../test/menu'
+import { MyGamesProvider } from '../context/MyGamesContext'
 import GameCard, { initials, weightDots } from './GameCard'
 
 const game = { id: 616, name: 'Catan', minPlayers: 3, maxPlayers: 4, playingTime: 90, complexity: 2.3, ratingBgg: 7.1, yearPublished: 1995 }
 const renderCard = (props) => render(<MemoryRouter><GameCard game={game} {...props} /></MemoryRouter>)
 
+vi.mock('../api', async (orig) => ({
+  ...(await orig()),
+  getGameStates: vi.fn().mockResolvedValue({ owned: [], verdicts: {}, recommended: [], ratings: { 616: 9.5 }, platform: { 616: { average: 8, count: 3 } } }),
+}))
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 1 } }) }))
+
 describe('GameCard', () => {
+  it('montre la note de l’asso et ma note quand elles existent', async () => {
+    render(<MemoryRouter><MyGamesProvider><GameCard game={game} /></MyGamesProvider></MemoryRouter>)
+
+    expect(await screen.findByText('Note de l\'asso : 8,0 sur 10, 3 votes')).toBeInTheDocument()
+    expect(screen.getByText('Ma note 9,5/10')).toBeInTheDocument()
+  })
+
   it('est un vrai lien vers la fiche, avec les faits clés', () => {
     renderCard()
 
     expect(screen.getByRole('link', { name: 'Catan' })).toHaveAttribute('href', '/games/616')
     expect(screen.getByText('3–4 joueurs')).toBeInTheDocument()
     expect(screen.getByText('90 min')).toBeInTheDocument()
-    expect(screen.getByText('★ 7.1')).toBeInTheDocument()
+    expect(screen.getByText('★ 7,1')).toBeInTheDocument()
   })
 
   // F03-S01 : la carte affiche les familles grand public, jamais un verbe d'action ni une clé Engelstein

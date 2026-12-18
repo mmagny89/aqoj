@@ -244,14 +244,17 @@ describe('GameDetailPage : « Ma note » (F30)', () => {
     renderPage({})
     await screen.findByRole('heading', { name: 'Azul' })
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
-    expect(screen.queryByText('Ma note')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Noter ce jeu|Ma note/ })).not.toBeInTheDocument()
   })
 
   // F30-S06
   it('F30-S06 : un membre voit sa note importée, jeu non possédé compris', async () => {
     useAuth.mockReturnValue({ user: { id: 1 } })
     renderPage({ owned: false, myRating: 7.5, myRatingSource: 'import' })
-    expect(await screen.findByText('Ma note : 7,5 sur 10')).toBeInTheDocument()
+    const pave = await screen.findByRole('button', { name: 'Ma note : 7,5 sur 10. Modifier' })
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+    await userEvent.click(pave)
+    expect(screen.getByText('Ma note : 7,5 sur 10')).toBeInTheDocument()
     expect(screen.getByRole('radiogroup', { name: 'Ma note sur 10' })).toBeInTheDocument()
   })
 })

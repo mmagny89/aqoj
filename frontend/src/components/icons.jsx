@@ -71,6 +71,9 @@ export const SyncIcon = (props) => (
 export const UploadIcon = (props) => (
   <svg {...base} {...props}><path d="M12 15V3m0 0L8 7m4-4l4 4M4 17v3h16v-3" /></svg>
 )
+export const CloseIcon = (props) => (
+  <svg {...base} {...props}><path d="M6 6l12 12M18 6L6 18" /></svg>
+)
 export const PlusIcon = (props) => (
   <svg {...base} {...props}><path d="M12 5v14M5 12h14" /></svg>
 )

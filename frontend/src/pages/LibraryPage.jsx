@@ -8,7 +8,7 @@ import { useThemeMappings } from '../hooks/useThemeMappings'
 import IconButton from '../components/IconButton'
 import LibraryImportPanel from '../components/LibraryImportPanel'
 import { ErrorMessage } from '../components/forms'
-import { PlusIcon, ScanIcon, SyncIcon, UploadIcon } from '../components/icons'
+import { CloseIcon, PlusIcon, ScanIcon, SyncIcon, UploadIcon } from '../components/icons'
 
 /* ── Hook pour un onglet paginé ────────────────────────────────────────── */
 // isExpansion: true = extensions seulement, false = base seulement, null = tous
@@ -312,7 +312,7 @@ export default function LibraryPage() {
         <section id="import-myludo" className="panel flex flex-col gap-4 p-5 sm:p-6" aria-labelledby="titre-import-myludo">
           <div className="flex items-start justify-between gap-3">
             <h2 id="titre-import-myludo" className="m-0 text-2xl">Importer depuis MyLudo</h2>
-            <button type="button" onClick={toggleImport} className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Fermer</button>
+            <button type="button" onClick={toggleImport} aria-label="Fermer" title="Fermer" className="-mr-2 inline-flex min-h-11 min-w-11 items-center justify-center text-brand-blue"><CloseIcon /></button>
           </div>
           <LibraryImportPanel onImported={refresh} />
         </section>

@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { familyLabel, isFamily } from '../utils/verbes'
-import { BookmarkIcon, NotInterestedIcon, SparkIcon, ThumbDownIcon, ThumbUpIcon } from './icons'
+import { BookmarkIcon, CloseIcon, NotInterestedIcon, SparkIcon, ThumbDownIcon, ThumbUpIcon } from './icons'
 
 /* « Parce que vous avez aimé X, et que vous aimez le style Y » : un lien discret « Pourquoi ce jeu ? » qui déplie la raison de la proposition. */
 const WHY_CHIPS = 3
@@ -122,8 +122,8 @@ export function FeedbackNotice({ feedback }) {
         </>
       )}
       {notice.error && (
-        <button type="button" onClick={dismiss} className="inline-flex min-h-11 cursor-pointer items-center font-bold text-brand-blue underline underline-offset-4">
-          Fermer
+        <button type="button" onClick={dismiss} aria-label="Fermer" title="Fermer" className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-brand-blue">
+          <CloseIcon />
         </button>
       )}
     </div>

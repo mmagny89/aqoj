@@ -9,6 +9,8 @@ import GameActions from './GameActions'
 import { clearGameFeedback, setGameFeedback } from '../api'
 import { useMyGames } from '../context/MyGamesContext'
 
+const formatNote = n => Number(n).toLocaleString('fr', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
 /* Fond de la pastille d'un jeu sans image : une couleur de la charte, stable pour un même jeu. */
 const COVER_COLORS = ['bg-brand-red', 'bg-brand-yellow', 'bg-[#8fbf9a]', 'bg-board-deep']
 
@@ -53,6 +55,8 @@ export default function GameCard({ game, onAddSession, userRating, owned, simila
   const verdictNow = onFeedback ? verdict : myGames?.verdictOf(game.id) ?? null
 
   const image = gameImage(game)
+  const mine = userRating ?? myGames?.ratingOf(game.id) ?? null
+  const platform = myGames?.platformOf(game.id) ?? null
   const playerRange =
     game.minPlayers === game.maxPlayers
       ? game.minPlayers
@@ -91,8 +95,21 @@ export default function GameCard({ game, onAddSession, userRating, owned, simila
         {/* Note BGG, ou % de ressemblance quand il est fourni */}
         {similarity != null ? (
           <span className="badge absolute right-2.5 top-2.5 bg-brand-yellow">{similarity}%</span>
-        ) : game.ratingBgg != null ? (
-          <span className="badge absolute right-2.5 top-2.5 bg-paper">★ {game.ratingBgg.toFixed(1)}</span>
+        ) : (game.ratingBgg != null || platform) ? (
+          <span className="absolute right-2.5 top-2.5 flex flex-col items-end gap-1">
+            {game.ratingBgg != null && (
+              <span className="badge bg-paper" title="Note BGG">
+                <span aria-hidden="true">★ {formatNote(game.ratingBgg)}</span>
+                <span className="sr-only">Note BGG : {formatNote(game.ratingBgg)} sur 10</span>
+              </span>
+            )}
+            {platform && (
+              <span className="badge bg-paper" title={`Note de l'asso, ${platform.count} ${platform.count > 1 ? 'votes' : 'vote'}`}>
+                <span aria-hidden="true">Asso {formatNote(platform.average)} <span className="font-normal">({platform.count})</span></span>
+                <span className="sr-only">Note de l'asso : {formatNote(platform.average)} sur 10, {platform.count} {platform.count > 1 ? 'votes' : 'vote'}</span>
+              </span>
+            )}
+          </span>
         ) : null}
 
         {/* « Idéal à N » et, discret, « ? » quand BGG ne dit rien d'un filtre actif (le jeu reste affiché) :
@@ -109,8 +126,8 @@ export default function GameCard({ game, onAddSession, userRating, owned, simila
           </span>
         )}
 
-        {userRating != null && (
-          <span className="badge absolute bottom-2.5 right-2.5 bg-brand-yellow">Ma note {userRating}/10</span>
+        {mine != null && (
+          <span className="badge absolute bottom-2.5 right-2.5 bg-brand-yellow">Ma note {formatNote(mine)}/10</span>
         )}
       </div>
 

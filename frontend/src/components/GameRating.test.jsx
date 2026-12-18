@@ -7,6 +7,7 @@ import StarRating from './StarRating'
 vi.mock('../api', () => ({ putGameRating: vi.fn(), deleteGameRating: vi.fn() }))
 import { deleteGameRating, putGameRating } from '../api'
 
+const ouvrir = () => userEvent.click(screen.getByRole('button', { name: /^(Noter ce jeu|Ma note : .* Modifier)$/ }))
 const etoile = (n) => screen.getByRole('radio', { name: `${n} sur 10` })
 
 describe('GameRating', () => {
@@ -16,6 +17,7 @@ describe('GameRating', () => {
   it('F30-S03 : un toucher pose 7, un deuxième 6,5, un troisième revient à 7', async () => {
     putGameRating.mockImplementation(async (_id, rating) => ({ rating, source: 'member' }))
     render(<GameRating gameId={3} />)
+    await ouvrir()
     expect(screen.getByText('Pas encore noté')).toBeInTheDocument()
 
     await userEvent.click(etoile(7))
@@ -33,6 +35,7 @@ describe('GameRating', () => {
   it('F30-S03 : étoiles 1 et 10, et la première n’a pas de demie', async () => {
     putGameRating.mockImplementation(async (_id, rating) => ({ rating, source: 'member' }))
     render(<GameRating gameId={3} />)
+    await ouvrir()
     await userEvent.click(etoile(1))
     expect(await screen.findByText('Ma note : 1 sur 10')).toBeInTheDocument()
     await userEvent.click(etoile(1))
@@ -71,6 +74,7 @@ describe('GameRating', () => {
   it('F30-S04 : un échec rend l’ancienne valeur et le dit', async () => {
     putGameRating.mockRejectedValue(new TypeError('Failed to fetch'))
     render(<GameRating gameId={3} rating={7} source="member" />)
+    await ouvrir()
     await userEvent.click(etoile(4))
     expect(await screen.findByRole('alert')).toHaveTextContent('n’a pas pu être enregistrée')
     expect(screen.getByText('Ma note : 7 sur 10')).toBeInTheDocument()
@@ -79,14 +83,16 @@ describe('GameRating', () => {
   it('F30-S04 : le plafond atteint affiche le message du serveur', async () => {
     putGameRating.mockRejectedValue(Object.assign(new Error('Trop de notes enregistrées en peu de temps.'), { status: 429 }))
     render(<GameRating gameId={3} rating={7} source="member" />)
+    await ouvrir()
     await userEvent.click(etoile(4))
     expect(await screen.findByRole('alert')).toHaveTextContent('Trop de notes enregistrées')
     expect(screen.getByText('Ma note : 7 sur 10')).toBeInTheDocument()
   })
 
   // F30-S06
-  it('F30-S06 : une note importée est affichée avec son origine, sans bouton Supprimer', () => {
+  it('F30-S06 : une note importée est affichée avec son origine, sans bouton Supprimer', async () => {
     render(<GameRating gameId={3} rating={7.5} source="import" />)
+    await ouvrir()
     expect(screen.getByText('Ma note : 7,5 sur 10')).toBeInTheDocument()
     expect(screen.getByText(/importée de votre ludothèque/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Supprimer ma note' })).not.toBeInTheDocument()
@@ -95,6 +101,7 @@ describe('GameRating', () => {
   it('F30-S06 : remplacer la note importée la remplace à l’affichage', async () => {
     putGameRating.mockResolvedValue({ rating: 9, source: 'member' })
     render(<GameRating gameId={3} rating={7.5} source="import" />)
+    await ouvrir()
     await userEvent.click(etoile(9))
     expect(await screen.findByText('Ma note : 9 sur 10')).toBeInTheDocument()
     expect(screen.queryByText(/importée de votre/)).not.toBeInTheDocument()
@@ -105,6 +112,7 @@ describe('GameRating', () => {
   it('F30-S08 : supprimer la note saisie fait revenir la note importée', async () => {
     deleteGameRating.mockResolvedValue({ rating: 7.5, source: 'import' })
     render(<GameRating gameId={3} rating={4} source="member" />)
+    await ouvrir()
     await userEvent.click(screen.getByRole('button', { name: 'Supprimer ma note' }))
     expect(deleteGameRating).toHaveBeenCalledWith(3)
     expect(await screen.findByText('Ma note : 7,5 sur 10')).toBeInTheDocument()
@@ -114,6 +122,7 @@ describe('GameRating', () => {
   it('F30-S08 : sans import, la suppression revient à « Pas encore noté »', async () => {
     deleteGameRating.mockResolvedValue({ rating: null, source: null })
     render(<GameRating gameId={3} rating={4} source="member" />)
+    await ouvrir()
     await userEvent.click(screen.getByRole('button', { name: 'Supprimer ma note' }))
     expect(await screen.findByText('Pas encore noté')).toBeInTheDocument()
   })
