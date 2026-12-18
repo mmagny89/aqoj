@@ -459,6 +459,9 @@ class GameController extends AbstractController
         $data['bggUserRating'] = $bggUserRating;
         $data['myRating'] = $myRating['rating'];
         $data['myRatingSource'] = $myRating['source'];
+        $platform = $userGameRepository->platformRating((int) $game->getId());
+        $data['platformRating'] = $platform['average'];
+        $data['platformRatingCount'] = $platform['count'];
         $data['owned'] = $owned;
         $data['expansions'] = $expansions;
         $data['baseGames'] = $baseGames;

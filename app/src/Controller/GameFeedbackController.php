@@ -149,7 +149,17 @@ class GameFeedbackController extends AbstractController
             'SELECT DISTINCT game_id FROM association_recommendation WHERE recipient_id IS NULL AND expires_at > NOW() ORDER BY game_id',
         ));
 
-        return $this->json(['owned' => $owned, 'verdicts' => $verdicts, 'recommended' => $recommended]);
+        // Notes : celles du membre (effectives) et la moyenne de l'asso par jeu, pour les pastilles des cartes.
+        $ratings = [];
+        foreach ($connection->fetchAllAssociative('SELECT game_id, rating::double precision AS rating FROM user_game_rating_effective WHERE user_id = ?', [$user->getId()]) as $row) {
+            $ratings[(string) $row['game_id']] = (float) $row['rating'];
+        }
+        $platform = [];
+        foreach ($connection->fetchAllAssociative('SELECT game_id, ROUND(AVG(rating), 1)::double precision AS average, COUNT(*) AS n FROM user_game_rating_effective GROUP BY game_id') as $row) {
+            $platform[(string) $row['game_id']] = ['average' => (float) $row['average'], 'count' => (int) $row['n']];
+        }
+
+        return $this->json(['owned' => $owned, 'verdicts' => $verdicts, 'recommended' => $recommended, 'ratings' => (object) $ratings, 'platform' => (object) $platform]);
     }
 
     /** Annule le retour : le jeu peut de nouveau être proposé. Sans effet s'il n'y en avait pas. */
