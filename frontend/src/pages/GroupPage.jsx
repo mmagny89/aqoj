@@ -112,7 +112,7 @@ export default function GroupPage() {
   const index = Math.max(0, guests.findIndex(g => g.id === activeId))
   const active = guests[index]
   const full = active.gameIds.length >= MAX_GAMES
-  const ready = guests.every(g => g.gameIds.length > 0)
+  const unknown = guests.filter(g => g.gameIds.length === 0).length
   const items = result?.items.filter(i => !feedback.isHidden(i.game.id)) ?? []
   const context = { ...NO_FILTERS, players: result?.players ?? null, maxTime }
 
@@ -137,7 +137,7 @@ export default function GroupPage() {
               onClick={() => setActiveId(guest.id)}
               className={chip}
             >
-              Invité {i + 1} · {guest.gameIds.length} jeu{guest.gameIds.length > 1 ? 'x' : ''}
+              Invité {i + 1} · {guest.gameIds.length === 0 ? 'goûts inconnus' : `${guest.gameIds.length} jeu${guest.gameIds.length > 1 ? 'x' : ''}`}
             </button>
           ))}
         </div>
@@ -152,7 +152,7 @@ export default function GroupPage() {
 
         <h2 className="m-0 text-2xl">Jeux aimés par l’invité {index + 1}</h2>
         <p role="status" className="m-0 text-stone-700">
-          {full ? `${MAX_GAMES} jeux choisis : retirez-en un pour en changer.` : `De 1 à ${MAX_GAMES} jeux.`}
+          {full ? `${MAX_GAMES} jeux choisis : retirez-en un pour en changer.` : `De 1 à ${MAX_GAMES} jeux, ou aucun si vous ne connaissez pas ses goûts.`}
         </p>
         {games === null && <p role="status">Chargement…</p>}
         {games?.length === 0 && !error && <p>Les jeux repères ne sont pas encore disponibles.</p>}
@@ -187,12 +187,16 @@ export default function GroupPage() {
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={submit} disabled={!ready || pending} className="btn btn-primary disabled:opacity-50">
+          <button type="button" onClick={submit} disabled={pending} className="btn btn-primary disabled:opacity-50">
             {pending ? 'Recherche…' : 'Trouver des jeux'}
           </button>
           <button type="button" onClick={restart} className="btn">Recommencer</button>
         </div>
-        {!ready && <p className="m-0 text-stone-600">Choisissez au moins un jeu par invité.</p>}
+        {unknown > 0 && (
+          <p className="m-0 text-stone-600">
+            {unknown === 1 ? 'Un invité n’a pas de jeu choisi' : `${unknown} invités n’ont pas de jeu choisi`} : ses goûts sont inconnus, la sélection se base sur les autres (et compte tout de même pour le nombre de joueurs).
+          </p>
+        )}
         <ErrorMessage>{error}</ErrorMessage>
       </section>
 

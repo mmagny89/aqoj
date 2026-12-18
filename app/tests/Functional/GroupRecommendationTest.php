@@ -109,6 +109,27 @@ final class GroupRecommendationTest extends ApiTestCase
         self::assertSame([], array_intersect($ids, [...$ecartes, $joue]));
     }
 
+    // Un invité aux goûts inconnus compte comme joueur, mais ne pèse pas sur le classement ni sur « Plaît à tout le monde »
+    public function testInviteAuxGoutsInconnus(): void
+    {
+        $client = static::createClient();
+        $token = $this->register($client, 'g1b@example.test');
+        $coop = $this->jeu(['cooperatif']);
+        $this->proposable('cooperatif');
+
+        $reponse = $this->groupe($client, $token, [[$coop], []]);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(3, $reponse['players']);
+        self::assertNotEmpty($reponse['items']);
+        foreach ($reponse['items'] as $item) {
+            self::assertFalse($item['everyone']);
+        }
+
+        $this->groupe($client, $token, [[], []]);
+        self::assertResponseStatusCodeSame(200);
+    }
+
     // F24-S02 et « Plaît à tout le monde » : seulement si le minimum atteint 50
     public function testJeuxCooperatifsEnTeteEtPlaitATous(): void
     {
@@ -188,7 +209,7 @@ final class GroupRecommendationTest extends ApiTestCase
             $this->groupe($client, $token, $acceptes);
             self::assertResponseStatusCodeSame(200);
         }
-        foreach ([[], array_fill(0, 9, [$jeux[0]]), [[]], [$jeux]] as $refuses) {
+        foreach ([[], array_fill(0, 9, [$jeux[0]]), [$jeux]] as $refuses) {
             $this->groupe($client, $token, $refuses);
             self::assertResponseStatusCodeSame(422);
         }
@@ -227,7 +248,8 @@ final class GroupRecommendationTest extends ApiTestCase
         $reponse = $this->groupe($client, $token, [[$coop], [$sansFamille]]);
 
         self::assertSame([$voulu, $autre], $this->ids($reponse));
-        self::assertTrue($reponse['items'][0]['everyone']);
+        // Un invité sans profil exploitable est inconnu : jamais « Plaît à tout le monde ».
+        self::assertFalse($reponse['items'][0]['everyone']);
 
         // Que des profils vides : des jeux quand même, sans étiquette.
         $reponse = $this->groupe($client, $token, [[$sansFamille]]);

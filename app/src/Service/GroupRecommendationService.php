@@ -14,7 +14,7 @@ use Doctrine\DBAL\Connection;
  * identifiants de jeux ne passent jamais par une requête journalisée (voir `guestProfiles`).
  *
  * Profil d'un présent = ses verbes et familles (quatre au plus). Sa similarité avec un jeu (0 à 100) = la part de
- * son profil que le jeu porte. Un profil vide est laissé hors de la moyenne et du minimum : il ne change rien.
+ * son profil que le jeu porte. Un profil vide (invité aux goûts inconnus) est laissé hors de la moyenne et du minimum, et interdit « Plaît à tout le monde ».
  */
 class GroupRecommendationService
 {
@@ -53,7 +53,10 @@ class GroupRecommendationService
      */
     public function guestProfiles(array $guests): ?array
     {
-        $ids = array_values(array_unique(array_merge(...$guests)));
+        $ids = array_values(array_unique(array_merge([], ...$guests)));
+        if ([] === $ids) {
+            return array_map(static fn (): array => [], $guests);
+        }
 
         /** @var \PDO $pdo */
         $pdo = $this->conn->getNativeConnection();
@@ -90,6 +93,8 @@ class GroupRecommendationService
     public function recommend(User $user, array $guestProfiles, int $players, ?int $maxTime, bool $library = true): array
     {
         $profiles = array_values(array_filter([$this->recommendations->memberProfile($user), ...$guestProfiles]));
+        // Un invité aux goûts inconnus (profil vide) est laissé hors du calcul : on ne peut pas dire que le jeu plaît à tous.
+        $unknownGuest = \in_array([], $guestProfiles, true);
 
         $games = $this->gameRepository->findDiscoverForRecommendation(
             $user,
@@ -123,7 +128,7 @@ class GroupRecommendationService
             $ranked[] = [
                 'game' => $game,
                 'score' => $score,
-                'everyone' => [] !== $similarities && $minimum >= self::EVERYONE_MIN_SIMILARITY,
+                'everyone' => !$unknownGuest && [] !== $similarities && $minimum >= self::EVERYONE_MIN_SIMILARITY,
             ];
         }
 

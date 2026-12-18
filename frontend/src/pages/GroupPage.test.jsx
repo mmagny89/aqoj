@@ -64,7 +64,9 @@ describe('GroupPage (F24-S12)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Aimé — Repère 1' }))
     await user.click(screen.getByRole('button', { name: 'Ajouter un invité' }))
-    expect(submit).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Invité 2 · goûts inconnus' })).toBeInTheDocument()
+    expect(screen.getByText(/ses goûts sont inconnus/)).toBeInTheDocument()
+    expect(submit).toBeEnabled()
     await user.click(screen.getByRole('button', { name: 'Aimé — Repère 2' }))
     await user.click(screen.getByRole('button', { name: '1 h' }))
     await user.click(submit)
@@ -75,7 +77,7 @@ describe('GroupPage (F24-S12)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Recommencer' }))
     expect(screen.queryByRole('list', { name: 'Jeux proposés' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Invité 1 · 0 jeu' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Invité 1 · goûts inconnus' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Invité 2/ })).not.toBeInTheDocument()
     expect(localStorage.length).toBe(0)
   })
