@@ -98,7 +98,7 @@ export default function HelpPage() {
           <li><strong>Vos notes BGG</strong> : une note de 6/10 ou plus signale un jeu apprécié.</li>
           <li><strong>Votre collection</strong> : posséder un jeu est un signal positif léger.</li>
           <li><strong>Vos retours</strong> : « J'ai joué, et j'aime » et « J'aimerais jouer » comptent comme des goûts.</li>
-          <li><strong>Les jeux écartés</strong> : une note BGG sous 5, une partie « Pas aimé », ou un retour « Pas intéressé » ou « Déjà joué, bof ».</li>
+          <li><strong>Les jeux écartés</strong> : une note BGG sous 5, une partie « Pas aimé », ou un retour « Pas intéressé ».</li>
         </ul>
         <p>
           La note BGG affichée est une <strong>note bayésienne ajustée</strong> : un jeu avec peu de votes ne peut pas
@@ -136,7 +136,8 @@ export default function HelpPage() {
       <Section id="h-retours" title="Vos retours sur les propositions">
         <p>Quatre boutons sur chaque carte vous laissent affiner les propositions :</p>
         <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
-          <li><strong>Pas intéressé</strong> et <strong>Déjà joué, bof</strong> : le jeu n'est plus proposé.</li>
+          <li><strong>Pas intéressé</strong> : le jeu n'est plus proposé (cochez « Afficher les jeux masqués » dans « À quoi on joue » pour le revoir).</li>
+          <li><strong>Déjà joué, bof</strong> : le jeu reste proposé, il compte seulement comme joué.</li>
           <li><strong>J'aimerais jouer</strong> : le jeu rejoint « Mes envies de jeu » sur l'accueil, jusqu'à ce que vous enregistriez une partie.</li>
           <li><strong>J'ai joué, et j'aime</strong> : le jeu pèse davantage dans vos goûts.</li>
         </ul>
