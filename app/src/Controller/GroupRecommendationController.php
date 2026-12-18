@@ -97,7 +97,7 @@ class GroupRecommendationController extends AbstractController
 
     /**
      * @return list<array{gameIds?: list<int>, memberId?: int}>|null un invité = ses jeux (liste vide : goûts inconnus)
-     *                                                                ou un membre de la plateforme ; null si la forme ne convient pas
+     *                                                               ou un membre de la plateforme ; null si la forme ne convient pas
      */
     private function guests(mixed $value): ?array
     {

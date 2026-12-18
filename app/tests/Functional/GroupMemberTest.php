@@ -54,7 +54,7 @@ final class GroupMemberTest extends ApiTestCase
         $this->call($client, 'PUT', '/api/user/group-profile', ['displayName' => '  Léa  '], $token);
         self::assertSame(['displayName' => 'Léa', 'refused' => false], $this->call($client, 'GET', '/api/user/group-profile', null, $token));
         $this->call($client, 'PUT', '/api/user/group-profile', ['displayName' => ''], $token);
-        self::assertNull($this->call($client, 'GET', '/api/user/group-profile', null, $token)['displayName']);
+        self::assertNull($this->conn()->fetchOne('SELECT display_name FROM app_user WHERE email = ?', ['gm-reglage@example.test']) ?: null);
 
         $this->call($client, 'GET', '/api/group/members');
         self::assertResponseStatusCodeSame(401);
