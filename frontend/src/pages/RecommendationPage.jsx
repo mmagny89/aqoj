@@ -50,10 +50,10 @@ function FilterSection({ title, children, active = false }) {
 
 /* ── Grille de résultats avec sous-onglets base / extension ─────────── */
 // Chaque type de fiche a sa propre liste paginée côté API : une page de 60 donne toujours 60 résultats du type affiché.
-function ResultsGrid({ list, totals, type, onType, loading, error, onLoadMore, feedback, context }) {
+function ResultsGrid({ list, totals, type, onType, loading, error, onLoadMore, feedback, context, showHidden }) {
   const loaded = list.data ?? []
   // Un jeu écarté disparaît sans attendre le rechargement ; le compte suit.
-  const items = feedback ? loaded.filter(({ game }) => !feedback.isHidden(game.id)) : loaded
+  const items = feedback && !showHidden ? loaded.filter(({ game }) => !feedback.isHidden(game.id)) : loaded
   const total = list.total - (loaded.length - items.length)
 
   // Au premier chargement seulement : ensuite les anciens résultats restent affichés pendant l'actualisation.
@@ -121,7 +121,7 @@ const SCOPE_TABS = [
   { key: 'discover',   label: 'Tout le catalogue' },
 ]
 
-function ResultsPanel({ results, totals, activeTab, onTabChange, type, onType, onLoadMore, feedback, context }) {
+function ResultsPanel({ results, totals, activeTab, onTabChange, type, onType, onLoadMore, feedback, context, showHidden }) {
   return (
     <div>
       <div role="tablist" aria-label="Où chercher" className="tab-list mb-5">
@@ -143,9 +143,14 @@ function ResultsPanel({ results, totals, activeTab, onTabChange, type, onType, o
       </div>
 
       <div id="reco-panneau" role="tabpanel" aria-labelledby={`reco-${activeTab}`}>
+        {activeTab === 'discover' && (totals.discover?.base ?? 0) + (totals.discover?.expansion ?? 0) >= 300 && (
+          <p className="mb-3 text-sm text-stone-600">
+            Une sélection des 400 jeux les mieux classés pour ces critères, pas tout le catalogue : affinez les filtres pour en voir d’autres.
+          </p>
+        )}
         <ResultsGrid list={results[`${activeTab}:${type}`]} totals={totals[activeTab]} type={type} onType={onType}
           loading={results[`${activeTab}:base`].loading} error={results[`${activeTab}:${type}`].error} onLoadMore={() => onLoadMore(activeTab, type)}
-          feedback={activeTab === 'collection' ? undefined : feedback} context={context} />
+          feedback={activeTab === 'collection' ? undefined : feedback} context={context} showHidden={showHidden} />
       </div>
     </div>
   )
@@ -186,6 +191,7 @@ export default function RecommendationPage() {
   const [activeTab,          setActiveTab]          = useState('collection')
   const [ready,              setReady]              = useState(false)
   const [filtersOpen,        setFiltersOpen]        = useState(false)
+  const [showHidden,         setShowHidden]         = useState(false)
   // Les dix univers, chacun avec ses catégories BGG (le filtre retient un jeu dont une catégorie y est rattachée)
   const [universes,           setUniverses]          = useState([])
   // Map label → liste de bggCategories (pour l'expansion lors de la soumission)
@@ -224,7 +230,7 @@ export default function RecommendationPage() {
     if (!user || !ready) return
     let current = true
     const expandedCats = selectedCategories.flatMap(label => themeLabelToCats[label] ?? [])
-    const params = { ...filtersToApi(JSON.parse(contextKey)), families: selectedFamilies, verbs: selectedVerbs, categories: expandedCats }
+    const params = { ...filtersToApi(JSON.parse(contextKey)), families: selectedFamilies, verbs: selectedVerbs, categories: expandedCats, hidden: showHidden || undefined }
     searchRef.current.token++
     searchRef.current.params = params
 
@@ -256,7 +262,7 @@ export default function RecommendationPage() {
     }, 250)
 
     return () => { current = false; clearTimeout(timer) }
-  }, [user, ready, contextKey, selectedFamilies, selectedVerbs, selectedCategories, themeLabelToCats])
+  }, [user, ready, contextKey, selectedFamilies, selectedVerbs, selectedCategories, themeLabelToCats, showHidden])
 
   // Charge une page d'un type de fiche (la première pour les extensions, à la demande) avec les critères de la recherche en cours.
   const loadList = (key, listType, page) => {
@@ -432,8 +438,12 @@ export default function RecommendationPage() {
               <ScenarioRow filters={context} onChange={setContext} idPrefix="reco-ctx" />
               <PlayedRow filters={context} onChange={setContext} idPrefix="reco-ctx" />
               <ClearFilters filters={context} onChange={setContext} />
+              <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+                <input type="checkbox" checked={showHidden} onChange={e => setShowHidden(e.target.checked)} className="h-5 w-5" />
+                Afficher les jeux masqués (« Pas intéressé »)
+              </label>
             </div>
-            <ResultsPanel results={results} totals={totals} activeTab={activeTab} onTabChange={setActiveTab} type={type} onType={setType} onLoadMore={loadMore} feedback={feedback} context={context} />
+            <ResultsPanel results={results} totals={totals} activeTab={activeTab} onTabChange={setActiveTab} type={type} onType={setType} onLoadMore={loadMore} feedback={feedback} context={context} showHidden={showHidden} />
           </div>
 
         </div>

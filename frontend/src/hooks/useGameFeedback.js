@@ -4,8 +4,8 @@ import { useMyGames } from '../context/MyGamesContext'
 
 const NOTICE_MS = 8000
 
-/* Ces retours retirent le jeu de la liste ; « J'aimerais jouer » et « J'ai joué, et j'aime » le laissent, bouton enfoncé. */
-const HIDING = new Set(['not_interested', 'played_meh'])
+/* Seul « Pas intéressé » retire le jeu de la liste ; les autres retours le laissent, bouton enfoncé. */
+const HIDING = new Set(['not_interested'])
 
 /**
  * Retours sur les propositions : le jeu écarté disparaît aussitôt de la liste, le serveur ne le reproposera plus,

@@ -53,7 +53,7 @@ class RecommendationService
     private const AVOIDED_MIN_GAMES = 3;
 
     /** Retours qui écartent un jeu des propositions (un jeu qu'on veut essayer, lui, reste proposé). */
-    private const EXCLUDING_VERDICTS = "'not_interested', 'played_meh'";
+    private const EXCLUDING_VERDICTS = "'not_interested'";
 
     /** Retours qui comptent comme un goût : les mécaniques du jeu entrent dans le profil et dans « parce que vous avez aimé ». */
     private const POSITIVE_VERDICTS = "'played_liked', 'want_to_play'";
@@ -159,7 +159,8 @@ class RecommendationService
         $categories = (array) ($criteria['categories'] ?? []);
 
         $currentYear = (int) date('Y');
-        $excludeIds = $this->getFeedbackGameIds($user);
+        // `showHidden` : l'option « afficher les masqués » de la liste (« pas intéressé » seulement).
+        $excludeIds = !empty($criteria['showHidden']) ? [] : $this->getFeedbackGameIds($user);
 
         // Triée par note brute, la réserve générale ne contient presque que des classiques : on y ajoute
         // un second lot de jeux récents, sinon aucune nouveauté n'atteindrait jamais le classement.
@@ -629,7 +630,7 @@ class RecommendationService
         return array_map('intval', $rows);
     }
 
-    /** Jeux que le joueur a écartés (« pas intéressé », « bof », « j'ai joué, et j'aime ») : plus jamais proposés. */
+    /** Jeux que le joueur a écartés (« pas intéressé ») : plus proposés, sauf si la liste demande les masqués. */
     private function getFeedbackGameIds(User $user): array
     {
         return array_map('intval', $this->conn->fetchFirstColumn(

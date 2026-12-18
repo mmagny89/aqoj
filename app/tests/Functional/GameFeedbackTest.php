@@ -25,9 +25,14 @@ final class GameFeedbackTest extends ApiTestCase
         $this->call($client, 'PUT', "/api/games/$a/feedback", ['verdict' => 'not_interested'], $token);
         self::assertResponseIsSuccessful();
         $this->call($client, 'PUT', "/api/games/$c/feedback", ['verdict' => 'played_meh'], $token);
+        $this->call($client, 'PUT', "/api/games/$a/feedback", ['verdict' => 'not_interested'], $token);
 
         self::assertSame(['Zzfb Nouveau B'], $noms());
-        self::assertNotContains('Zzfb Classique', $decouverte());
+        // « Déjà joué, bof » ne masque plus : le jeu reste proposé.
+        self::assertContains('Zzfb Classique', $decouverte());
+        // « Pas intéressé » se retrouve avec l'option « afficher les masqués ».
+        $avecMasques = array_column(array_column($this->call($client, 'GET', '/api/games/recommendation?scope=discover&hidden=1', token: $token)['items'], 'game'), 'name');
+        self::assertContains('Zzfb Classique', $avecMasques);
 
         // Un retour se change et s'annule : le jeu revient.
         $this->call($client, 'DELETE', "/api/games/$a/feedback", token: $token);

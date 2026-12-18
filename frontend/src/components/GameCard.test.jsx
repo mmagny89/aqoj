@@ -75,9 +75,10 @@ describe('GameCard', () => {
     expect(screen.queryByRole('button', { name: /Pas intéressé/ })).not.toBeInTheDocument()
 
     const plus = screen.getByRole('button', { name: 'Plus d’actions : Catan' })
-    const envie = await menuAction('Catan', 'J’aimerais jouer')
-    expect(plus).toHaveAttribute('aria-expanded', 'true')
+    const envie = screen.getByRole('button', { name: 'J’aimerais jouer : Catan' })
     expect(envie).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(plus)
+    expect(plus).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('button', { name: 'Pas intéressé : Catan' })).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByRole('link', { name: 'Voir la fiche' })).toHaveAttribute('href', '/games/616')
 
@@ -85,9 +86,8 @@ describe('GameCard', () => {
     expect(screen.queryByRole('button', { name: /Pas intéressé/ })).not.toBeInTheDocument()
     expect(plus).toHaveFocus()
 
-    await userEvent.click(await menuAction('Catan', 'J’aimerais jouer'))
+    await userEvent.click(envie)
     expect(onFeedback).toHaveBeenCalledWith(game, null, 'want_to_play')
-    expect(screen.queryByRole('button', { name: /Pas intéressé/ })).not.toBeInTheDocument()
 
     await userEvent.click(aime)
     expect(onFeedback).toHaveBeenLastCalledWith(game, 'played_liked', 'want_to_play')

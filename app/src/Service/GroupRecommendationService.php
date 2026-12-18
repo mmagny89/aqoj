@@ -148,7 +148,7 @@ class GroupRecommendationService
     private function excludedIds(User $user): array
     {
         return array_map('intval', $this->conn->fetchFirstColumn(
-            "SELECT game_id FROM game_feedback WHERE user_id = ? AND verdict IN ('not_interested', 'played_meh', 'played_liked')
+            "SELECT game_id FROM game_feedback WHERE user_id = ? AND verdict IN ('not_interested', 'played_liked')
              UNION
              SELECT game_id FROM game_session WHERE user_id = ?",
             [$user->getId(), $user->getId()],

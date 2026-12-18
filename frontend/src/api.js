@@ -172,6 +172,7 @@ export const getRecommendations = (params = {}) => {
   if (page > 1) qs.set('page', page)
   if (type === 'expansion') qs.set('type', type)
   if (mood) qs.set('mood', mood)
+  if (params.hidden) qs.set('hidden', '1')
   families.forEach(f => qs.append('families[]', f))
   verbs.forEach(v => qs.append('verbs[]', v))
   categories.forEach(c => qs.append('categories[]', c))

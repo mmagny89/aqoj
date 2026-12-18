@@ -6,9 +6,8 @@ import OwnedToggle from './OwnedToggle'
 import { CARD_ACTION, CARD_ACTION_SLOT } from './cardAction'
 import { AddPlayIcon, BookmarkIcon, EyeIcon, MoreIcon, NotInterestedIcon, ThumbDownIcon, ThumbUpIcon } from './icons'
 
-/* Retours rangés dans le menu « ⋯ » ; « J'ai joué, et j'aime » reste visible sur la carte. */
+/* Retours rangés dans le menu « ⋯ » ; « J'aimerais jouer » et « J'ai joué, et j'aime » restent visibles sur la carte. */
 const MENU_VERDICTS = [
-  { verdict: 'want_to_play', label: 'J’aimerais jouer', Icon: BookmarkIcon },
   { verdict: 'played_meh', label: 'Déjà joué, bof', Icon: ThumbDownIcon },
   { verdict: 'not_interested', label: 'Pas intéressé', hint: 'masquer', Icon: NotInterestedIcon },
 ]
@@ -90,17 +89,30 @@ function MoreMenu({ gameName, children }) {
 }
 
 /**
- * Barre d'actions commune à toutes les cartes de jeu : deux boutons visibles, « Je l'ai » (si la possession est connue)
- * et « J'ai joué, et j'aime » (si les retours sont branchés), puis le menu « ⋯ » : les autres retours, « Enregistrer une
+ * Barre d'actions commune à toutes les cartes de jeu : trois boutons visibles, « Je l'ai » (si la possession est connue),
+ * « J'aimerais jouer » et « J'ai joué, et j'aime » (si les retours sont branchés), puis le menu « ⋯ » : les autres retours, « Enregistrer une
  * partie » et la fiche. `onFeedback(game, verdict, previous)` : verdict `null` = retirer, en rappuyant sur le retour actif.
  */
 export default function GameActions({ game, owned, onOwnedChange, verdict = null, onFeedback, onAddSession }) {
   const toggle = (v) => onFeedback(game, verdict === v ? null : v, verdict)
   const liked = verdict === 'played_liked'
+  const wanted = verdict === 'want_to_play'
 
   return (
     <div className="relative z-10 -mx-2 mt-auto flex flex-wrap items-center">
       {owned != null && <OwnedToggle gameId={game.id} owned={owned} onChange={onOwnedChange} inline />}
+
+      {onFeedback && (
+        <IconButton
+          label={`J’aimerais jouer : ${game.name}`}
+          help="Je l’ajoute à mes envies."
+          Icon={BookmarkIcon}
+          onClick={() => toggle('want_to_play')}
+          aria-pressed={wanted}
+          className={`${CARD_ACTION} ${wanted ? '!bg-brand-yellow !text-ink' : ''}`}
+          wrapperClassName={CARD_ACTION_SLOT}
+        />
+      )}
 
       {onFeedback && (
         <IconButton

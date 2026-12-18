@@ -108,6 +108,7 @@ class GameController extends AbstractController
             'categories' => $request->query->all('categories'),
             'difficulty' => $request->query->getString('difficulty'),
             'context' => ContextFilters::fromRequest($request),
+            'showHidden' => $request->query->getBoolean('hidden'),
         ];
 
         // Des genres choisis explicitement (mode expert) priment sur l'ambiance.

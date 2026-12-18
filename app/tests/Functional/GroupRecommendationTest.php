@@ -82,10 +82,13 @@ final class GroupRecommendationTest extends ApiTestCase
         $envie = $this->proposable('cooperatif');
         $ecartes = [];
         $uid = $this->uid('g1@example.test');
-        foreach (['not_interested', 'played_meh', 'played_liked', 'want_to_play'] as $verdict) {
+        foreach (['not_interested', 'played_liked', 'want_to_play', 'played_meh'] as $verdict) {
             $id = 'want_to_play' === $verdict ? $envie : $this->proposable('cooperatif');
+            if ('played_meh' === $verdict) {
+                $bof = $id;
+            }
             $this->conn()->executeStatement("INSERT INTO game_feedback (user_id, game_id, verdict, source, created_at) VALUES (?, ?, ?, 'user', NOW())", [$uid, $id, $verdict]);
-            if ('want_to_play' !== $verdict) {
+            if (!in_array($verdict, ['want_to_play', 'played_meh'], true)) {
                 $ecartes[] = $id;
             }
         }
@@ -102,6 +105,7 @@ final class GroupRecommendationTest extends ApiTestCase
         $ids = $this->ids($reponse);
         self::assertContains($libre, $ids);
         self::assertContains($envie, $ids);
+        self::assertContains($bof, $ids);
         self::assertSame([], array_intersect($ids, [...$ecartes, $joue]));
     }
 
