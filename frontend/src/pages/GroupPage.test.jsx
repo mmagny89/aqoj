@@ -3,11 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import GroupPage from './GroupPage'
-import { getGroupRecommendation, getReferenceGames } from '../api'
+import { getGroupMembers, getGroupRecommendation, getReferenceGames } from '../api'
 
 vi.mock('../api', () => ({
   getReferenceGames: vi.fn(),
   getGroupRecommendation: vi.fn(),
+  getGroupMembers: vi.fn(),
   setGameFeedback: vi.fn(() => Promise.resolve()),
   clearGameFeedback: vi.fn(() => Promise.resolve()),
 }))
@@ -29,6 +30,7 @@ describe('GroupPage (F24-S12)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     getReferenceGames.mockResolvedValue(references)
+    getGroupMembers.mockResolvedValue({ items: [] })
     getGroupRecommendation.mockResolvedValue({ players: 3, items: [card(10, 'Pour tous', true), card(11, 'Pour certains', false)] })
   })
 
@@ -80,5 +82,27 @@ describe('GroupPage (F24-S12)', () => {
     expect(screen.getByRole('button', { name: 'Invité 1 · goûts inconnus' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Invité 2/ })).not.toBeInTheDocument()
     expect(localStorage.length).toBe(0)
+  })
+
+  it('choisit un membre de la plateforme comme invité, sans ses jeux', async () => {
+    getGroupMembers.mockResolvedValue({ items: [{ id: 42, name: 'Camille' }, { id: 43, name: 'Noé' }] })
+    const user = userEvent.setup()
+    await renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Camille' }))
+    expect(screen.getByRole('button', { name: 'Invité 1 · Camille' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Aimé — Repère 1' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Ajouter un invité' }))
+    expect(await screen.findByRole('button', { name: 'Camille' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Noé' }))
+    await user.click(screen.getByRole('button', { name: 'Trouver des jeux' }))
+
+    expect(getGroupRecommendation).toHaveBeenCalledWith({ guests: [{ memberId: 42 }, { memberId: 43 }] })
+  })
+
+  it('masque la recherche de membres quand personne n’est proposable', async () => {
+    await renderPage()
+    expect(screen.queryByText('Un membre de la plateforme ?')).not.toBeInTheDocument()
   })
 })

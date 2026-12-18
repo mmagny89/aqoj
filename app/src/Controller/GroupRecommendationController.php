@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\User;
+use App\Repository\GroupMemberRepository;
 use App\Service\GroupRecommendationService;
 use App\Service\RecommendationService;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,6 +32,8 @@ class GroupRecommendationController extends AbstractController
         Request $request,
         GroupRecommendationService $group,
         RecommendationService $recommendations,
+        GroupMemberRepository $groupMembers,
+        EntityManagerInterface $em,
         RateLimiterFactoryInterface $groupRecommendationLimiter,
     ): JsonResponse {
         $user = $this->appUser();
@@ -50,7 +55,7 @@ class GroupRecommendationController extends AbstractController
 
         $guests = $this->guests($payload['guests'] ?? null);
         if (null === $guests) {
-            return $this->refused('De 1 à 8 invités, chacun avec 0 à 6 jeux différents (0 = goûts inconnus).');
+            return $this->refused('De 1 à 8 invités, chacun avec 0 à 6 jeux différents (0 = goûts inconnus) ou un membre.');
         }
 
         $players = $payload['players'] ?? 1 + \count($guests);
@@ -62,9 +67,21 @@ class GroupRecommendationController extends AbstractController
             return $this->refused('Nombre de joueurs, durée ou périmètre invalide.');
         }
 
-        $profiles = $group->guestProfiles($guests);
-        if (null === $profiles) {
+        // Un invité est décrit par ses jeux, ou c'est un membre proposable : son profil est calculé ici, jamais renvoyé.
+        $memberIds = array_values(array_filter(array_map(static fn (array $g): ?int => $g['memberId'] ?? null, $guests)));
+        if (\count($memberIds) !== \count(array_unique($memberIds))
+            || \count($groupMembers->listedAmong($user->getId(), $memberIds)) !== \count($memberIds)) {
+            return $this->refused('Ce membre ne peut pas être choisi comme invité.');
+        }
+
+        $gameProfiles = $group->guestProfiles(array_map(static fn (array $g): array => $g['gameIds'] ?? [], $guests));
+        if (null === $gameProfiles) {
             return $this->refused('Seuls des jeux de base existants peuvent décrire un invité.');
+        }
+        $profiles = [];
+        foreach ($guests as $i => $guest) {
+            $member = isset($guest['memberId']) ? $em->find(User::class, $guest['memberId']) : null;
+            $profiles[] = $member instanceof User ? $recommendations->memberProfile($member) : $gameProfiles[$i];
         }
 
         $feedback = $recommendations->feedbackMap($user);
@@ -78,7 +95,10 @@ class GroupRecommendationController extends AbstractController
         ]);
     }
 
-    /** @return list<list<int>>|null les jeux (liste vide = goûts inconnus) de chaque invité, null si la forme ne convient pas */
+    /**
+     * @return list<array{gameIds?: list<int>, memberId?: int}>|null un invité = ses jeux (liste vide : goûts inconnus)
+     *                                                                ou un membre de la plateforme ; null si la forme ne convient pas
+     */
     private function guests(mixed $value): ?array
     {
         if (!\is_array($value) || !array_is_list($value) || [] === $value || \count($value) > self::MAX_GUESTS) {
@@ -87,13 +107,21 @@ class GroupRecommendationController extends AbstractController
 
         $guests = [];
         foreach ($value as $guest) {
+            if (\is_array($guest) && \array_key_exists('memberId', $guest)) {
+                $id = $guest['memberId'];
+                if (!\is_int($id) || $id < 1 || $id > self::MAX_ID || \array_key_exists('gameIds', $guest)) {
+                    return null;
+                }
+                $guests[] = ['memberId' => $id];
+                continue;
+            }
             $ids = \is_array($guest) ? ($guest['gameIds'] ?? null) : null;
             if (!\is_array($ids) || !array_is_list($ids) || \count($ids) > self::MAX_GAMES_PER_GUEST
                 || array_filter($ids, static fn (mixed $id): bool => !\is_int($id) || $id < 1 || $id > self::MAX_ID)
                 || \count($ids) !== \count(array_unique($ids))) {
                 return null;
             }
-            $guests[] = $ids;
+            $guests[] = ['gameIds' => $ids];
         }
 
         return $guests;

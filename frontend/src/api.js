@@ -122,6 +122,9 @@ export const putReferenceGames = (gameIds) =>
   request('/reference-games', { method: 'PUT', body: JSON.stringify({ gameIds }) })
 
 // F24 : recommandation de groupe. `guests` : [{ gameIds }] ; en POST, rien ne passe dans l'adresse. Rien n'est stocké.
+export const getGroupMembers = (q = '') => request(`/group/members?q=${encodeURIComponent(q)}`)
+export const getGroupProfile = () => request('/user/group-profile')
+export const putGroupProfile = (body) => request('/user/group-profile', { method: 'PUT', body: JSON.stringify(body) })
 export const getGroupRecommendation = (body) => request('/games/group-recommendation', { method: 'POST', body: JSON.stringify(body) })
 
 // F22 : recommandation signée (animateurs). `recipient` : { email } ou 'all' ; réponse 204 identique que l'adresse

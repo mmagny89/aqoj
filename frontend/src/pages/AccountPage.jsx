@@ -6,6 +6,7 @@ import TasteForm, { TASTES_MAX } from '../components/TasteForm'
 import { ErrorMessage, PasswordField } from '../components/forms'
 import VoteHistory from '../components/VoteHistory'
 import ImportBggTab from '../components/ImportBggTab'
+import GroupProfileForm from '../components/GroupProfileForm'
 
 const TABS = [
   { id: 'votes', label: 'Mes votes' },
@@ -175,6 +176,8 @@ export default function AccountPage() {
           <p className="text-stone-600">Aucune adhésion n'est rattachée à ce compte.</p>
         )}
       </section>
+
+      <GroupProfileForm />
 
       <section className="panel flex flex-col gap-3 p-5 sm:p-6" aria-labelledby="titre-mdp">
         <h2 id="titre-mdp" className="text-2xl">Changer mon mot de passe</h2>

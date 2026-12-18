@@ -55,6 +55,12 @@ export default function PrivacyPage() {
             goût, enregistrées comme vos retours sur les propositions, qui servent à vos suggestions ; vous les décochez à tout moment
             et elles sont supprimées avec votre compte.
           </li>
+          <li>
+            Un nom affiché, facultatif, que vous saisissez dans « Mon compte ». Tant que vous n'en donnez pas, personne ne peut vous
+            choisir comme invité dans « On joue à plusieurs ? ». Si vous en donnez un, les autres membres voient ce nom (jamais votre
+            adresse e-mail) dans la liste des invités possibles, et le serveur s'appuie sur vos goûts, sans jamais les afficher, pour
+            la recherche en cours ; vous pouvez refuser d'y figurer par une case du même écran, et effacer le nom à tout moment.
+          </li>
           <li>Vos goûts, si vous les indiquez, et la table (nombre de joueurs, durée) que vous choisissez sur l'accueil.</li>
           <li>
             Sur « Scanner une boîte » et « Scanner mes boîtes », la caméra ne s'ouvre qu'à votre demande et l'image est lue par votre navigateur : aucune
@@ -77,7 +83,7 @@ export default function PrivacyPage() {
           Les administrateurs et administratrices du site voient la liste des membres (adresse e-mail, nom d'utilisateur
           BoardGameGeek, numéro de membre, libellé de l'invitation) pour gérer les comptes et les invitations. Les
           descriptions de jeux sont traduites par un outil installé sur notre propre serveur : aucune donnée ne le quitte.
-          Les invités que vous décrivez dans « On joue à plusieurs ? » ne servent qu'à la recherche en cours : ni eux ni
+          Les invités que vous décrivez ou choisissez dans « On joue à plusieurs ? » ne servent qu'à la recherche en cours : ni eux ni
           leurs jeux ne sont conservés.
         </p>
       </LegalSection>

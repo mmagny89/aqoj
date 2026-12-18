@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { getGroupRecommendation, getReferenceGames } from '../api'
+import { getGroupMembers, getGroupRecommendation, getReferenceGames } from '../api'
 import GameCard from '../components/GameCard'
 import { FeedbackNotice } from '../components/GameFeedback'
 import ReferenceGrid from '../components/ReferenceGrid'
-import { ErrorMessage } from '../components/forms'
+import { ErrorMessage, Field } from '../components/forms'
 import { useGameFeedback } from '../hooks/useGameFeedback'
 import { NO_FILTERS } from '../utils/contexte'
 
@@ -25,9 +25,12 @@ export default function GroupPage() {
   const feedback = useGameFeedback()
   const [games, setGames] = useState(null)
   const nextId = useRef(2)
-  const [guests, setGuests] = useState([{ id: 1, gameIds: [] }])
+  const [guests, setGuests] = useState([{ id: 1, gameIds: [], member: null }])
   const [activeId, setActiveId] = useState(1)
   const [maxTime, setMaxTime] = useState(null)
+  const [memberQuery, setMemberQuery] = useState('')
+  const [members, setMembers] = useState(null)
+  const [anyMember, setAnyMember] = useState(false)
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
@@ -44,6 +47,21 @@ export default function GroupPage() {
     return () => { cancelled = true }
   }, [])
 
+  // Membres proposables, recherchés par nom (différé de 300 ms) ; la section n'apparaît que s'il y en a.
+  useEffect(() => {
+    let cancelled = false
+    const timer = setTimeout(() => {
+      getGroupMembers(memberQuery.trim())
+        .then(data => {
+          if (cancelled) return
+          setMembers(data.items ?? [])
+          if (!memberQuery.trim() && (data.items ?? []).length > 0) setAnyMember(true)
+        })
+        .catch(() => { if (!cancelled) setMembers([]) })
+    }, memberQuery ? 300 : 0)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [memberQuery])
+
   // Après un ajout ou un retrait au clavier, le focus suit l'invité affiché.
   useEffect(() => {
     if (focusActive.current) activeRef.current?.focus()
@@ -59,7 +77,7 @@ export default function GroupPage() {
 
   const addGuest = () => {
     const id = nextId.current++
-    setGuests(prev => [...prev, { id, gameIds: [] }])
+    setGuests(prev => [...prev, { id, gameIds: [], member: null }])
     setActiveId(id)
     focusActive.current = true
     clearResult()
@@ -75,7 +93,7 @@ export default function GroupPage() {
 
   const restart = () => {
     const id = nextId.current++
-    setGuests([{ id, gameIds: [] }])
+    setGuests([{ id, gameIds: [], member: null }])
     setActiveId(id)
     setMaxTime(null)
     focusActive.current = true
@@ -91,6 +109,11 @@ export default function GroupPage() {
     clearResult()
   }
 
+  const pickMember = (member) => {
+    setGuests(prev => prev.map(g => g.id === activeId ? { ...g, member, gameIds: [] } : g))
+    clearResult()
+  }
+
   const submit = async () => {
     const current = ++search.current
     setPending(true)
@@ -98,7 +121,7 @@ export default function GroupPage() {
     setResult(null)
     try {
       const data = await getGroupRecommendation({
-        guests: guests.map(g => ({ gameIds: g.gameIds })),
+        guests: guests.map(g => (g.member ? { memberId: g.member.id } : { gameIds: g.gameIds })),
         ...(maxTime ? { maxTime } : {}),
       })
       if (current === search.current) setResult(data)
@@ -112,7 +135,7 @@ export default function GroupPage() {
   const index = Math.max(0, guests.findIndex(g => g.id === activeId))
   const active = guests[index]
   const full = active.gameIds.length >= MAX_GAMES
-  const unknown = guests.filter(g => g.gameIds.length === 0).length
+  const unknown = guests.filter(g => !g.member && g.gameIds.length === 0).length
   const items = result?.items.filter(i => !feedback.isHidden(i.game.id)) ?? []
   const context = { ...NO_FILTERS, players: result?.players ?? null, maxTime }
 
@@ -137,7 +160,7 @@ export default function GroupPage() {
               onClick={() => setActiveId(guest.id)}
               className={chip}
             >
-              Invité {i + 1} · {guest.gameIds.length === 0 ? 'goûts inconnus' : `${guest.gameIds.length} jeu${guest.gameIds.length > 1 ? 'x' : ''}`}
+              Invité {i + 1} · {guest.member ? guest.member.name : guest.gameIds.length === 0 ? 'goûts inconnus' : `${guest.gameIds.length} jeu${guest.gameIds.length > 1 ? 'x' : ''}`}
             </button>
           ))}
         </div>
@@ -150,6 +173,35 @@ export default function GroupPage() {
           )}
         </div>
 
+        {anyMember && (
+          <div role="group" aria-label={`Choisir un membre pour l’invité ${index + 1}`} className="flex flex-col gap-3">
+            <h2 className="m-0 text-2xl">Un membre de la plateforme ?</h2>
+            {active.member ? (
+              <p className="m-0 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <span role="status" className="font-bold">Invité {index + 1} : {active.member.name}, on s’appuie sur ses goûts.</span>
+                <button type="button" onClick={() => pickMember(null)} className="inline-flex min-h-11 cursor-pointer items-center font-bold text-brand-blue underline underline-offset-4">
+                  Choisir plutôt des jeux
+                </button>
+              </p>
+            ) : (
+              <>
+                <Field label="Chercher un membre" type="search" autoComplete="off" maxLength={40} value={memberQuery} onChange={e => setMemberQuery(e.target.value)} />
+                <ul aria-label="Membres" className="m-0 flex list-none flex-wrap gap-2 p-0">
+                  {(members ?? []).map(m => {
+                    const taken = guests.some(g => g.member?.id === m.id)
+                    return (
+                      <li key={m.id}>
+                        <button type="button" disabled={taken} onClick={() => pickMember(m)} className={`${chip} disabled:opacity-50`}>{m.name}</button>
+                      </li>
+                    )
+                  })}
+                </ul>
+                {members?.length === 0 && <p className="m-0 text-stone-600">Aucun membre ne correspond.</p>}
+              </>
+            )}
+          </div>
+        )}
+        {!active.member && <>
         <h2 className="m-0 text-2xl">Jeux aimés par l’invité {index + 1}</h2>
         <p role="status" className="m-0 text-stone-700">
           {full ? `${MAX_GAMES} jeux choisis : retirez-en un pour en changer.` : `De 1 à ${MAX_GAMES} jeux, ou aucun si vous ne connaissez pas ses goûts.`}
@@ -165,6 +217,7 @@ export default function GroupPage() {
             onToggle={game => toggleGame(game.id)}
           />
         )}
+        </>}
       </section>
 
       <section className="panel flex flex-col gap-3 p-4 sm:p-5" aria-label="Recherche">

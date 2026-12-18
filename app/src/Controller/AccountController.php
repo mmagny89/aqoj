@@ -30,6 +30,10 @@ class AccountController extends AbstractController
         $response = $this->json([
             'exportedAt' => (new \DateTimeImmutable())->format('c'),
             'account' => $user,
+            'groupProfile' => $connection->fetchAssociative(
+                'SELECT display_name AS "displayName", group_listing_refused AS "refused" FROM app_user WHERE id = ?',
+                [$id],
+            ) ?: null,
             'collection' => $connection->fetchAllAssociative(
                 'SELECT g.bgg_id AS "bggId", g.name, r.rating::float AS "rating"
                  FROM user_game ug JOIN game g ON g.id = ug.game_id

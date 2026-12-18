@@ -98,6 +98,11 @@ framework:
             policy: sliding_window
             limit: 60
             interval: '1 hour'
+        # Invités choisis parmi les membres : recherche de la liste et réglage du nom affiché, 300 par heure et par membre.
+        group_members:
+            policy: sliding_window
+            limit: 300
+            interval: '1 hour'
         # Codes-barres (F25, F26) : 20 propositions de lien par jour et par membre, imports et scans confondus.
         barcode_proposal:
             policy: sliding_window

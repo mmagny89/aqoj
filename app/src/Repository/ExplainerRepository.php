@@ -88,7 +88,7 @@ class ExplainerRepository
      * « Actif » : hors mode `adhesion`, tous les comptes ; en mode `adhesion`, ceux que `User::requiresMembership()` ne ferme pas
      * (même règle, écrite en SQL pour ne pas charger les comptes).
      */
-    private function activeCondition(): string
+    public function activeCondition(): string
     {
         if (RegistrationMode::Adhesion !== $this->policy->mode()) {
             return 'TRUE';
