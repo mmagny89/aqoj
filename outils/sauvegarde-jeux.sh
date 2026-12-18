@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# sauvegarde-jeux — sauvegarde le CATALOGUE seul (game, mechanic_mapping, theme_mapping) de la base de
+# sauvegarde-jeux — sauvegarde le CATALOGUE seul (game, mechanic_mapping, theme_mapping, reference_game) de la base de
 # développement : l'enrichissement BGG complet, les mécaniques et les thèmes, sans les comptes ni les
 # données des membres. Le fichier est écrit hors du dépôt, puis relu dans une base jetable dont les
 # effectifs sont comparés.
@@ -8,7 +8,7 @@
 #
 # Restauration dans une base déjà migrée (les tables doivent exister) :
 #   docker compose exec -T database sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --data-only --disable-triggers --no-owner' < fichier.dump
-# Vider d'abord les trois tables (TRUNCATE game, mechanic_mapping, theme_mapping CASCADE : CASCADE efface
+# Vider d'abord les tables (TRUNCATE game, mechanic_mapping, theme_mapping CASCADE (reference_game suit game) : CASCADE efface
 # aussi les tables qui référencent game). Puis recaler les séquences (setval) si l'on ajoute des jeux.
 set -uo pipefail
 
@@ -16,7 +16,7 @@ cd "$(dirname "$0")/.." || exit 1
 projet=$(basename "$PWD")
 dossier=${1:-$HOME/Sauvegardes/$projet/catalogue}
 base_jetable=restauration_catalogue
-tables=(game mechanic_mapping theme_mapping)
+tables=(game mechanic_mapping theme_mapping reference_game)
 
 dc() { docker compose exec -T database sh -c "$1"; }
 
