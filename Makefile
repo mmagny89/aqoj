@@ -1,7 +1,7 @@
 # Headless : l'accueil est servi par Vite (service node, port 5173), pas par Caddy qui ne route que /api.
 export BASE_URL ?= http://localhost:5173
 
-.PHONY: https-mobile up down build logs restart shell-php shell-node console test test-only avant-integration stan lint qualite ci check test-ui test-ui-cible controle-leger avant-merge merger avant-pr hooks sauvegarde
+.PHONY: https-mobile up down build logs restart shell-php shell-node console test test-only avant-integration stan lint qualite ci check test-ui test-ui-cible controle-leger avant-merge merger avant-pr hooks sauvegarde sauvegarde-jeux
 
 # Les commandes passent par la clé de service (php, node, worker, database), jamais par le nom de conteneur.
 up:
@@ -98,3 +98,6 @@ hooks:
 # Sauvegarde de la base de développement, restaurée dans une base jetable pour prouver qu'elle se relit.
 sauvegarde:
 	outils/sauvegarde-locale.sh
+
+sauvegarde-jeux:
+	outils/sauvegarde-jeux.sh
