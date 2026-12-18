@@ -130,6 +130,7 @@ class AdminStatsController extends AbstractController
             ) sub
             LEFT JOIN theme_mapping tm ON tm.bgg_category = sub.category
             WHERE tm.bgg_category IS NULL
+              AND sub.category NOT IN ('Expansion for Base-game', 'Fan Expansion', 'Third-party Expansion')
         ");
 
         return $this->json([
