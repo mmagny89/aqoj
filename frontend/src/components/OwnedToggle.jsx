@@ -60,10 +60,10 @@ export default function OwnedToggle({ gameId, owned, onChange, origin, gameName,
         onClick={toggle}
         aria-pressed={state}
         aria-disabled={pending || undefined}
-        className={inline ? `${CARD_ACTION} ${state ? '!bg-brand-green !text-paper' : ''}` : `btn ${state ? 'bg-brand-green text-paper' : 'bg-paper'}`}
+        className={inline ? `${CARD_ACTION} ${state ? '!bg-brand-green !text-paper' : ''}` : `btn shadow-token-sm ${state ? 'bg-brand-green text-paper' : 'bg-paper'}`}
         wrapperClassName={inline ? CARD_ACTION_SLOT : ''}
       />
-      <p role={message.kind === 'error' ? 'alert' : 'status'} className={`${inline ? 'order-last basis-full' : 'mt-1'} text-xs ${message.kind === 'error' ? 'font-bold text-brand-red' : 'text-stone-600'}`}>
+      <p role={message.kind === 'error' ? 'alert' : 'status'} className={`${inline ? 'order-last basis-full' : 'mt-1'} text-xs empty:hidden ${message.kind === 'error' ? 'font-bold text-brand-red' : 'text-stone-600'}`}>
         {message.text}
       </p>
     </div>

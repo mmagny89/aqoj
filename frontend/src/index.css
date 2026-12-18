@@ -161,7 +161,7 @@
 
   .btn-primary {
     background: var(--color-brand-red);
-    box-shadow: 4px 4px 0 var(--color-ink);
+    box-shadow: var(--shadow-token-sm);
     font-family: var(--font-display);
     font-size: 1.25rem;
     font-weight: 400;

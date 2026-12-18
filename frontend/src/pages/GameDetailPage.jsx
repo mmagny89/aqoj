@@ -17,6 +17,16 @@ import { familyLabel, attributeLabels } from '../utils/verbes'
 import { frenchEditionLabel, gameImage, originalEditionLabel } from '../utils/game'
 
 /* ── Complexité visuelle ─────────────────────────────────────────────── */
+/* Groupe d'actions de la fiche : un libellé discret au-dessus d'un bandeau qui réunit ses boutons. */
+function ActionGroup({ label, children }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-col gap-1">
+      <span aria-hidden="true" className="px-1 text-xs font-bold uppercase tracking-wide text-stone-600">{label}</span>
+      <div className="flex flex-wrap items-start gap-2 rounded-2xl border-2 border-dashed border-stone-300 p-2">{children}</div>
+    </div>
+  )
+}
+
 function ComplexityBar({ value }) {
   const steps = [1, 2, 3, 4, 5]
   const label = value < 1.8 ? 'Accessible' : value < 2.5 ? 'Familial' : value < 3.5 ? 'Intermédiaire' : value < 4.2 ? 'Expert' : 'Très complexe'
@@ -106,7 +116,7 @@ function CartIcon() {
   )
 }
 
-/* Bloc replié par défaut : le titre (un `h2`) est le résumé, le contenu reste dans le DOM. */
+/* Bloc replié par défaut (« Où l'acheter » n'en est plus un : toujours ouvert) : le titre (un `h2`) est le résumé, le contenu reste dans le DOM. */
 function Disclosure({ id, title, count, children }) {
   return (
     <details className="group panel p-4">
@@ -426,35 +436,39 @@ function GameDetail({ id }) {
               onDialogClose={closeDialog}
             />
 
-            {/* Barre d'actions : possession, puis des boutons icônes (infobulle au survol et au focus), chaque action s'ouvrant en fenêtre */}
+            {/* Barre d'actions en trois groupes nommés : « Mes parties » (possession, partie, explication), « Découvrir » (vidéo, BoardGameGeek), « Animation » (animateurs) ; boutons icônes avec infobulle, chaque action s'ouvrant en fenêtre */}
             <div className="mt-auto flex flex-wrap items-start gap-2 border-t border-stone-100 pt-3">
-              {typeof game.owned === 'boolean' && (
-                <OwnedToggle key={`owned-${game.id}`} gameId={game.id} owned={game.owned} onChange={setOwned} />
-              )}
-              <div role="toolbar" aria-label="Actions sur ce jeu" className="flex flex-wrap gap-2">
-                <IconButton label="Noter une partie" help="Enregistrez une partie jouée et votre avis." Icon={AddPlayIcon} onClick={openSessionForm} className="btn btn-primary" />
-                <RuleVideo key={`video-${game.id}`} video={game.ruleVideo} />
-                {canAnimate && (
-                  <IconButton label="Bon à savoir" help="Une remarque durable de l’asso sur ce jeu (règle maison, matériel, astuce), affichée sur cette fiche." Icon={NoteIcon} onClick={() => setDialog('note')} />
-                )}
-                {canAnimate && (
+              <div role="toolbar" aria-label="Actions sur ce jeu" className="flex flex-wrap items-start gap-x-4 gap-y-3">
+                <ActionGroup label="Ma ludothèque">
+                  {typeof game.owned === 'boolean' && (
+                    <OwnedToggle key={`owned-${game.id}`} gameId={game.id} owned={game.owned} onChange={setOwned} />
+                  )}
+                  <IconButton label="Noter une partie" help="Enregistrez une partie jouée et votre avis." Icon={AddPlayIcon} onClick={openSessionForm} className="btn btn-primary !min-h-11" />
+                  {ownedNow && (
+                    <IconButton label="Je veux bien expliquer" help="Proposez-vous pour expliquer ce jeu aux autres membres." Icon={TeachIcon} onClick={() => setDialog('explain')} />
+                  )}
+                </ActionGroup>
+                <ActionGroup label="Découvrir">
+                  <RuleVideo key={`video-${game.id}`} video={game.ruleVideo} />
                   <IconButton
-                    label={reco ? 'Modifier le conseil de l’asso' : 'Conseiller ce jeu'}
-                    help="Un conseil signé, visible de tous les membres sur cette fiche et sur l’accueil."
-                    Icon={AwardIcon}
-                    onClick={() => setDialog('recommend')}
+                    label={`Voir la fiche sur BoardGameGeek${game.bggRank ? ` · rang #${game.bggRank.toLocaleString('fr')}` : ''} (nouvel onglet)`}
+                    help="Notes, avis et photos sur BoardGameGeek."
+                    Icon={LinkIcon}
+                    href={`https://boardgamegeek.com/${game.bggType === 'boardgameexpansion' ? 'boardgameexpansion' : 'boardgame'}/${game.bggId}`}
+                    align="end"
                   />
+                </ActionGroup>
+                {canAnimate && (
+                  <ActionGroup label="Animation">
+                    <IconButton label="Bon à savoir" help="Une remarque durable de l’asso sur ce jeu (règle maison, matériel, astuce), affichée sur cette fiche." Icon={NoteIcon} onClick={() => setDialog('note')} />
+                    <IconButton
+                      label={reco ? 'Modifier le conseil de l’asso' : 'Conseiller ce jeu'}
+                      help="Un conseil signé, visible de tous les membres sur cette fiche et sur l’accueil."
+                      Icon={AwardIcon}
+                      onClick={() => setDialog('recommend')}
+                    />
+                  </ActionGroup>
                 )}
-                {ownedNow && (
-                  <IconButton label="Je veux bien expliquer" help="Proposez-vous pour expliquer ce jeu aux autres membres." Icon={TeachIcon} onClick={() => setDialog('explain')} />
-                )}
-                <IconButton
-                  label={`Voir la fiche sur BoardGameGeek${game.bggRank ? ` · rang #${game.bggRank.toLocaleString('fr')}` : ''} (nouvel onglet)`}
-                  help="Notes, avis et photos sur BoardGameGeek."
-                  Icon={LinkIcon}
-                  href={`https://boardgamegeek.com/${game.bggType === 'boardgameexpansion' ? 'boardgameexpansion' : 'boardgame'}/${game.bggId}`}
-                  align="end"
-                />
               </div>
               {sessionDone && <p role="status" className="m-0 w-full font-bold text-brand-green">Partie enregistrée, merci !</p>}
             </div>
@@ -505,6 +519,12 @@ function GameDetail({ id }) {
         </div>
       )}
 
+      {/* ── Achat : sous la description, toujours visible ─────────────────────── */}
+      <section aria-labelledby="titre-achat" className="panel p-4">
+        <h2 id="titre-achat" className="m-0 mb-3 text-xl">Où l’acheter</h2>
+        <ShopButtons gameName={game.name} />
+      </section>
+
       {/* ── Fiche technique : familles grand public et univers ; les mécaniques précises restent repliées ─ */}
       {(families.length > 0 || universes.length > 0 || tags.length > 0 || bggMechanics.length > 0) && (
         <Disclosure id="titre-technique" title="Fiche technique">
@@ -553,11 +573,6 @@ function GameDetail({ id }) {
           )}
         </Disclosure>
       )}
-
-      {/* ── Achat ────────────────────────────────────────────── */}
-      <Disclosure id="titre-achat" title="Où l’acheter">
-        <ShopButtons gameName={game.name} />
-      </Disclosure>
 
       {/* ── Jeu de base (quand on consulte une extension) ─────────────────── */}
       {game.isExpansion && game.baseGames?.length > 0 && (
