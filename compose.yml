@@ -177,6 +177,7 @@ services:
   # Developpement uniquement : compose.staging.yml et compose.prod.yml
   # n'ajoutent jamais ce service (headless-react.md, section 5).
   node:
+    logging: *journaux
     container_name: aqoj-${ENV:?ENV est requis — suffixe des noms de conteneurs, reseau et volumes. Le declarer dans le fichier de secrets (ENV=prod) ou le .env racine (ENV=dev)}-node
     # Profil : serveur de dev du front, jamais demarre en staging/prod ni sur
     # un frontend/ vide (conventions, section 19).
