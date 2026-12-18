@@ -1,6 +1,6 @@
 # F30 — Noter et changer sa note sur la fiche d'un jeu
 
-Statut : validée (2026-12-18) · Taille : S · Dépend de : F29
+Statut : livrée (develop, 2026-12-18) · Taille : S · Dépend de : F29
 
 ## Récit
 En tant que membre, je veux noter un jeu depuis sa fiche et pouvoir la changer ou la supprimer si je me suis trompé afin de dire ce que j'en pense.

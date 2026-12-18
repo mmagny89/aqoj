@@ -1,6 +1,6 @@
 # F31 — Noter le jeu en déclarant une partie
 
-Statut : validée (2026-12-18) · Taille : S · Dépend de : F29, F30
+Statut : livrée (develop, 2026-12-18) · Taille : S · Dépend de : F29, F30
 
 ## Récit
 En tant que membre, quand je déclare une partie, je veux noter le jeu joué s'il ne l'est pas encore, tout en donnant mon avis sur la partie, afin de ne rien saisir deux fois.
