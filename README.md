@@ -45,8 +45,8 @@ Plateforme de découverte et de recommandation de jeux de société pour les mem
   - Recalcul automatique si les préférences sont absentes
 
 ### Accueil
-- **La table** : le bandeau « À quoi on joue ce soir ? » (« ce matin », « cet après-midi »… selon l'heure) se règle librement (1 à 8 joueurs, de 15 min à « peu importe », difficulté léger / intermédiaire / costaud) et **s'enregistre sur le compte** à chaque changement. On la retrouve à la visite suivante et sur la page de recommandation.
-- **Pour votre table** — deux rangées qui suivent la table :
+- **Bandeau** : le titre « À quoi on joue ce soir ? » (« ce matin », « cet après-midi »… selon l'heure) et des raccourcis vers les fonctionnalités (À quoi on joue, Ma ludothèque, Explorer, Mes parties, Scanner une boîte). Aucun filtre sur l'accueil : la table (joueurs, durée, difficulté) se règle sur la page de recommandation, qui la retient sur le compte.
+- **À l'association** — deux rangées sur la ludothèque commune, sans filtre :
   - **Ce que jouent les autres membres** : jeux de base joués dans l'année par au moins deux joueurs distincts. Seuls des totaux sortent, jamais qui a joué.
   - **Faciles à expliquer** : jeux du catalogue de complexité ≤ 2,5, nouveautés favorisées.
 - **Nouveautés pour vous** : jeux des **5 dernières années** proches de votre profil. Bonus de récence continu et seuil de confiance réduit pour les jeux peu votés.
@@ -55,8 +55,8 @@ Plateforme de découverte et de recommandation de jeux de société pour les mem
 - **Mes envies de jeu** (premier onglet, absent s'il est vide) : les jeux marqués « J'aimerais jouer » ; enregistrer une partie sur un jeu le retire de la liste.
 - Un même jeu ne s'affiche qu'une fois sur la page.
 
-### On joue à plusieurs ? (`/groupe`)
-Depuis l'accueil ou « Ce soir » : un membre décrit 1 à 8 invités, chacun par 1 à 6 jeux repères aimés, et obtient 20 jeux au plus qui conviennent au groupe. Ses jeux écartés ou déjà joués sont exclus. Rien n'est enregistré.
+### On joue à plusieurs ? (bouton de `/recommander`)
+Sur « À quoi on joue » (`/groupe` y redirige) : un membre décrit 1 à 8 invités, chacun par 1 à 6 jeux repères aimés, par un membre de la plateforme (qui a donné un nom affiché dans son compte et n'a pas refusé d'être proposé) ou sans rien (goûts inconnus). Il obtient les jeux qui conviennent au groupe, dans sa ludothèque, celle de l'association ou le catalogue, en jeux de base ou en extensions. Hors de sa ludothèque, ses jeux écartés ou déjà joués sont exclus. Rien n'est enregistré.
 
 ### Mes goûts (questionnaire)
 - Jusqu'à six genres (les huit genres grand public : Enfants, Coopératif, Duo, Enquête, Ambiance, Rapide, Familial, Stratégie), à remplir sur l'accueil (démarrage à froid) ou dans **Mon compte → Mes goûts**, où on peut aussi tout effacer.
@@ -71,7 +71,7 @@ Depuis l'accueil ou « Ce soir » : un membre décrit 1 à 8 invités, chacun pa
 - **Compte BGG** : dans « Mon compte », entrée « Compte BGG » (lier son pseudo, importer, délier). Une fois lié, « Synchroniser avec BGG » de « Ma ludothèque » reprend la collection.
 - **Ludothèque MyLudo** : bouton « Importer depuis MyLudo » de « Ma ludothèque » (`/ludotheque?import=myludo`). On dépose l'export CSV de sa ludothèque. MyLudo ne donne pas d'identifiant BGG : le fichier est rapproché du catalogue par le titre (avec ou sans sous-titre, sans accents ni ponctuation) et l'année d'édition. Une interface permet ensuite de **départager les homonymes**, de **chercher les jeux introuvables** ou de les laisser de côté. Les codes-barres de la colonne `EAN`, quand elle existe, sont conservés avec les jeux confirmés (voir `app/CLAUDE.md`, « Codes-barres »). Rien n'est ajouté avant la confirmation ; le fichier n'est pas conservé ; la note personnelle est reprise sans effacer une note existante.
 - **Parties MyLudo** : bouton « Importer mes parties MyLudo » de « Mes parties » (`/parties?import=myludo`). On dépose l'export CSV des parties ; les jeux sont rapprochés du catalogue (comme la collection), puis seules les parties des jeux confirmés entrent dans « Mes parties » (date, nombre de joueurs, lieu, commentaire ; l'avis découle de la note du jeu). Le même fichier peut être rejoué sans créer de doublon, ce qui permet de traiter les jeux douteux après coup.
-- **Ludothèque de l'association** : dans le panneau d'import de « Ma ludothèque », un administrateur choisit « La ludothèque de l'association » comme destination, puis importe un export MyLudo ou le compte BGG de l'association (pseudo obligatoire, jamais celui de l'administrateur). La liste est consultable et un jeu mal importé se retire. Elle alimente l'accueil et l'onglet « À l'association » de « À quoi on joue ».
+- **Ludothèque de l'association** : dans l'administration (`/admin/association`, « Ludothèque de l'asso »), un administrateur voit la liste, retire un jeu mal importé, ajoute un jeu à la main, importe un export MyLudo ou le compte BGG de l'association (pseudo obligatoire, jamais celui de l'administrateur). Elle alimente l'accueil et l'onglet « À l'association » de « À quoi on joue ».
 - L'ancienne adresse `/importer?onglet=bgg|myludo|parties` redirige vers ces emplacements.
 
 ### Recommandations personnalisées (page « À quoi on joue »)
