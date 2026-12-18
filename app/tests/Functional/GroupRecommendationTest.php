@@ -88,7 +88,7 @@ final class GroupRecommendationTest extends ApiTestCase
                 $bof = $id;
             }
             $this->conn()->executeStatement("INSERT INTO game_feedback (user_id, game_id, verdict, source, created_at) VALUES (?, ?, ?, 'user', NOW())", [$uid, $id, $verdict]);
-            if (!in_array($verdict, ['want_to_play', 'played_meh'], true)) {
+            if (!\in_array($verdict, ['want_to_play', 'played_meh'], true)) {
                 $ecartes[] = $id;
             }
         }
