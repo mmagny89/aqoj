@@ -173,7 +173,7 @@ export default function GroupPage() {
           )}
         </div>
 
-        {anyMember && (
+        {(
           <div role="group" aria-label={`Choisir un membre pour l’invité ${index + 1}`} className="flex flex-col gap-3">
             <h2 className="m-0 text-2xl">Un membre de la plateforme ?</h2>
             {active.member ? (
@@ -196,7 +196,13 @@ export default function GroupPage() {
                     )
                   })}
                 </ul>
-                {members?.length === 0 && <p className="m-0 text-stone-600">Aucun membre ne correspond.</p>}
+                {members?.length === 0 && (
+                  <p className="m-0 text-stone-600">
+                    {anyMember || memberQuery
+                      ? 'Aucun membre ne correspond.'
+                      : 'Aucun membre n’est encore proposable : chacun peut s’ajouter en donnant un nom affiché dans Mon compte, « Profil et sécurité ».'}
+                  </p>
+                )}
               </>
             )}
           </div>

@@ -101,8 +101,9 @@ describe('GroupPage (F24-S12)', () => {
     expect(getGroupRecommendation).toHaveBeenCalledWith({ guests: [{ memberId: 42 }, { memberId: 43 }] })
   })
 
-  it('masque la recherche de membres quand personne n’est proposable', async () => {
+  it('explique comment être proposable quand personne ne l’est encore', async () => {
     await renderPage()
-    expect(screen.queryByText('Un membre de la plateforme ?')).not.toBeInTheDocument()
+    expect(screen.getByText('Un membre de la plateforme ?')).toBeInTheDocument()
+    expect(await screen.findByText(/Aucun membre n’est encore proposable/)).toBeInTheDocument()
   })
 })
