@@ -76,12 +76,12 @@ class UserPreferenceService
     private function computeFamilyScores(User $user): array
     {
         $rows = $this->conn->fetchAllAssociative(
-            "SELECT family_key, SUM(points) AS score
+            'SELECT family_key, SUM(points) AS score
              FROM (
                  SELECT jsonb_array_elements_text(g.action_verbs::jsonb || g.audience_families::jsonb) AS family_key,
                         CASE WHEN r.rating >= 6 THEN (r.rating - 5) * 2 ELSE 0 END
                         + CASE WHEN ug.owned AND (r.rating IS NULL OR r.rating >= 5) THEN 1 ELSE 0 END AS points
-                 FROM (".self::RATED_OR_OWNED.") ug
+                 FROM ('.self::RATED_OR_OWNED.") ug
                  JOIN game g ON g.id = ug.game_id
                  LEFT JOIN user_game_rating_effective r ON r.user_id = ug.user_id AND r.game_id = ug.game_id
                  WHERE ug.user_id = ? AND (g.action_verbs::text != '[]' OR g.audience_families::text != '[]')
@@ -113,12 +113,12 @@ class UserPreferenceService
     private function computeTopCategories(User $user): array
     {
         $rows = $this->conn->fetchAllAssociative(
-            "SELECT cat, SUM(points) AS total
+            'SELECT cat, SUM(points) AS total
              FROM (
                  SELECT json_array_elements_text(g.categories) AS cat,
                         CASE WHEN r.rating >= 6 THEN (r.rating - 5) * 2 ELSE 0 END
                         + CASE WHEN ug.owned AND (r.rating IS NULL OR r.rating >= 5) THEN 1 ELSE 0 END AS points
-                 FROM (".self::RATED_OR_OWNED.") ug
+                 FROM ('.self::RATED_OR_OWNED.") ug
                  JOIN game g ON g.id = ug.game_id
                  LEFT JOIN user_game_rating_effective r ON r.user_id = ug.user_id AND r.game_id = ug.game_id
                  WHERE ug.user_id = ? AND g.categories::text != '[]'
