@@ -191,6 +191,32 @@ final class GameRatingTest extends ApiTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    /** F30-S09 : une note saisie crée le retour « j'ai aimé » / « bof », la note importée reprend la main à la suppression. */
+    public function testLaNoteSaisieCommandeLeRetourAutomatique(): void
+    {
+        $client = static::createClient();
+        $token = $this->register($client, 'note-s09@example.test');
+        $jeu = $this->creerJeu('Zzgr S09');
+        $uid = $this->uid('note-s09@example.test');
+        $retour = fn () => $this->conn()->fetchOne('SELECT verdict FROM game_feedback WHERE user_id = ? AND game_id = ? AND source = \'auto\'', [$uid, $jeu]);
+        $this->call($client, 'POST', '/api/sessions', ['gameId' => $jeu, 'playersCount' => 3, 'playedAt' => date('Y-m-d'), 'rating' => null], $token);
+        self::assertFalse($retour(), 'une partie sans note ne dit rien');
+
+        $this->call($client, 'PUT', "/api/games/$jeu/rating", ['rating' => 8.5], $token);
+        self::assertSame('played_liked', $retour());
+        $this->call($client, 'PUT', "/api/games/$jeu/rating", ['rating' => 3], $token);
+        self::assertSame('played_meh', $retour());
+
+        // Une note importée basse, une note saisie haute : la saisie décide, puis l'import reprend à la suppression.
+        $this->conn()->executeStatement('INSERT INTO user_game (user_id, game_id, bgg_user_rating) VALUES (?, ?, 9)', [$uid, $jeu]);
+        self::assertSame('played_meh', $retour(), 'la note saisie (3) prime sur l\'importée (9)');
+        $this->call($client, 'DELETE', "/api/games/$jeu/rating", token: $token);
+        self::assertSame('played_liked', $retour(), 'la note importée (9) redevient la note effective');
+
+        $this->conn()->executeStatement('UPDATE user_game SET bgg_user_rating = NULL WHERE user_id = ? AND game_id = ?', [$uid, $jeu]);
+        self::assertFalse($retour(), 'sans note, le retour automatique disparaît');
+    }
+
     private function conn(): Connection
     {
         return static::getContainer()->get(Connection::class);
