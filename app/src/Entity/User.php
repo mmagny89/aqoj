@@ -82,6 +82,10 @@ class User implements \JsonSerializable, UserInterface
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $passwordChangedAt = null;
 
+    /** Fin de l'accueil de première connexion (nom, visibilité, goûts) ; null tant qu'il reste à faire. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $onboardedAt = null;
+
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
@@ -121,6 +125,7 @@ class User implements \JsonSerializable, UserInterface
             'membershipValidUntil' => $this->membershipValidUntil?->format('Y-m-d'),
             'membershipExpired' => $this->membershipExpired,
             'emailVerified' => null !== $this->emailVerifiedAt,
+            'onboarded' => null !== $this->onboardedAt,
             'createdAt' => $this->createdAt->format('c'),
         ];
     }
@@ -188,6 +193,18 @@ class User implements \JsonSerializable, UserInterface
     public function markEmailVerified(): static
     {
         $this->emailVerifiedAt ??= new \DateTimeImmutable();
+
+        return $this;
+    }
+
+    public function isOnboarded(): bool
+    {
+        return null !== $this->onboardedAt;
+    }
+
+    public function markOnboarded(): static
+    {
+        $this->onboardedAt ??= new \DateTimeImmutable();
 
         return $this;
     }

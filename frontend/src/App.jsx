@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { lazyPage } from './utils/lazyPage'
 import { AuthProvider } from './context/AuthContext'
 import { MyGamesProvider } from './context/MyGamesContext'
@@ -64,6 +64,16 @@ function ImportRedirect() {
   return <Navigate to={IMPORT_TARGETS[params.get('onglet')] ?? IMPORT_TARGETS.myludo} replace />
 }
 
+/* Première connexion : tant que l'accueil n'est pas terminé, tout mène à /bienvenue (hors pages légales). */
+const OPEN_BEFORE_WELCOME = ['/bienvenue', '/mentions-legales', '/confidentialite']
+
+function WelcomeRedirect() {
+  const { user } = useAuth()
+  const { pathname } = useLocation()
+  if (user?.onboarded === false && !OPEN_BEFORE_WELCOME.includes(pathname)) return <Navigate to="/bienvenue" replace />
+  return null
+}
+
 function Members({ children }) {
   return <ProtectedRoute>{children}</ProtectedRoute>
 }
@@ -74,6 +84,7 @@ export default function App() {
       <MyGamesProvider>
         <AppShell>
           <Suspense fallback={<p role="status" className="px-4 py-12 text-center text-stone-600 sm:px-6 lg:px-10">Chargement…</p>}>
+          <WelcomeRedirect />
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/groupe" element={<Navigate to="/recommander?groupe=1" replace />} />

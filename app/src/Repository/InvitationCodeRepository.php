@@ -49,7 +49,7 @@ class InvitationCodeRepository extends ServiceEntityRepository
      * Consomme un usage du code, ou rien : un seul UPDATE, donc deux inscriptions simultanées sur le
      * dernier usage ne passent pas toutes les deux. À appeler dans la transaction qui crée le compte.
      *
-     * @return array{id: int, role: UserRole, dispense: bool}|null null si le code est inconnu, expiré, révoqué ou épuisé
+     * @return array{id: int, role: UserRole, dispense: bool, animator: bool}|null null si le code est inconnu, expiré, révoqué ou épuisé
      */
     public function consume(string $code): ?array
     {
@@ -57,11 +57,11 @@ class InvitationCodeRepository extends ServiceEntityRepository
             'UPDATE invitation_code SET used_count = used_count + 1
              WHERE code = :code AND revoked_at IS NULL AND used_count < max_uses
                AND (expires_at IS NULL OR expires_at > NOW())
-             RETURNING id, role, dispense_adhesion',
+             RETURNING id, role, dispense_adhesion, grants_animator',
             ['code' => self::normalize($code)],
         );
 
-        return false === $row ? null : ['id' => (int) $row['id'], 'role' => UserRole::from($row['role']), 'dispense' => (bool) $row['dispense_adhesion']];
+        return false === $row ? null : ['id' => (int) $row['id'], 'role' => UserRole::from($row['role']), 'dispense' => (bool) $row['dispense_adhesion'], 'animator' => (bool) $row['grants_animator']];
     }
 
     /**

@@ -113,6 +113,24 @@ class AccountController extends AbstractController
     }
 
     /**
+     * Fin de l'accueil de première connexion. Le nom affiché est le seul réglage obligatoire : les autres étapes
+     * (visibilité, envies, goûts) ont leurs propres routes et des valeurs prudentes par défaut.
+     */
+    #[Route('/api/user/onboarding', name: 'api_user_onboarding', methods: ['POST'])]
+    public function completeOnboarding(EntityManagerInterface $em): JsonResponse
+    {
+        $user = $this->currentUser();
+        if (null === $user->getDisplayName()) {
+            return $this->json(['error' => 'Choisissez d’abord un nom affiché.'], 422);
+        }
+
+        $user->markOnboarded();
+        $em->flush();
+
+        return $this->json(['user' => $user]);
+    }
+
+    /**
      * Changement de mot de passe : exige l'actuel (une session volée ne suffit pas à prendre le compte) et
      * révoque les autres sessions ; le jeton rendu garde celle-ci ouverte.
      */

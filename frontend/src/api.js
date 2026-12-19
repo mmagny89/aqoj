@@ -225,6 +225,7 @@ export const analyzeMyLudo = (csv) => request('/myludo/analyze', { method: 'POST
 export const analyzeMyLudoPlays = (csv) => request('/myludo/plays/analyze', { method: 'POST', body: JSON.stringify({ csv }) })
 export const importMyLudoPlays = (csv, mapping) => request('/myludo/plays/import', { method: 'POST', body: JSON.stringify({ csv, mapping }) })
 export const importMyLudo = (items, target = 'me') => request('/myludo/import', { method: 'POST', body: JSON.stringify({ items, target }) })
+export const completeOnboarding = () => request('/user/onboarding', { method: 'POST' })
 export const saveTaste = (families) => request('/user/taste', { method: 'PUT', body: JSON.stringify({ families }) })
 export const recomputeUserPreferences = () => request('/user/preferences/recompute', { method: 'POST' })
 
@@ -295,6 +296,8 @@ export const getAdminGame = (bggId) => request(`/admin/games/${bggId}`)
 export const getAdminUsers = (params) => request('/admin/users' + query(params))
 export const updateUserRole = (id, role) =>
   request(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify({ role }) })
+export const updateAccount = (id, patch) =>
+  request(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(patch) })
 export const getInvitations = () => request('/admin/invitations')
 export const createInvitation = (data) =>
   request('/admin/invitations', { method: 'POST', body: JSON.stringify(data) })

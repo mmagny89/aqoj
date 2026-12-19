@@ -33,6 +33,8 @@ final readonly class InvitationCreateCommand
         ?string $until = null,
         #[Option(description: "Dispense d'adhésion : le compte créé n'a pas à être adhérent")]
         bool $dispense = false,
+        #[Option(description: 'Le compte créé devient animateur')]
+        bool $animator = false,
     ): int {
         $parsed = UserRole::tryFrom($role);
         if (null === $parsed || $uses < 1 || '' === trim($label)) {
@@ -54,10 +56,11 @@ final readonly class InvitationCreateCommand
 
         $code = new InvitationCode($this->invitations->generateCode(), trim($label), $parsed, $uses, $expiresAt);
         $code->setDispenseAdhesion($dispense);
+        $code->setGrantsAnimator($animator);
         $this->em->persist($code);
         $this->em->flush();
 
-        $io->success(\sprintf('Code %s (%s, %d usage%s%s).', InvitationCodeRepository::format($code->getCode()), $parsed->label(), $uses, $uses > 1 ? 's' : '', $dispense ? ", dispense d'adhésion" : ''));
+        $io->success(\sprintf('Code %s (%s, %d usage%s%s).', InvitationCodeRepository::format($code->getCode()), $parsed->label(), $uses, $uses > 1 ? 's' : '', ($dispense ? ", dispense d'adhésion" : '').($animator ? ', animateur' : '')));
 
         return Command::SUCCESS;
     }

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { changePassword, deleteAccount, exportAccount, getUserPreferences } from '../api'
-import TasteForm, { TASTES_MAX } from '../components/TasteForm'
+import TasteGames from '../components/TasteGames'
+import { TASTES_MAX } from '../utils/verbes'
 import { ErrorMessage, PasswordField } from '../components/forms'
 import VoteHistory from '../components/VoteHistory'
 import ImportBggTab from '../components/ImportBggTab'
@@ -146,12 +147,12 @@ export default function AccountPage() {
       <section className="panel flex flex-col gap-3 p-5 sm:p-6" aria-labelledby="titre-gouts-compte">
         <h2 id="titre-gouts-compte" className="text-2xl">Mes goûts</h2>
         <p className="text-stone-600">
-          Les styles de jeu que vous aimez, jusqu'à {TASTES_MAX}. Ils orientent les suggestions de l'accueil, même sans compte BGG ni
-          historique de parties ; décochez tout pour les effacer.
+          Cochez les jeux que vous avez aimés : leurs styles (jusqu'à {TASTES_MAX}) orientent les suggestions de l'accueil, même sans
+          compte BGG ni historique de parties. Décochez tout pour effacer vos goûts.
         </p>
         {declared === null
           ? <p role="status" className="text-stone-600">Chargement…</p>
-          : <TasteForm initial={declared} allowEmpty labelledBy="titre-gouts-compte" />}
+          : <TasteGames declared={declared} allowEmpty labelledBy="titre-gouts-compte" />}
       </section>
           </>
         )}

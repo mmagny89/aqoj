@@ -51,8 +51,12 @@ abstract class ApiTestCase extends WebTestCase
      */
     protected function register(KernelBrowser $client, string $email, string $password = 'mot-de-passe-solide'): string
     {
-        $this->call($client, 'POST', '/api/auth/register', ['email' => $email, 'password' => $password, 'displayName' => 'Membre '.substr(md5($email), 0, 6)]);
-        static::getContainer()->get(Connection::class)->executeStatement('UPDATE app_user SET email_verified_at = NOW() WHERE email = ?', [$email]);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => $email, 'password' => $password]);
+        // L'inscription ne demande plus le nom : l'accueil de première connexion s'en charge, déjà fait ici.
+        static::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE app_user SET email_verified_at = NOW(), display_name = ?, onboarded_at = NOW() WHERE email = ?',
+            ['Membre '.substr(md5($email), 0, 6), $email],
+        );
 
         return $this->call($client, 'POST', '/api/auth/login', ['email' => $email, 'password' => $password])['token'] ?? '';
     }

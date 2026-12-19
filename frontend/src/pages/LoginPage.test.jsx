@@ -59,7 +59,6 @@ describe('Connexion et inscription', () => {
     getRegistrationConfig.mockResolvedValue({ mode: 'code' })
     apiRegister.mockResolvedValue({ verificationRequired: true })
     renderRoutes('/inscription')
-    await userEvent.type(await screen.findByLabelText(/Nom affiché/), 'Rox')
 
     const champ = await screen.findByLabelText(/Code d'invitation/)
     await userEvent.type(champ, 'ABCDE-FGHJK')
@@ -67,7 +66,7 @@ describe('Connexion et inscription', () => {
     await userEvent.type(screen.getByLabelText(/^Mot de passe/), 'mot-de-passe-solide')
     await userEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }))
 
-    expect(apiRegister).toHaveBeenCalledWith('a@example.test', 'mot-de-passe-solide', { code: 'ABCDE-FGHJK', displayName: 'Rox' })
+    expect(apiRegister).toHaveBeenCalledWith('a@example.test', 'mot-de-passe-solide', { code: 'ABCDE-FGHJK' })
     // Pas de session ouverte : l'adresse reste à confirmer.
     expect(await screen.findByRole('heading', { name: 'Vérifiez vos e-mails' })).toBeInTheDocument()
     expect(login).not.toHaveBeenCalled()
@@ -86,7 +85,6 @@ describe('Connexion et inscription', () => {
     getRegistrationConfig.mockResolvedValue({ mode: 'adhesion' })
     apiRegister.mockResolvedValue({ verificationRequired: true })
     renderRoutes('/inscription')
-    await userEvent.type(await screen.findByLabelText(/Nom affiché/), 'Rox')
 
     await userEvent.type(await screen.findByLabelText('E-mail'), 'a@example.test')
     // Tant qu'on n'y a pas touché, l'e-mail d'adhésion suit celui du compte.
@@ -95,7 +93,7 @@ describe('Connexion et inscription', () => {
     await userEvent.type(screen.getByLabelText(/^Numéro d'adhérent/), 'EDJ-0123')
     await userEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }))
 
-    expect(apiRegister).toHaveBeenCalledWith('a@example.test', 'mot-de-passe-solide', { membershipNumber: 'EDJ-0123', membershipEmail: 'a@example.test', displayName: 'Rox' })
+    expect(apiRegister).toHaveBeenCalledWith('a@example.test', 'mot-de-passe-solide', { membershipNumber: 'EDJ-0123', membershipEmail: 'a@example.test' })
     expect(screen.queryByLabelText(/Code d'invitation/)).not.toBeInTheDocument()
   })
 
@@ -103,7 +101,6 @@ describe('Connexion et inscription', () => {
     getRegistrationConfig.mockResolvedValue({ mode: 'adhesion' })
     apiRegister.mockResolvedValue({ verificationRequired: true })
     renderRoutes('/inscription')
-    await userEvent.type(await screen.findByLabelText(/Nom affiché/), 'Rox')
 
     await userEvent.type(await screen.findByLabelText('E-mail'), 'compte@example.test')
     await userEvent.clear(screen.getByLabelText(/^E-mail de votre adhésion/))
@@ -112,14 +109,13 @@ describe('Connexion et inscription', () => {
     await userEvent.type(screen.getByLabelText(/^Numéro d'adhérent/), 'EDJ-0123')
     await userEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }))
 
-    expect(apiRegister).toHaveBeenCalledWith('compte@example.test', 'mot-de-passe-solide', { membershipNumber: 'EDJ-0123', membershipEmail: 'adhesion@example.test', displayName: 'Rox' })
+    expect(apiRegister).toHaveBeenCalledWith('compte@example.test', 'mot-de-passe-solide', { membershipNumber: 'EDJ-0123', membershipEmail: 'adhesion@example.test' })
   })
 
   it('F11-S10 : « J’ai un code d’invitation » ouvre la voie du code, sans les champs d’adhésion', async () => {
     getRegistrationConfig.mockResolvedValue({ mode: 'adhesion' })
     apiRegister.mockResolvedValue({ verificationRequired: true })
     renderRoutes('/inscription')
-    await userEvent.type(await screen.findByLabelText(/Nom affiché/), 'Rox')
 
     await userEvent.click(await screen.findByRole('button', { name: "J'ai un code d'invitation" }))
     expect(screen.queryByLabelText(/^Numéro d'adhérent/)).not.toBeInTheDocument()
@@ -128,14 +124,13 @@ describe('Connexion et inscription', () => {
     await userEvent.type(screen.getByLabelText(/^Mot de passe/), 'mot-de-passe-solide')
     await userEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }))
 
-    expect(apiRegister).toHaveBeenCalledWith('a@example.test', 'mot-de-passe-solide', { code: 'ABCDE-FGHJK', displayName: 'Rox' })
+    expect(apiRegister).toHaveBeenCalledWith('a@example.test', 'mot-de-passe-solide', { code: 'ABCDE-FGHJK' })
   })
 
   it('F11-S10 : le message de refus est annoncé et lié aux champs d’adhésion', async () => {
     getRegistrationConfig.mockResolvedValue({ mode: 'adhesion' })
     apiRegister.mockRejectedValue(new Error('Numéro, e-mail ou adhésion non valides. Voir avec l’association.'))
     renderRoutes('/inscription')
-    await userEvent.type(await screen.findByLabelText(/Nom affiché/), 'Rox')
 
     await userEvent.type(await screen.findByLabelText('E-mail'), 'a@example.test')
     await userEvent.type(screen.getByLabelText(/^Mot de passe/), 'mot-de-passe-solide')
@@ -152,7 +147,6 @@ describe('Connexion et inscription', () => {
     apiRegister.mockResolvedValue({ verificationRequired: true })
     resendVerification.mockResolvedValue({})
     renderRoutes('/inscription')
-    await userEvent.type(await screen.findByLabelText(/Nom affiché/), 'Rox')
 
     await userEvent.type(screen.getByLabelText('E-mail'), 'a@example.test')
     await userEvent.type(screen.getByLabelText(/^Mot de passe/), 'mot-de-passe-solide')

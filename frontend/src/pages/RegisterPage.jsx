@@ -7,7 +7,6 @@ import ResendVerification from '../components/ResendVerification'
 const linkButton = 'inline-flex min-h-11 items-center px-1 font-bold text-brand-blue underline underline-offset-4'
 
 export default function RegisterPage() {
-  const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   // Numéro d'adhérent et e-mail d'adhésion : celui-ci reprend l'e-mail du compte tant qu'on n'y a pas touché.
@@ -42,7 +41,7 @@ export default function RegisterPage() {
       const extras = withMembership
         ? { membershipNumber: membershipNumber.trim(), membershipEmail: (membershipEmail ?? email).trim() }
         : { code: code.trim() }
-      await apiRegister(email, password, { ...extras, displayName: displayName.trim() })
+      await apiRegister(email, password, extras)
       setSent(true)
     } catch (err) {
       setError(err.message)
@@ -80,7 +79,6 @@ export default function RegisterPage() {
             Réservé aux adhérents d'Envie de jouer : indiquez votre numéro d'adhérent et l'e-mail de votre adhésion.
           </p>
         )}
-        <Field label="Nom affiché" hint="(2 à 30 caractères, visible des autres membres)" required maxLength={30} autoComplete="nickname" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
         <Field label="E-mail" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <PasswordField label="Mot de passe" hint="(8 caractères minimum)" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
         {withMembership && (

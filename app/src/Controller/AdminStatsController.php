@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[IsGranted('ROLE_ADMIN')]
+#[IsGranted('ROLE_ANIMATOR')]
 class AdminStatsController extends AbstractController
 {
     #[Route('/api/admin/stats', name: 'api_admin_stats', methods: ['GET'])]

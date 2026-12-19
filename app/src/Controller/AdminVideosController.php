@@ -12,7 +12,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /** F17 : file d'arbitrage des vidéos de règles. */
-#[IsGranted('ROLE_ADMIN')]
+#[IsGranted('ROLE_ANIMATOR')]
 #[Route('/api/admin/videos')]
 class AdminVideosController extends AbstractController
 {

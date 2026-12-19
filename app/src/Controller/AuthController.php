@@ -69,11 +69,6 @@ class AuthController extends AbstractController
             return $this->json(['error' => 'Le mot de passe doit contenir au moins 8 caractères.'], 422);
         }
 
-        $displayName = ExplainerController::cleanName($data['displayName'] ?? null);
-        if (null === $displayName) {
-            return $this->json(['error' => \sprintf('Le nom affiché doit compter de %d à %d caractères, sans adresse e-mail ni lien.', ExplainerController::NAME_MIN, ExplainerController::NAME_MAX)], 422);
-        }
-
         if ($userRepository->findByEmail($email)) {
             return $this->json(['error' => 'Un compte existe déjà avec cet e-mail.'], 409);
         }
@@ -115,7 +110,6 @@ class AuthController extends AbstractController
 
         $user = (new User())
             ->setEmail($email)
-            ->setDisplayName($displayName)
             ->setPasswordHash(password_hash($password, \PASSWORD_BCRYPT, ['cost' => 12]));
         if (null !== $membership) {
             $user->attachMembership($membership->number, $membership->validUntil);
@@ -135,6 +129,7 @@ class AuthController extends AbstractController
                         throw new \DomainException('Adhésion requise.');
                     }
                     $user->setRole($used['role'])
+                        ->setIsAnimator($used['animator'])
                         ->setMembershipExempt($used['dispense'])
                         ->setInvitationCode($em->getReference(InvitationCode::class, $used['id']));
                 }

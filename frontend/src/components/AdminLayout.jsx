@@ -17,11 +17,11 @@ const GROUPS = [
     label: 'Communauté et réglages',
     items: [
       { to: '/admin/membres', label: 'Membres' },
-      { to: '/admin/communaute', label: 'Communauté' },
+      { to: '/admin/communaute', label: 'Communauté', animator: true },
       { to: '/admin/mappings', label: 'Mappings', badgeKey: 'unmapped' },
       { to: '/admin/association', label: 'Ludothèque de l’asso' },
-      { to: '/admin/videos', label: 'Vidéos' },
-      { to: '/admin/codes-barres', label: 'Codes-barres', badgeKey: 'barcodes' },
+      { to: '/admin/videos', label: 'Vidéos', animator: true },
+      { to: '/admin/codes-barres', label: 'Codes-barres', badgeKey: 'barcodes', animator: true },
     ],
   },
   {
@@ -73,12 +73,12 @@ export default function AdminLayout() {
   const [barcodesPending, setBarcodesPending] = useState(null)
 
   const isAdmin = Boolean(user?.isAdmin)
-  // Un animateur n'entre que dans les pages marquées `animator` (les jeux repères) ; l'API `/api/admin` lui reste fermée.
+  // Un animateur n'entre que dans les pages marquées `animator` (jeux repères, vidéos de règles, codes-barres) ; l'API `/api/admin` lui reste fermée.
   const isAnimator = !isAdmin && Boolean(user?.isAnimator)
   useEffect(() => {
-    if (!isAdmin) return
+    if (!isAdmin && !isAnimator) return
     getAdminStats().then(setStats).catch(e => setError(e.message))
-  }, [isAdmin])
+  }, [isAdmin, isAnimator])
 
   if (!isAdmin && !isAnimator) return <Navigate to="/" replace />
 
