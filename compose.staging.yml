@@ -67,8 +67,9 @@ services:
   libretranslate:
     # Plafond de ressources : la traduction ralentit plutôt que d'écraser le site. Un dépassement mémoire
     # tue le conteneur (restart: unless-stopped) ; les descriptions restent alors en anglais, rien d'autre.
+    # 512 Mo : pic mesuré à 352 Mo (démarrage + texte de 2 000 caractères, LT_THREADS=1), sans OOM.
     cpus: ${LIBRETRANSLATE_CPUS:-0.5}
-    mem_limit: ${LIBRETRANSLATE_MEM:-1536m}
+    mem_limit: ${LIBRETRANSLATE_MEM:-512m}
     # Aucune capability n'est nécessaire : le service écoute le port 5000 sous un utilisateur sans privilège.
     # Vérifié : démarrage et contrôle de santé sous cap_drop: ALL (CapEff nul).
     cap_drop:
