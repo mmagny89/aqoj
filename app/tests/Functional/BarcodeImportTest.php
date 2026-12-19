@@ -14,8 +14,8 @@ final class BarcodeImportTest extends ApiTestCase
     private const CODE = '3760267990656';
     private const AUTRE_CODE = '3770000010510';
 
-    /** F25-S01 */
-    public function testUneLigneReconnueCreeUnLienValide(): void
+    /** F25-S01, durci : un membre ne lie jamais un code d'emblée, même quand le titre envoyé désigne bien le jeu. */
+    public function testUneLigneReconnueNeCreeQueDesPropositions(): void
     {
         $client = static::createClient();
         $token = $this->register($client, 'cb-nominal@example.test');
@@ -27,13 +27,29 @@ final class BarcodeImportTest extends ApiTestCase
 
         $this->importer($client, $token, [['gameId' => $jeu, 'codes' => $ligne['codes'], 'title' => $ligne['title'], 'subtitle' => $ligne['subtitle'], 'year' => $ligne['year']]]);
 
-        self::assertSame(['game_id' => $jeu, 'source' => 'myludo'], $this->lien(self::CODE));
-        self::assertSame(['game_id' => $jeu, 'source' => 'myludo'], $this->lien(self::AUTRE_CODE));
-        self::assertSame([], $this->propositions());
+        self::assertNull($this->lien(self::CODE));
+        self::assertNull($this->lien(self::AUTRE_CODE));
+        self::assertSame(
+            [['game_id' => $jeu, 'auteur' => 'cb-nominal@example.test'], ['game_id' => $jeu, 'auteur' => 'cb-nominal@example.test']],
+            $this->propositions(),
+        );
     }
 
-    /** F25-S01 : une ligne d'extension est rapprochée parmi les extensions. */
-    public function testUneExtensionReconnueCreeAussiUnLien(): void
+    /** Le titre vient du navigateur avec le code : un code choisi et le vrai titre d'un jeu ne valident rien. */
+    public function testUnCodeInventeAvecLeVraiTitreNeSeLiePasTouteSeul(): void
+    {
+        $client = static::createClient();
+        $token = $this->register($client, 'cb-faussaire@example.test');
+        $jeu = $this->jeu('Zzcb Cible');
+
+        $this->importer($client, $token, [$this->ligne($jeu, 'Zzcb Cible', self::AUTRE_CODE)]);
+
+        self::assertSame(0, $this->compter('game_barcode'));
+        self::assertCount(1, $this->propositions());
+    }
+
+    /** F25-S01 : une ligne d'extension reste une proposition. */
+    public function testUneExtensionReconnueNeCreeQuUneProposition(): void
     {
         $client = static::createClient();
         $token = $this->register($client, 'cb-extension@example.test');
@@ -41,7 +57,8 @@ final class BarcodeImportTest extends ApiTestCase
 
         $this->importer($client, $token, [['isExpansion' => true] + $this->ligne($jeu, 'Zzcb Extension')]);
 
-        self::assertSame($jeu, $this->lien(self::CODE)['game_id'] ?? null);
+        self::assertNull($this->lien(self::CODE));
+        self::assertCount(1, $this->propositions());
     }
 
     /** F25-S09 : une ligne « jeu de base » rapprochée à la main vers une extension homonyme n'est pas reconnue. */
@@ -118,7 +135,7 @@ final class BarcodeImportTest extends ApiTestCase
         $admin = $this->admin($client, 'cb-conflit-admin@example.test');
         $a = $this->jeu('Zzcb A');
         $b = $this->jeu('Zzcb B');
-        $this->importer($client, $membre, [$this->ligne($a, 'Zzcb A')]);
+        $this->importer($client, $admin, [$this->ligne($a, 'Zzcb A')], 'association');
 
         $this->importer($client, $membre, [$this->ligne($b, 'Zzcb B')]);
         self::assertSame($a, $this->lien(self::CODE)['game_id'] ?? null);
@@ -186,8 +203,8 @@ final class BarcodeImportTest extends ApiTestCase
         $this->importer($client, $token, $envoi);
 
         self::assertResponseIsSuccessful();
-        self::assertSame(1, $this->compter('game_barcode'));
-        self::assertCount(1, $this->propositions());
+        self::assertSame(0, $this->compter('game_barcode'));
+        self::assertCount(2, $this->propositions());
     }
 
     /** F25-S09 et critère « rapprochement à la main » */
@@ -224,8 +241,9 @@ final class BarcodeImportTest extends ApiTestCase
         self::assertSame(21, $bilan['added']);
         self::assertSame(20, $this->compter('barcode_proposal'));
 
-        // Le plafond ne retient pas les liens validés.
-        $this->importer($client, $token, [$this->ligne($this->jeu('Zzcb Hors Plafond'), 'Zzcb Hors Plafond')]);
+        // L'association n'est pas plafonnée, et ses liens ne passent pas par les propositions.
+        $admin = $this->admin($client, 'cb-plafond-admin@example.test');
+        $this->importer($client, $admin, [$this->ligne($this->jeu('Zzcb Hors Plafond'), 'Zzcb Hors Plafond')], 'association');
         self::assertSame(1, $this->compter('game_barcode'));
     }
 
