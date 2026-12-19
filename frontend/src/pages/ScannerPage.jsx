@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { lookupBarcode, proposeBarcode } from '../api'
 import BarcodeCapture from '../components/BarcodeCapture'
+import GameCard from '../components/GameCard'
 import GamePicker from '../components/GamePicker'
 import { ErrorMessage } from '../components/forms'
 
@@ -110,13 +111,9 @@ export default function ScannerPage() {
       {several && (
         <section aria-labelledby="titre-plusieurs" className="panel flex flex-col gap-3 p-5">
           <h2 id="titre-plusieurs" className="text-2xl">Plusieurs jeux pour ce code</h2>
-          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
             {several.map((game) => (
-              <li key={game.id}>
-                <Link to={`/games/${game.id}`} className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">
-                  {game.name}{game.yearPublished ? ` (${game.yearPublished})` : ''}
-                </Link>
-              </li>
+              <li key={game.id}><GameCard game={game} /></li>
             ))}
           </ul>
         </section>

@@ -85,7 +85,7 @@ describe('ScannerPage', () => {
     await type(CODE)
 
     expect(await screen.findByRole('link', { name: /Behind: Purple/ })).toHaveAttribute('href', '/games/8')
-    expect(screen.getByRole('link', { name: /^Behind \(2024\)/ })).toHaveAttribute('href', '/games/7')
+    expect(screen.getByRole('link', { name: /Behind(?!:)/ })).toHaveAttribute('href', '/games/7')
     expect(screen.queryByText(/^Fiche /)).not.toBeInTheDocument()
   })
 

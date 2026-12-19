@@ -175,5 +175,10 @@ export default function BarcodeCapture({ onCode, onStart, onStatus, onInvalid, c
     </section>
   )
 
-  return manualFirst ? <>{manualSection}{cameraSection}</> : <>{cameraSection}{manualSection}</>
+  // Côte à côte dès la largeur d'une tablette (gain de place), l'un sous l'autre sur téléphone.
+  return (
+    <div className="grid items-start gap-4 md:grid-cols-2">
+      {manualFirst ? <>{manualSection}{cameraSection}</> : <>{cameraSection}{manualSection}</>}
+    </div>
+  )
 }
