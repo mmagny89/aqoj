@@ -42,11 +42,13 @@ class AdminBarcodesController extends AbstractController
     #[Route('/proposals/{id}/approve', name: 'admin_barcodes_approve', requirements: ['id' => '\d{1,9}'], methods: ['POST'])]
     public function approve(int $id, Request $request): JsonResponse
     {
-        $replace = '' !== $request->getContent() && true === ($request->toArray()['replace'] ?? false);
+        $body = '' === $request->getContent() ? [] : $request->toArray();
+        $replace = true === ($body['replace'] ?? false);
+        $add = true === ($body['add'] ?? false);
 
-        return match ($this->barcodes->approve($id, $replace)) {
+        return match ($this->barcodes->approve($id, $replace, $add)) {
             BarcodeRepository::APPROVED => $this->json(['ok' => true]),
-            BarcodeRepository::CONFLICT => $this->json(['error' => 'Ce code est déjà lié à un autre jeu : confirmez le remplacement.'], 409),
+            BarcodeRepository::CONFLICT => $this->json(['error' => 'Ce code est déjà lié à un autre jeu : choisissez d’ajouter ce jeu (deux boîtes, un même code) ou de remplacer.'], 409),
             BarcodeRepository::GONE => $this->json(['error' => self::GONE], 404),
         };
     }
@@ -74,11 +76,13 @@ class AdminBarcodesController extends AbstractController
     #[Route('/links/{code}', name: 'admin_barcodes_relink', requirements: ['code' => '\d+'], methods: ['PUT'])]
     public function relink(string $code, Request $request, GameRepository $games): JsonResponse
     {
-        $gameId = $request->toArray()['gameId'] ?? null;
-        if (!\is_int($gameId) || $gameId < 1) {
+        $body = $request->toArray();
+        $gameId = $body['gameId'] ?? null;
+        $from = $body['from'] ?? null;
+        if (!\is_int($gameId) || $gameId < 1 || (null !== $from && (!\is_int($from) || $from < 1))) {
             return $this->json(['error' => 'gameId requis.'], 422);
         }
-        if (null === $games->find($gameId) || !$this->barcodes->relink($code, $gameId)) {
+        if (null === $games->find($gameId) || !$this->barcodes->relink($code, $gameId, $from)) {
             return $this->json(['error' => 'Lien ou jeu introuvable.'], 404);
         }
 
@@ -86,9 +90,12 @@ class AdminBarcodesController extends AbstractController
     }
 
     #[Route('/links/{code}', name: 'admin_barcodes_unlink', requirements: ['code' => '\d+'], methods: ['DELETE'])]
-    public function unlink(string $code): Response
+    public function unlink(string $code, Request $request): Response
     {
-        return $this->barcodes->unlink($code) ? new Response(status: 204) : $this->json(['error' => 'Lien introuvable.'], 404);
+        // `?gameId=` ne retire que le lien de ce jeu ; sans lui, tous les jeux du code.
+        $gameId = $request->query->has('gameId') ? $request->query->getInt('gameId') : null;
+
+        return $this->barcodes->unlink($code, $gameId) ? new Response(status: 204) : $this->json(['error' => 'Lien introuvable.'], 404);
     }
 
     /** @return array{id: int, name: string, year: ?int} */

@@ -38,12 +38,13 @@ class BarcodeController extends AbstractController
             return $this->json(['error' => self::INVALID], 422);
         }
 
-        $game = $this->linkedGame($normalized);
-        if (null === $game) {
+        $games = $this->linkedGames($normalized);
+        if ([] === $games) {
             return $this->json(['error' => 'Boîte inconnue.', 'barcode' => $normalized], 404);
         }
 
-        return $this->json(['barcode' => $normalized, 'game' => $this->card($game)]);
+        // `games` : un code peut porter plusieurs jeux (Behind et Behind: Purple) ; `game` = le premier, pour l'ancien format.
+        return $this->json(['barcode' => $normalized, 'game' => $games[0], 'games' => $games]);
     }
 
     #[Route('/proposals', name: 'barcode_propose', methods: ['POST'])]
@@ -59,9 +60,10 @@ class BarcodeController extends AbstractController
             return $this->json(['error' => 'Jeu introuvable.'], 422);
         }
 
-        $linked = $this->linkedGame($normalized);
-        if (null !== $linked) {
-            return $this->json(['error' => 'Ce code vient d’être validé.', 'game' => $this->card($linked)], 409);
+        // Un code déjà lié à d'autres jeux peut en recevoir un de plus (modération) ; seul un lien identique est refusé.
+        $linked = $this->linkedGames($normalized);
+        if ([] !== array_filter($linked, static fn (array $card): bool => $card['id'] === $gameId)) {
+            return $this->json(['error' => 'Ce code vient d’être validé.', 'game' => $linked[0], 'games' => $linked], 409);
         }
         // Déjà proposée : ni doublon, ni décompte.
         if ($this->barcodes->hasProposal($normalized, $gameId)) {
@@ -79,11 +81,18 @@ class BarcodeController extends AbstractController
         return new Response(status: 204);
     }
 
-    private function linkedGame(string $code): ?Game
+    /** @return list<array{id: int, name: string, yearPublished: ?int, imageUrl: ?string, isExpansion: bool, owned: bool}> */
+    private function linkedGames(string $code): array
     {
-        $gameId = $this->barcodes->linkedGames([$code])[$code] ?? null;
+        $cards = [];
+        foreach ($this->barcodes->linkedGames([$code])[$code] ?? [] as $gameId) {
+            $game = $this->games->find($gameId);
+            if (null !== $game) {
+                $cards[] = $this->card($game);
+            }
+        }
 
-        return null === $gameId ? null : $this->games->find($gameId);
+        return $cards;
     }
 
     /** @return array{id: int, name: string, yearPublished: ?int, imageUrl: ?string, isExpansion: bool, owned: bool} */

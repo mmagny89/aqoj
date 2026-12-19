@@ -101,19 +101,36 @@ final class BarcodeScanTest extends ApiTestCase
         self::assertSame([], $this->proposals());
     }
 
-    /** F26-S07 */
+    /** F26-S07 : le jeu proposé est déjà lié au code. */
     public function testUnCodeValideEntreTempsRend409AvecLeJeuValide(): void
     {
         $validated = $this->game('Zzscan A');
-        $chosen = $this->game('Zzscan B');
         $this->api('GET', self::CODE);
         $this->link($validated);
 
-        $data = $this->propose(self::CODE, $chosen);
+        $data = $this->propose(self::CODE, $validated);
 
         self::assertResponseStatusCodeSame(409);
         self::assertSame($validated, $data['game']['id']);
         self::assertSame([], $this->proposals());
+    }
+
+    /** Deux boîtes, un même code : un autre jeu se propose sur un code déjà lié, et le scan rend les deux jeux. */
+    public function testUnCodeDejaLiePeutRecevoirUnAutreJeu(): void
+    {
+        $validated = $this->game('Zzscan A');
+        $other = $this->game('Zzscan B');
+        $this->link($validated);
+
+        $this->propose(self::CODE, $other);
+
+        self::assertResponseStatusCodeSame(204);
+        self::assertCount(1, $this->proposals());
+
+        $this->link($other);
+        $data = $this->api('GET', self::CODE);
+        self::assertSame([$validated, $other], array_column($data['games'], 'id'));
+        self::assertSame($validated, $data['game']['id']);
     }
 
     /** F26-S08 */
