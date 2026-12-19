@@ -269,7 +269,7 @@ export default function HomePage() {
   const mineTabs = [
     wished.length > 0 && { id: 'envies', label: `Mes envies de jeu (${wished.length})`, content: (
       <>
-        <WishSharing />
+        <WishSharing compact />
         <p className="mb-4 mt-0 text-stone-600">Les jeux que vous aimeriez jouer. Une partie enregistrée sur un jeu le retire de cette liste.</p>
         <Carousel items={wished} label="Mes envies de jeu" feedback={feedback} />
       </>

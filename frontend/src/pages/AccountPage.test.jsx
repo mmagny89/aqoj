@@ -7,7 +7,7 @@ import AccountPage from './AccountPage'
 const logout = vi.fn()
 const login = vi.fn()
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { email: 'a@example.test' }, login, logout }) }))
-vi.mock('../api', () => ({ exportAccount: vi.fn(), deleteAccount: vi.fn(), changePassword: vi.fn(), getUserPreferences: vi.fn(), saveTaste: vi.fn(), getFeedbackHistory: vi.fn(), setGameFeedback: vi.fn(), clearGameFeedback: vi.fn(), importBgg: vi.fn(), getMe: vi.fn(), unlinkBgg: vi.fn(), getGroupProfile: vi.fn(() => Promise.resolve({ displayName: null, refused: false })), putGroupProfile: vi.fn() }))
+vi.mock('../api', () => ({ exportAccount: vi.fn(), deleteAccount: vi.fn(), changePassword: vi.fn(), getUserPreferences: vi.fn(), saveTaste: vi.fn(), getFeedbackHistory: vi.fn(), setGameFeedback: vi.fn(), clearGameFeedback: vi.fn(), importBgg: vi.fn(), getMe: vi.fn(), unlinkBgg: vi.fn(), getGroupProfile: vi.fn(() => Promise.resolve({ displayName: null, refused: false })), putGroupProfile: vi.fn(), getWishSharing: vi.fn(() => Promise.resolve({ enabled: false, displayName: null })), putWishSharing: vi.fn(), deleteWishSharing: vi.fn() }))
 import { changePassword, clearGameFeedback, deleteAccount, getFeedbackHistory, getUserPreferences, saveTaste, setGameFeedback } from '../api'
 
 const renderPage = (hash = '') => render(<MemoryRouter initialEntries={[`/compte${hash}`]}><AccountPage /></MemoryRouter>)

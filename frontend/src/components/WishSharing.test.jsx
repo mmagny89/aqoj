@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import WishSharing from './WishSharing'
 import { deleteWishSharing, getWishSharing, putWishSharing } from '../api'
 
@@ -51,5 +52,17 @@ describe('WishSharing (F32)', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Enregistrer' }))
     expect(await screen.findByText(/doit compter de 2 à 30/)).toBeInTheDocument()
+  })
+})
+
+describe('WishSharing compact', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('une ligne d’état et un lien vers Mon compte, sans le formulaire', async () => {
+    getWishSharing.mockResolvedValue({ enabled: true, displayName: 'Rox' })
+    render(<MemoryRouter><WishSharing compact /></MemoryRouter>)
+    expect(await screen.findByText(/sous le nom « Rox »/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Régler dans Mon compte' })).toHaveAttribute('href', '/compte#profil')
+    expect(screen.queryByRole('checkbox')).toBeNull()
   })
 })

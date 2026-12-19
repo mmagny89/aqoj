@@ -7,6 +7,7 @@ import { ErrorMessage, PasswordField } from '../components/forms'
 import VoteHistory from '../components/VoteHistory'
 import ImportBggTab from '../components/ImportBggTab'
 import GroupProfileForm from '../components/GroupProfileForm'
+import WishSharing from '../components/WishSharing'
 
 const TABS = [
   { id: 'votes', label: 'Mes votes' },
@@ -175,6 +176,11 @@ export default function AccountPage() {
       </section>
 
       <GroupProfileForm />
+
+      <section className="flex flex-col gap-2" aria-labelledby="titre-partage-envies">
+        <h2 id="titre-partage-envies" className="text-2xl">Partager mes envies de jeu</h2>
+        <WishSharing />
+      </section>
 
       <section className="panel flex flex-col gap-3 p-5 sm:p-6" aria-labelledby="titre-mdp">
         <h2 id="titre-mdp" className="text-2xl">Changer mon mot de passe</h2>

@@ -1,10 +1,12 @@
 import { useEffect, useId, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { deleteWishSharing, getWishSharing, putWishSharing } from '../api'
 import { ErrorMessage, Field } from './forms'
 
 /* Réglage de « Mes envies de jeu » (F32) : montrer mes envies aux autres membres sous un nom saisi. Décoché par défaut ;
-   décocher retire la visibilité sans toucher aux envies. Jamais l'adresse e-mail. */
-export default function WishSharing({ onChange }) {
+   décocher retire la visibilité sans toucher aux envies. Jamais l'adresse e-mail. Le réglage complet vit dans « Mon compte » ;
+   avec `compact`, les pages n'en gardent qu'une ligne d'état et le lien qui y mène. */
+export default function WishSharing({ onChange, compact = false }) {
   const [loaded, setLoaded] = useState(false)
   const [enabled, setEnabled] = useState(false)
   const [name, setName] = useState('')
@@ -49,6 +51,15 @@ export default function WishSharing({ onChange }) {
   }
 
   if (!loaded) return null
+
+  if (compact) {
+    return (
+      <p className="m-0 mb-4 text-stone-600">
+        {enabled ? `Vos envies sont visibles des autres membres sous le nom « ${name} ». ` : 'Vos envies ne sont pas montrées aux autres membres. '}
+        <Link to="/compte#profil" className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Régler dans Mon compte</Link>
+      </p>
+    )
+  }
 
   return (
     <form onSubmit={save} className="panel mb-4 flex flex-col gap-3 p-4" aria-label="Partage de mes envies">
