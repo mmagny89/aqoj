@@ -1,8 +1,19 @@
-# Portes qualite et deploiement.
+# Portes qualité et déploiement, économes en minutes Actions (compte gratuit : 2 000 par mois
+# pour les dépôts privés, chaque job étant arrondi à la minute supérieure) :
+#   - pull_request (hors brouillon) et push sur main : « Qualité — statique » et « Qualité — front »
+#     en parallèle, puis « Qualité — tests » après la porte statique (une porte rouge arrête la suivante,
+#     sans minute perdue) ;
+#   - « Image — build du stage prod » sur main, au lancement manuel, et sur une PR seulement si l'image
+#     change ;
+#   - « Parcours d'interface » (Playwright, @smoke) : lancement manuel seulement, le temps d'un premier
+#     essai concluant ; le parcours complet se joue en local avant la fusion (make avant-merge) ;
+#   - push sur develop : rien, sauf si DEPLOIEMENT_STAGING vaut « oui » (portes puis pré-production) ;
+#   - une modification limitée à docs/ et aux .md de la racine ne lance rien ;
+#   - « Portes qualité » reste l'unique contrôle à exiger par la protection de branche (GITHUB.md).
+# Contraintes d'infrastructure : .claude/rules/stack-conventions.md, §ci/qualite.
 #
-# Une porte = un job, nomme par ce qu'il prouve (skill ci-pipeline-standards).
-# Les portes s'enchainent par cout croissant, et celles qui ne se doivent rien
-# tournent en parallele. Contraintes d'infrastructure : section ci/qualite.
+# Le nom du workflow est le texte du badge du README (badges-readme.md) :
+# il est commun à tous les dépôts de l'agence et ne se renomme pas.
 name: Qualité et déploiement
 
 on:
@@ -26,22 +37,23 @@ permissions:
   contents: read
 
 # Le code applicatif vit dans app/, la racine ne porte que l'infrastructure
-# (section manifeste/fichiers). Le job de deploiement, qui ne fait aucun checkout, remet ce
-# chemin a la racine.
+# (section manifeste/fichiers). Les jobs qui ne travaillent pas dans app/ — front,
+# image, interface, déploiement — remettent ce chemin.
 defaults:
   run:
     working-directory: app
 
 env:
-  # Suit la BRANCHE de PHP_VERSION du .env racine — jamais plus recente que
-  # l'image de production. Toute montee de version touche les deux fichiers,
-  # plus le defaut de .github/actions/php/action.yml.
+  # La BRANCHE PHP de la stack, pas le correctif epingle dans le .env :
+  # setup-php ne prend que major.minor (voir .github/actions/php). Le
+  # correctif exact n'a pas de sens ici — le runner n'est pas l'image de
+  # production, il est amene au dernier correctif par "update: true".
   PHP_VERSION: '8.5'
 
   # La CI n'utilise pas Docker Compose : rien n'injecte les variables du
   # conteneur. Sans celles-ci, le post-install-cmd de Composer echoue sur
-  # « Environment variable not found », y compris dans les etapes qui ne
-  # touchent jamais la base.
+  # « Environment variable not found », y compris dans les portes qui ne
+  # touchent jamais la base. Lues aussi par outils/ci-local.sh (make check).
   APP_ENV: test
   DATABASE_URL: 'postgresql://app:app@127.0.0.1:5432/app?serverVersion=18&charset=utf8'
   MAILER_DSN: 'null://null'
@@ -57,65 +69,77 @@ env:
   VIDEOS_SYNC_CRON: '0 6 * * 1'
 
 jobs:
-  # --- Porte 1 — rien en amont : c'est la moins chere, elle garde les autres.
-  coherence:
-    name: Cohérence du dépôt
+  # Porte 1 : contrôles statiques, sans base ni service. Ils s'exécutent tous, même si l'un échoue,
+  # pour tout corriger en un passage ; la porte suivante n'attend que celle-ci verte. Un job par
+  # phase, pas par outil : chaque job refait l'installation et est facturé au moins une minute.
+  statique:
+    name: Qualité — statique
+    # push sur develop : utile seulement si la pré-production se déploie ; sinon la PR a déjà tout vérifié.
+    if: >-
+      github.event.pull_request.draft != true &&
+      (github.event_name != 'push' || github.ref != 'refs/heads/develop' || vars.DEPLOIEMENT_STAGING == 'oui')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      # « true » quand l'image a pu changer : décide du job image sur une PR.
+      image: ${{ steps.perimetre.outputs.image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Sur une PR, le commit de fusion et son premier parent : de quoi lister les fichiers touches.
+          fetch-depth: 2
+
+      - name: Perimetre de l'image
+        id: perimetre
+        working-directory: .
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ] || git diff --name-only HEAD^1 HEAD | grep -qE '^(docker/|frontend/|compose.*\.yml$|\.env$|app/composer\.(json|lock)$)'; then
+            echo "image=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "image=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: ./.github/actions/php
+        id: php
+
+      # Le runner et l'image suivent la meme branche : un ecart de branche explique
+      # « passe en local, echoue en CI » (style, analyse). Il se voit ici, sans faire echouer la porte.
+      - name: PHP du runner et PHP du .env
+        run: |
+          runner=$(php -r 'echo PHP_VERSION;')
+          declaree=$(sed -n 's/^PHP_VERSION=\([0-9.]*\).*/\1/p' ../.env | head -n1)
+          if [ -n "$declaree" ] && [ "${runner%.*}" != "${declaree%.*}" ]; then
+            echo "⚠ **PHP** — le runner est en $runner, le .env declare la branche $declaree : un ecart de style ou d'analyse entre le poste et la CI peut venir de la. Aligner la branche (PHP_BRANCHE, section manifeste/versions)." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::PHP du runner ($runner) d'une autre branche que PHP_VERSION du .env ($declaree)"
+          fi
 
       - name: Coherence de composer.json
         run: composer validate --strict --no-check-publish
 
       - name: Lints Symfony
+        if: ${{ !cancelled() && steps.php.outcome == 'success' }}
         run: |
           php bin/console lint:yaml config
           php bin/console lint:container
 
-  # --- Porte 2 — ne depend de rien : une vulnerabilite connue est vraie que
-  # le code soit bien indente ou non.
-  securite:
-    name: Audit des dépendances
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/php
-
       # Bloquant : « cmd || true » avalerait une vulnerabilite connue.
+      # `--abandoned=report` : un paquet abandonne est signale mais ne fait pas
+      # echouer la porte. Par defaut Composer sort en erreur dessus (audit.abandoned =
+      # fail), ce qui rougit la seule porte censee exiger une action le jour meme
+      # alors qu'aucune faille n'existe — constate sur doctrine/common, tire en
+      # transitif par doctrine/orm, sans remplacant propose.
       - name: Audit des dependances
-        run: composer audit
-
-  # --- Porte 3
-  style:
-    name: Style de code
-    needs: coherence
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/php
+        if: ${{ !cancelled() && steps.php.outcome == 'success' }}
+        run: composer audit --abandoned=report
 
       # Une porte ignoree doit se voir sans ouvrir le job : d'ou le resume
       # d'execution, lisible depuis la pull request.
       - name: Style du code
-        run: |
-          if [ -x vendor/bin/php-cs-fixer ]; then
-            vendor/bin/php-cs-fixer fix --dry-run --diff
-          else
-            echo "⊘ **Style de code** — PHP CS Fixer absent. L'activer : \`composer require --dev friendsofphp/php-cs-fixer\`" >> "$GITHUB_STEP_SUMMARY"
-            echo "PHP CS Fixer absent — porte ignoree."
-          fi
-
-  # --- Porte 4
-  analyse:
-    name: Analyse statique
-    needs: coherence
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/php
+        if: ${{ !cancelled() && steps.php.outcome == 'success' }}
+        run: vendor/bin/php-cs-fixer fix --dry-run --diff
 
       - name: Analyse statique
+        if: ${{ !cancelled() && steps.php.outcome == 'success' }}
         run: |
           # phpstan-symfony lit le conteneur compile en environnement dev, chemin fige dans
           # phpstan.neon. La CI tournant en APP_ENV=test, var/cache/dev n'existe pas sans ce rechauffage.
@@ -124,16 +148,8 @@ jobs:
           APP_DEBUG=1 php bin/console cache:warmup --env=dev
           vendor/bin/phpstan analyse --no-progress --error-format=github
 
-  # --- Porte 5 — frontieres entre couches ou modules.
-  frontieres:
-    name: Frontières du code
-    needs: coherence
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/php
-
       - name: Frontieres du code
+        if: ${{ !cancelled() && steps.php.outcome == 'success' }}
         run: |
           if [ -x vendor/bin/deptrac ] && [ -f deptrac.yaml ]; then
             vendor/bin/deptrac analyse --no-progress
@@ -142,49 +158,38 @@ jobs:
             echo "Deptrac non configure — porte ignoree."
           fi
 
-  # --- Porte 6 — la plus chere : elle attend que le code soit propre et
-  # analyse avant d'allumer une base de donnees.
-  tests:
-    name: Tests unitaires et d'intégration
-    needs: [style, analyse]
+  # Front (React) : indépendant du PHP, en parallèle de la porte statique.
+  frontend:
+    name: Qualité — front
+    if: >-
+      github.event.pull_request.draft != true &&
+      (github.event_name != 'push' || github.ref != 'refs/heads/develop' || vars.DEPLOIEMENT_STAGING == 'oui')
     runs-on: ubuntu-latest
-    # Suit POSTGRES_VERSION du .env racine, comme PHP_VERSION ci-dessus.
-    services:
-      database:
-        image: postgres:18-alpine
-        env:
-          POSTGRES_USER: app
-          POSTGRES_PASSWORD: app
-          POSTGRES_DB: app
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U app"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/php
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
 
-      # Les tests fonctionnels touchent la base : le schema de test (suffixe _test
-      # de Doctrine) se construit par les migrations, comme en production. Sans
-      # cette etape, tout test qui ecrit echoue sur « relation ... does not exist ».
-      - name: Base de test
-        run: |
-          php bin/console doctrine:database:create --env=test --if-not-exists --no-interaction
-          php bin/console doctrine:migrations:migrate --env=test --no-interaction
-
-      - name: Tests
-        run: vendor/bin/phpunit
-
-  # --- Porte 7 — job distinct, et non une etape de « tests » : la suite
-  # construit son schema sans passer par les migrations. Un job separe recoit
-  # une base neuve.
-  migrations:
-    name: Schéma et migrations
-    needs: coherence
+  # Porte 2 : tests sur une base neuve. Le schéma de test se construit par les migrations, comme en
+  # production : c'est aussi la preuve que les migrations se rejouent de zéro (l'ancien job
+  # « migrations » faisait la même chose sur une seconde base).
+  tests:
+    name: Qualité — tests
+    needs: statique
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # Suit POSTGRES_VERSION du .env racine, comme PHP_VERSION ci-dessus.
     services:
       database:
@@ -208,39 +213,91 @@ jobs:
       # SQL ecrites a la main et s'ecarte des mappings (colonne
       # user_game.bgg_user_rating hors entite, identifiants, index). A
       # rattraper avant de rendre ce controle bloquant.
-      - name: Migrations rejouees sur une base neuve
+      - name: Base de test migree
         run: |
-          # APP_ENV=test : Doctrine suffixe le nom de la base (app_test), que le service
-          # PostgreSQL ne cree pas.
-          php bin/console doctrine:database:create --if-not-exists --no-interaction
-          php bin/console doctrine:migrations:migrate --no-interaction
+          php bin/console doctrine:database:create --env=test --if-not-exists --no-interaction
+          php bin/console doctrine:migrations:migrate --env=test --no-interaction
 
-  # --- Front (React) : independant du PHP.
-  frontend:
-    name: Front (React)
+      - name: Tests
+        run: vendor/bin/phpunit
+
+  # Porte 3 : build du stage prod. L'image qui part en production se construit ici, sans être publiée : un
+  # Dockerfile cassé se voit avant le déploiement. Elle ne tourne que si l'image a pu changer (condition
+  # calculée dans « statique » : un job ignoré ne coûte rien, une étape sautée coûterait une minute).
+  image:
+    name: Image — build du stage prod
+    needs: [statique, tests]
+    if: github.event_name != 'pull_request' || needs.statique.outputs.image == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
-        working-directory: frontend
+        working-directory: .
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+
+      # Les ARG du Dockerfile qui ont une valeur dans le .env racine (PHP_VERSION, FRANKENPHP_VERSION, NODE_VERSION…)
+      # : une seule source de versions, sans liste à tenir ici.
+      - name: Versions du .env racine
+        id: versions
+        run: |
+          args=""
+          for a in $(sed -n 's/^ARG \([A-Z_]*\)$/\1/p' docker/php/Dockerfile | sort -u); do
+            v=$(sed -n "s/^$a=//p" .env | head -n1)
+            [ -n "$v" ] && args="$args$a=$v"$'\n'
+          done
+          { echo "args<<EOF"; printf '%s' "$args"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: docker build (stage prod)
+        uses: docker/build-push-action@v7
         with:
-          node-version: 26
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-      - run: npm audit --omit=dev --audit-level=high
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
+          context: .
+          file: docker/php/Dockerfile
+          target: prod
+          push: false
+          build-args: ${{ steps.versions.outputs.args }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # Porte 4 : parcours d'interface, @smoke seulement (court). Lancement manuel pour l'instant : le stack
+  # complet (worker, libretranslate, front Vite) n'a pas encore été démarré en CI. Une fois un essai
+  # concluant, élargir la condition comme dans le modèle (main, et PR touchant l'interface) et ajouter ce
+  # job à « portes ».
+  interface:
+    name: Parcours d'interface (smoke)
+    needs: [statique, tests]
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Le .env racine fixe l'utilisateur du poste de developpement ; le runner a le sien.
+      - name: Demarrer le stack de developpement
+        run: |
+          echo "USER_ID=$(id -u)" >> "$GITHUB_ENV"
+          echo "GROUP_ID=$(id -g)" >> "$GITHUB_ENV"
+          USER_ID=$(id -u) GROUP_ID=$(id -g) docker compose --profile frontend up -d --wait
+
+      - name: Parcours @smoke
+        run: outils/e2e.sh --smoke
+
+      - name: Journaux du stack en cas d'echec
+        if: failure()
+        run: docker compose --profile frontend logs --tail=200
 
   # --- Agregateur : un seul controle requis par la protection de branche.
   portes:
     name: Portes qualité
-    needs: [coherence, securite, style, analyse, frontieres, tests, migrations, frontend]
+    needs: [statique, frontend, tests, image]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     defaults:
       run:
         working-directory: .
@@ -260,93 +317,24 @@ jobs:
           esac
           echo "Toutes les portes qualite sont vertes."
 
-  deploiement-prod:
-    name: Deploiement
-    needs: portes
-    # Deux gardes cumulees, jamais une seule :
-    #   - la branche, et jamais une pull request : une PR d'un depot tiers
-    #     deploierait du code non relu ;
-    #   - la variable de depot DEPLOIEMENT_PROD, comparee a « oui ».
-    #     Absente, GitHub la rend comme une chaine vide et le job est
-    #     ignore : ne rien deployer est le defaut. Une variable plutot
-    #     qu'un secret — elle se lit dans un `if:`, sans rien de confidentiel.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOIEMENT_PROD == 'oui'
-    runs-on: ubuntu-latest
-
-    # Deux deploiements simultanes visent le meme stack sur l'hote : on
-    # attend son tour, on ne coupe jamais un deploiement en cours.
-    concurrency:
-      group: deploiement-${{ github.ref_name }}
-      cancel-in-progress: false
-
-    defaults:
-      run:
-        working-directory: .
-
-    steps:
-      # GitHub remplace un secret absent par une chaine vide sans rien
-      # signaler : ssh "@" produit alors une page d'usage illisible au lieu
-      # d'une erreur.
-      - name: Controler la presence des secrets
-        env:
-          HOTE: ${{ secrets.DEPLOIEMENT_HOTE }}
-          UTILISATEUR: ${{ secrets.DEPLOIEMENT_UTILISATEUR }}
-          CLE: ${{ secrets.DEPLOIEMENT_CLE_PRIVEE }}
-          EMPREINTES: ${{ secrets.DEPLOIEMENT_KNOWN_HOSTS }}
-        run: |
-          manquants=""
-          [ -n "$HOTE" ]        || manquants="$manquants DEPLOIEMENT_HOTE"
-          [ -n "$UTILISATEUR" ] || manquants="$manquants DEPLOIEMENT_UTILISATEUR"
-          [ -n "$CLE" ]         || manquants="$manquants DEPLOIEMENT_CLE_PRIVEE"
-          [ -n "$EMPREINTES" ]  || manquants="$manquants DEPLOIEMENT_KNOWN_HOSTS"
-          if [ -n "$manquants" ]; then
-            echo "Secrets manquants :$manquants" >&2
-            echo "Les poser avec : sh outils/installer-deploiement.sh projet prod" >&2
-            exit 1
-          fi
-
-      - name: Preparer SSH
-        env:
-          CLE: ${{ secrets.DEPLOIEMENT_CLE_PRIVEE }}
-          EMPREINTES: ${{ secrets.DEPLOIEMENT_KNOWN_HOSTS }}
-        run: |
-          mkdir -p ~/.ssh
-          printf '%s\n' "$CLE" > ~/.ssh/id_deploiement
-          chmod 600 ~/.ssh/id_deploiement
-          # Empreinte epinglee, jamais StrictHostKeyChecking=no : ce serait
-          # accepter n'importe quel serveur a cette adresse.
-          printf '%s\n' "$EMPREINTES" > ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/known_hosts
-
-      # La logique vit sur l'hote : la cle est restreinte a ce seul script
-      # par une forced command dans authorized_keys.
-      - name: Declencher le deploiement
-        env:
-          HOTE: ${{ secrets.DEPLOIEMENT_HOTE }}
-          UTILISATEUR: ${{ secrets.DEPLOIEMENT_UTILISATEUR }}
-        run: |
-          ssh -i ~/.ssh/id_deploiement \
-              -o IdentitiesOnly=yes \
-              -o BatchMode=yes \
-              "$UTILISATEUR@$HOTE" deployer
-
   deploiement-staging:
-    name: Deploiement - staging
+    name: Déploiement — staging
     needs: portes
-    # Deux gardes cumulees, jamais une seule :
-    #   - la branche, et jamais une pull request : une PR d'un depot tiers
-    #     deploierait du code non relu ;
-    #   - la variable de depot DEPLOIEMENT_STAGING, comparee a « oui ».
-    #     Absente, GitHub la rend comme une chaine vide et le job est
-    #     ignore : ne rien deployer est le defaut. Une variable plutot
-    #     qu'un secret — elle se lit dans un `if:`, sans rien de confidentiel.
+    # Deux gardes cumulees :
+    #   - jamais sur une pull request, ni depuis une autre branche : une PR
+    #     d'un depot tiers deploierait du code non relu ;
+    #   - la variable d'activation du depot. Absente, GitHub la rend comme
+    #     une chaine vide et le job est ignore : un depot qui ne deploie pas
+    #     garde le meme workflow sans rien livrer. Comparaison a « oui » et
+    #     non a « non vide », sinon DEPLOIEMENT_STAGING = non activerait le
+    #     deploiement.
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && vars.DEPLOIEMENT_STAGING == 'oui'
     runs-on: ubuntu-latest
 
     # Deux deploiements simultanes visent le meme stack sur l'hote : on
     # attend son tour, on ne coupe jamais un deploiement en cours.
     concurrency:
-      group: deploiement-${{ github.ref_name }}
+      group: deploiement-staging
       cancel-in-progress: false
 
     defaults:
@@ -383,17 +371,118 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$CLE" > ~/.ssh/id_deploiement
           chmod 600 ~/.ssh/id_deploiement
+          # Une cle illisible (collee sans ses lignes BEGIN/END, tronquee, ou la
+          # cle publique a la place) n'est pas presentee au serveur, qui repond
+          # alors seulement « Permission denied (publickey,password) » : on le
+          # dit ici, dans la seule etape ou la cause est encore visible.
+          ssh-keygen -y -f ~/.ssh/id_deploiement >/dev/null 2>&1 || {
+            echo "STAGING_DEPLOIEMENT_CLE_PRIVEE n'est pas une cle privee SSH lisible." >&2
+            echo "La recoller en entier, lignes BEGIN et END comprises : cat ~/.ssh/<projet>_<env>_actions" >&2
+            exit 1
+          }
+          # L'empreinte de la cle publique n'a rien de secret : elle se compare a
+          # celle du serveur (ssh-keygen -lf ~/.ssh/<projet>_<env>_actions.pub)
+          # pour verifier que le secret contient bien la cle autorisee, et non
+          # celle d'un autre projet.
+          echo "Empreinte de la cle de deploiement : $(ssh-keygen -y -f ~/.ssh/id_deploiement | ssh-keygen -lf - | cut -d' ' -f2)"
           # Empreinte epinglee, jamais StrictHostKeyChecking=no : ce serait
           # accepter n'importe quel serveur a cette adresse.
           printf '%s\n' "$EMPREINTES" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
       # La logique vit sur l'hote : la cle est restreinte a ce seul script
-      # par une forced command dans authorized_keys.
+      # par une forced command dans authorized_keys. L'environnement
+      # deploye est fige par cette forced command, pas par ce qui suit.
       - name: Declencher le deploiement
         env:
           HOTE: ${{ secrets.STAGING_DEPLOIEMENT_HOTE }}
           UTILISATEUR: ${{ secrets.STAGING_DEPLOIEMENT_UTILISATEUR }}
+        run: |
+          ssh -i ~/.ssh/id_deploiement \
+              -o IdentitiesOnly=yes \
+              -o BatchMode=yes \
+              "$UTILISATEUR@$HOTE" deployer
+
+  deploiement-prod:
+    name: Déploiement — prod
+    needs: portes
+    # Deux gardes cumulees :
+    #   - jamais sur une pull request, ni depuis une autre branche : une PR
+    #     d'un depot tiers deploierait du code non relu ;
+    #   - la variable d'activation du depot. Absente, GitHub la rend comme
+    #     une chaine vide et le job est ignore : un depot qui ne deploie pas
+    #     garde le meme workflow sans rien livrer. Comparaison a « oui » et
+    #     non a « non vide », sinon DEPLOIEMENT_PROD = non activerait le
+    #     deploiement.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOIEMENT_PROD == 'oui'
+    runs-on: ubuntu-latest
+
+    # Deux deploiements simultanes visent le meme stack sur l'hote : on
+    # attend son tour, on ne coupe jamais un deploiement en cours.
+    concurrency:
+      group: deploiement-prod
+      cancel-in-progress: false
+
+    defaults:
+      run:
+        working-directory: .
+
+    steps:
+      # GitHub remplace un secret absent par une chaine vide sans rien
+      # signaler : ssh "@" produit alors une page d'usage illisible au lieu
+      # d'une erreur.
+      - name: Controler la presence des secrets
+        env:
+          HOTE: ${{ secrets.DEPLOIEMENT_HOTE }}
+          UTILISATEUR: ${{ secrets.DEPLOIEMENT_UTILISATEUR }}
+          CLE: ${{ secrets.DEPLOIEMENT_CLE_PRIVEE }}
+          EMPREINTES: ${{ secrets.DEPLOIEMENT_KNOWN_HOSTS }}
+        run: |
+          manquants=""
+          [ -n "$HOTE" ]        || manquants="$manquants DEPLOIEMENT_HOTE"
+          [ -n "$UTILISATEUR" ] || manquants="$manquants DEPLOIEMENT_UTILISATEUR"
+          [ -n "$CLE" ]         || manquants="$manquants DEPLOIEMENT_CLE_PRIVEE"
+          [ -n "$EMPREINTES" ]  || manquants="$manquants DEPLOIEMENT_KNOWN_HOSTS"
+          if [ -n "$manquants" ]; then
+            echo "Secrets manquants :$manquants" >&2
+            echo "Les poser avec : sh outils/installer-deploiement.sh projet prod" >&2
+            exit 1
+          fi
+
+      - name: Preparer SSH
+        env:
+          CLE: ${{ secrets.DEPLOIEMENT_CLE_PRIVEE }}
+          EMPREINTES: ${{ secrets.DEPLOIEMENT_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$CLE" > ~/.ssh/id_deploiement
+          chmod 600 ~/.ssh/id_deploiement
+          # Une cle illisible (collee sans ses lignes BEGIN/END, tronquee, ou la
+          # cle publique a la place) n'est pas presentee au serveur, qui repond
+          # alors seulement « Permission denied (publickey,password) » : on le
+          # dit ici, dans la seule etape ou la cause est encore visible.
+          ssh-keygen -y -f ~/.ssh/id_deploiement >/dev/null 2>&1 || {
+            echo "DEPLOIEMENT_CLE_PRIVEE n'est pas une cle privee SSH lisible." >&2
+            echo "La recoller en entier, lignes BEGIN et END comprises : cat ~/.ssh/<projet>_<env>_actions" >&2
+            exit 1
+          }
+          # L'empreinte de la cle publique n'a rien de secret : elle se compare a
+          # celle du serveur (ssh-keygen -lf ~/.ssh/<projet>_<env>_actions.pub)
+          # pour verifier que le secret contient bien la cle autorisee, et non
+          # celle d'un autre projet.
+          echo "Empreinte de la cle de deploiement : $(ssh-keygen -y -f ~/.ssh/id_deploiement | ssh-keygen -lf - | cut -d' ' -f2)"
+          # Empreinte epinglee, jamais StrictHostKeyChecking=no : ce serait
+          # accepter n'importe quel serveur a cette adresse.
+          printf '%s\n' "$EMPREINTES" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      # La logique vit sur l'hote : la cle est restreinte a ce seul script
+      # par une forced command dans authorized_keys. L'environnement
+      # deploye est fige par cette forced command, pas par ce qui suit.
+      - name: Declencher le deploiement
+        env:
+          HOTE: ${{ secrets.DEPLOIEMENT_HOTE }}
+          UTILISATEUR: ${{ secrets.DEPLOIEMENT_UTILISATEUR }}
         run: |
           ssh -i ~/.ssh/id_deploiement \
               -o IdentitiesOnly=yes \
