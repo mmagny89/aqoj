@@ -425,18 +425,22 @@ class GameRepository extends ServiceEntityRepository
      */
     public function searchByName(string $query, int $limit = 200): array
     {
-        // Titre affiché (français si connu) et titre original, sans accents ni casse.
+        // Titre affiché (français si connu) et titre original, sans accents ni casse. f_unaccent() et les trois
+        // expressions du WHERE sont celles des index trigramme (Version20270111100000) : les modifier ensemble.
+        // Moins de 3 caractères : pas de trigramme, donc pas d'index. L'enveloppe f_unaccent() (appel SQL non
+        // inlinable) coûterait alors ~70 % de plus qu'unaccent() sur le parcours complet : on garde unaccent().
+        $ua = mb_strlen($query) < 3 ? 'unaccent' : 'f_unaccent';
         $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
             "SELECT id FROM game
-             WHERE unaccent(LOWER(name)) LIKE unaccent(LOWER(:q))
-                OR unaccent(LOWER(COALESCE(name_original, ''))) LIKE unaccent(LOWER(:q))
-                OR unaccent(LOWER(alt_names::text)) LIKE unaccent(LOWER(:q))
+             WHERE {$ua}(LOWER(name)) LIKE {$ua}(LOWER(:q))
+                OR {$ua}(LOWER(COALESCE(name_original, ''))) LIKE {$ua}(LOWER(:q))
+                OR {$ua}(LOWER(alt_names::text)) LIKE {$ua}(LOWER(:q))
              -- Le titre exact d'abord, puis ceux qui commencent par la saisie, puis le reste ;
              -- puis ceux qu'on ne trouve que par un nom alternatif ; à égalité, jeux de base avant extensions,
              -- puis note BGG décroissante
-             ORDER BY (unaccent(LOWER(name)) = unaccent(LOWER(:exact)) OR unaccent(LOWER(COALESCE(name_original, ''))) = unaccent(LOWER(:exact))) DESC,
-                      (unaccent(LOWER(name)) LIKE unaccent(LOWER(:prefix)) OR unaccent(LOWER(COALESCE(name_original, ''))) LIKE unaccent(LOWER(:prefix))) DESC,
-                      (unaccent(LOWER(name)) LIKE unaccent(LOWER(:q)) OR unaccent(LOWER(COALESCE(name_original, ''))) LIKE unaccent(LOWER(:q))) DESC,
+             ORDER BY ({$ua}(LOWER(name)) = {$ua}(LOWER(:exact)) OR {$ua}(LOWER(COALESCE(name_original, ''))) = {$ua}(LOWER(:exact))) DESC,
+                      ({$ua}(LOWER(name)) LIKE {$ua}(LOWER(:prefix)) OR {$ua}(LOWER(COALESCE(name_original, ''))) LIKE {$ua}(LOWER(:prefix))) DESC,
+                      ({$ua}(LOWER(name)) LIKE {$ua}(LOWER(:q)) OR {$ua}(LOWER(COALESCE(name_original, ''))) LIKE {$ua}(LOWER(:q))) DESC,
                       is_expansion ASC, rating_bgg DESC NULLS LAST
              LIMIT :limit",
             [
