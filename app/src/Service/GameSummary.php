@@ -6,6 +6,7 @@ namespace App\Service;
 
 use App\Entity\Game;
 use App\Entity\User;
+use App\Repository\GameRepository;
 
 /**
  * Résumé « en 30 secondes » d'une fiche (F14) : un gabarit PHP en français, calculé à la lecture à partir des colonnes
@@ -30,7 +31,10 @@ final class GameSummary
         'adresse' => 'teste son adresse et sa mémoire',
     ];
 
-    public function __construct(private readonly RecommendationService $recommendations)
+    public function __construct(
+        private readonly RecommendationService $recommendations,
+        private readonly GameRepository $games,
+    )
     {
     }
 
@@ -150,6 +154,20 @@ final class GameSummary
         return intdiv($minutes, 60).' h'.(0 === $rest ? '' : ' '.str_pad((string) $rest, 2, '0', \STR_PAD_LEFT));
     }
 
+    private function shareTheme(Game $game, ?Game $other): bool
+    {
+        if (null === $other) {
+            return false;
+        }
+        foreach (['getActionVerbs', 'getAudienceFamilies', 'getCategories', 'getMechanics'] as $getter) {
+            if ([] !== array_intersect($game->$getter(), $other->$getter())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Le jeu aimé du membre le plus proche (même mesure et même seuil que « parce que vous avez aimé… »), sinon le
      * voisin le mieux classé BGG, sinon rien.
@@ -160,7 +178,9 @@ final class GameSummary
     {
         if (null !== $user) {
             $liked = ($this->recommendations->explainer($user))($game)['liked'] ?? null;
-            if (null !== $liked) {
+            // Une similarité de 25 s'atteint par la seule proximité des chiffres (complexité, joueurs, durée) : sans verbe,
+            // famille, catégorie ni mécanique en commun, la phrase serait fausse (Behind → Welcome to your perfect Home).
+            if (null !== $liked && $this->shareTheme($game, $this->games->find($liked['id']))) {
                 return $liked;
             }
         }
