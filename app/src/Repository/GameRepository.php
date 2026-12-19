@@ -724,14 +724,15 @@ class GameRepository extends ServiceEntityRepository
     }
 
     /**
-     * Trouve des candidats similaires à un jeu de référence.
-     * Filtre sur les verbes d'action pour ne pas scanner toute la table.
+     * Présélectionne les candidats similaires à un jeu de référence : tout jeu qui partage au moins un verbe d'action,
+     * une mécanique ou une catégorie, classé par recouvrement pondéré (verbes 3, mécaniques 2, catégories 1) puis par
+     * note. Le classement final est fait par `RecommendationService::computeSimilarity` ; ici on ne coupe que sur le
+     * recouvrement, pour qu'un jeu très proche mais peu populaire ne soit pas écarté par 120 classiques.
      *
      * @return Game[]
      */
     public function findSimilarCandidates(Game $ref, int $limit = 30): array
     {
-        $families = $ref->getActionVerbs();
         $conn = $this->getEntityManager()->getConnection();
 
         $conditions = [
@@ -740,32 +741,41 @@ class GameRepository extends ServiceEntityRepository
             'g.rating_bgg IS NOT NULL',
             'g.rating_bgg >= 5.5',
             // Une fiche à dix votes affiche volontiers 10/10 : on ne propose pas un jeu qu'à peine quelqu'un a noté.
-            'g.users_rated >= 100',
+            'g.users_rated >= 300',
             'g.mechanics::text != \'[]\'',
         ];
-        $params = [];
-        $orderParams = [];
-        // Les jeux qui partagent le plus de familles passent d'abord (puis la note) : classés par la seule note,
-        // le lot se remplissait de grands classiques à peine apparentés.
-        // `0::int` et non `0` : un entier nu dans ORDER BY désigne une colonne par sa position (erreur 42P10).
-        $shared = '0::int';
 
-        if (!empty($families)) {
-            $jsonClauses = array_map(static fn ($k) => 'g.action_verbs::jsonb @> ?::jsonb', $families);
-            $conditions[] = '('.implode(' OR ', $jsonClauses).')';
-            foreach ($families as $key) {
-                $params[] = json_encode([$key]);
+        // [colonne, poids, valeurs du jeu de référence]
+        $axes = [
+            ['action_verbs', 3, $ref->getActionVerbs()],
+            ['mechanics', 2, $ref->getMechanics()],
+            ['categories', 1, $ref->getCategories()],
+        ];
+        $terms = [];
+        $params = [];
+        foreach ($axes as [$column, $weight, $values]) {
+            if ([] === $values) {
+                continue;
             }
-            $placeholders = implode(',', array_fill(0, \count($families), '?'));
-            $shared = "(SELECT COUNT(*) FROM jsonb_array_elements_text(g.action_verbs::jsonb) fam WHERE fam IN ({$placeholders}))";
-            $orderParams = array_values($families);
+            $in = implode(',', array_fill(0, \count($values), '?'));
+            $terms[] = "{$weight} * (SELECT COUNT(*) FROM jsonb_array_elements_text(g.{$column}::jsonb) v WHERE v IN ({$in}))";
+            array_push($params, ...array_values($values));
+        }
+        if ([] === $terms) {
+            // Aucun trait connu : retour à la note, comme avant.
+            $overlap = '0::int';
+        } else {
+            $overlap = implode(' + ', $terms);
+            $conditions[] = "({$overlap}) > 0";
+            // Les paramètres servent deux fois (condition, tri) : on les répète dans le même ordre.
+            $params = [...$params, ...$params];
         }
 
         $where = implode(' AND ', $conditions);
-
+        // `0::int` et non `0` : un entier nu dans ORDER BY désigne une colonne par sa position (erreur 42P10).
         $ids = $conn->fetchFirstColumn(
-            "SELECT g.id FROM game g WHERE {$where} ORDER BY {$shared} DESC, g.rating_bgg DESC NULLS LAST LIMIT ?",
-            [...$params, ...$orderParams, $limit]
+            "SELECT g.id FROM game g WHERE {$where} ORDER BY ({$overlap}) DESC, g.rating_bgg DESC NULLS LAST LIMIT ?",
+            [...$params, $limit]
         );
 
         if (empty($ids)) {

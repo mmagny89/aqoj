@@ -850,14 +850,15 @@ class RecommendationService
      */
     public function findSimilar(Game $ref, int $limit = 5): array
     {
-        $candidates = $this->gameRepository->findSimilarCandidates($ref, max(120, $limit * 12));
+        $candidates = $this->gameRepository->findSimilarCandidates($ref, max(400, $limit * 40));
 
         $scored = array_map(function (Game $candidate) use ($ref): array {
             $sim = $this->computeSimilarity($ref, $candidate);
             $rating = $this->bayesianRating($candidate->getRatingBgg(), $candidate->getUsersRated());
 
-            // La similarité décide ; la note ne fait que départager les ex-aequo.
-            $score = $sim * 100 + $rating * 0.5;
+            // La similarité décide, mais à proximité égale un jeu connu (log des votes) et bien noté passe devant : sans cela,
+            // des fiches de 100 votes aux mécaniques identiques éclipsent les jeux que le joueur reconnaîtra.
+            $score = $sim + 3 * log10(max(1, $candidate->getUsersRated() ?? 1)) + $rating * 0.5;
 
             $reason = $this->buildSimilarReason($ref, $candidate, $sim);
 
@@ -866,7 +867,7 @@ class RecommendationService
 
         // En dessous de 25 %, ce n'est plus « similaire » : mieux vaut en montrer moins.
         $scored = array_filter($scored, static fn ($r) => $r['similarity'] >= 25);
-        usort($scored, static fn ($a, $b) => [$b['similarity'], $b['_score']] <=> [$a['similarity'], $a['_score']]);
+        usort($scored, static fn ($a, $b) => $b['_score'] <=> $a['_score']);
 
         return \array_slice(
             array_map(static fn ($r) => ['game' => $r['game'], 'similarity' => $r['similarity'], 'reason' => $r['reason']], $scored),
