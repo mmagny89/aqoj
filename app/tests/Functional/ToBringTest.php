@@ -145,11 +145,11 @@ final class ToBringTest extends ApiTestCase
         self::assertSame([], $this->liste($client, $b));
 
         for ($i = 1; $i <= 25; ++$i) {
-            $email = sprintf('tb-s07-%02d@example.test', $i);
+            $email = \sprintf('tb-s07-%02d@example.test', $i);
             // Limiteur d'inscription : 5 par heure et par adresse.
             static::getContainer()->get('cache.rate_limiter')->clear();
             $this->register($client, $email);
-            $this->souhaite($email, $x, sprintf('Membre %02d', $i));
+            $this->souhaite($email, $x, \sprintf('Membre %02d', $i));
         }
         $liste = $this->liste($client, $b);
 
