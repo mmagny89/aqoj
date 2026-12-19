@@ -368,9 +368,9 @@ export default function LibraryPage() {
               type="button"
               aria-pressed={subTab === s.key}
               onClick={() => setSubTab(s.key)}
-              className="chip chip-type"
+              className="chip chip-sm chip-type"
             >
-              {subTab === s.key && <CheckIcon aria-hidden="true" width={18} height={18} className="mr-1.5" />}
+              {subTab === s.key && <CheckIcon aria-hidden="true" width={14} height={14} className="mr-1" />}
               {s.label}
               {s.count != null && <span className="ml-2 text-sm opacity-80">{s.count}</span>}
             </button>
