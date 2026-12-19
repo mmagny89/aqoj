@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Repository\GameRepository;
+use App\Repository\UserGameRepository;
+use App\Service\ProfileCache;
 use App\Service\RecommendationService;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -28,7 +30,7 @@ class GameFeedbackController extends AbstractController
     public const VERDICTS = ['not_interested', 'played_meh', 'want_to_play', 'played_liked'];
 
     #[Route('/api/games/{id}/feedback', name: 'api_game_feedback_put', requirements: ['id' => '\d+'], methods: ['PUT'])]
-    public function put(int $id, Request $request, Connection $connection): JsonResponse
+    public function put(int $id, Request $request, Connection $connection, ProfileCache $profileCache): JsonResponse
     {
         $user = $this->appUser();
         if (!$user) {
@@ -50,6 +52,7 @@ class GameFeedbackController extends AbstractController
              ON CONFLICT (user_id, game_id) DO UPDATE SET verdict = EXCLUDED.verdict, created_at = NOW(), source = 'user'",
             [$user->getId(), $id, $verdict],
         );
+        $profileCache->forget((int) $user->getId());
 
         return $this->json(['gameId' => $id, 'verdict' => $verdict]);
     }
@@ -92,19 +95,31 @@ class GameFeedbackController extends AbstractController
      * `source` dit si le vote vient d'un clic (`user`) ou des parties et des notes (`auto`).
      */
     #[Route('/api/user/feedback', name: 'api_user_feedback', methods: ['GET'])]
-    public function history(Connection $connection, GameRepository $games): JsonResponse
+    public function history(Request $request, Connection $connection, GameRepository $games): JsonResponse
     {
         $user = $this->appUser();
         if (!$user) {
             return $this->json(['error' => 'Authentification requise.'], 401);
         }
 
+        // Pagination par 50 ; `verdict` filtre. `counts` donne le décompte de chaque verdict (les pastilles de filtre).
+        $verdict = $request->query->getString('verdict');
+        $verdict = \in_array($verdict, self::VERDICTS, true) ? $verdict : null;
+        $limit = max(1, min(100, $request->query->getInt('limit', 50)));
+        $offset = max(0, $request->query->getInt('offset', 0));
+
+        $counts = array_fill_keys(self::VERDICTS, 0);
+        foreach ($connection->fetchAllKeyValue('SELECT verdict, COUNT(*) FROM game_feedback WHERE user_id = ? GROUP BY verdict', [$user->getId()]) as $v => $n) {
+            $counts[$v] = (int) $n;
+        }
+        $total = null === $verdict ? array_sum($counts) : $counts[$verdict] ?? 0;
+
         $rows = $connection->fetchAllAssociative(
-            'SELECT game_id, verdict, source, created_at FROM game_feedback WHERE user_id = ? ORDER BY created_at DESC, game_id LIMIT 500',
-            [$user->getId()],
+            'SELECT game_id, verdict, source, created_at FROM game_feedback WHERE user_id = ?'.(null === $verdict ? '' : ' AND verdict = ?').' ORDER BY created_at DESC, game_id LIMIT ? OFFSET ?',
+            [...[$user->getId()], ...(null === $verdict ? [] : [$verdict]), $limit, $offset],
         );
         if ([] === $rows) {
-            return $this->json([]);
+            return $this->json(['items' => [], 'total' => $total, 'counts' => $counts]);
         }
 
         $byId = [];
@@ -120,7 +135,7 @@ class GameFeedbackController extends AbstractController
             }
         }
 
-        return $this->json($out);
+        return $this->json(['items' => $out, 'total' => $total, 'counts' => $counts]);
     }
 
     /**
@@ -149,12 +164,22 @@ class GameFeedbackController extends AbstractController
             'SELECT DISTINCT game_id FROM association_recommendation WHERE recipient_id IS NULL AND expires_at > NOW() ORDER BY game_id',
         ));
 
-        return $this->json(['owned' => $owned, 'verdicts' => $verdicts, 'recommended' => $recommended]);
+        // Notes : celles du membre (effectives) et la moyenne de l'asso par jeu, pour les pastilles des cartes.
+        $ratings = [];
+        foreach ($connection->fetchAllAssociative('SELECT game_id, rating::double precision AS rating FROM user_game_rating_effective WHERE user_id = ?', [$user->getId()]) as $row) {
+            $ratings[(string) $row['game_id']] = (float) $row['rating'];
+        }
+        $platform = [];
+        foreach ($connection->fetchAllAssociative('SELECT game_id, ROUND(AVG(rating), 1)::double precision AS average, COUNT(*) AS n FROM user_game_rating_effective GROUP BY game_id HAVING COUNT(*) >= '.UserGameRepository::PLATFORM_RATING_MIN_VOTES) as $row) {
+            $platform[(string) $row['game_id']] = ['average' => (float) $row['average'], 'count' => (int) $row['n']];
+        }
+
+        return $this->json(['owned' => $owned, 'verdicts' => $verdicts, 'recommended' => $recommended, 'ratings' => (object) $ratings, 'platform' => (object) $platform]);
     }
 
     /** Annule le retour : le jeu peut de nouveau être proposé. Sans effet s'il n'y en avait pas. */
     #[Route('/api/games/{id}/feedback', name: 'api_game_feedback_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
-    public function delete(int $id, Connection $connection): Response
+    public function delete(int $id, Connection $connection, ProfileCache $profileCache): Response
     {
         $user = $this->appUser();
         if (!$user) {
@@ -162,6 +187,7 @@ class GameFeedbackController extends AbstractController
         }
 
         $connection->executeStatement('DELETE FROM game_feedback WHERE user_id = ? AND game_id = ?', [$user->getId(), $id]);
+        $profileCache->forget((int) $user->getId());
 
         return new Response(null, Response::HTTP_NO_CONTENT);
     }

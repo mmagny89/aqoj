@@ -56,7 +56,7 @@ final class CsvParser
                 'subtitle' => $cell($record, 'Sous-titre'),
                 'year' => $year >= 1000 && $year <= 2100 ? $year : null,
                 'type' => $type,
-                'isExpansion' => str_contains($type, 'expan') || str_contains($type, 'extens'),
+                'isExpansion' => str_contains($type, 'expan') || str_contains($type, 'extens') || str_contains($type, 'promo'),
                 'publisher' => $cell($record, 'Éditeur(s)'),
                 'players' => $cell($record, 'Joueur(s)'),
                 'duration' => $cell($record, 'Durée'),

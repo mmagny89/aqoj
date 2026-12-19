@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[IsGranted('ROLE_ADMIN')]
+#[IsGranted('ROLE_ANIMATOR')]
 class AdminStatsController extends AbstractController
 {
     #[Route('/api/admin/stats', name: 'api_admin_stats', methods: ['GET'])]
@@ -74,7 +74,7 @@ class AdminStatsController extends AbstractController
                 COUNT(DISTINCT user_id)                              AS users_with_games,
                 ROUND(AVG(per_user.cnt), 1)                         AS avg_per_user,
                 MAX(per_user.cnt)                                    AS max_per_user,
-                COUNT(*) FILTER (WHERE bgg_user_rating IS NOT NULL)  AS rated_links
+                (SELECT COUNT(*) FROM user_game_rating_effective)    AS rated_links
             FROM user_game
             LEFT JOIN (
                 SELECT user_id, COUNT(*) AS cnt FROM user_game GROUP BY user_id
@@ -130,6 +130,7 @@ class AdminStatsController extends AbstractController
             ) sub
             LEFT JOIN theme_mapping tm ON tm.bgg_category = sub.category
             WHERE tm.bgg_category IS NULL
+              AND sub.category NOT IN ('Expansion for Base-game', 'Fan Expansion', 'Third-party Expansion')
         ");
 
         return $this->json([

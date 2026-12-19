@@ -4,7 +4,7 @@ import { verifyEmail } from '../api'
 import { useAuth } from '../context/AuthContext'
 import { AuthCard } from '../components/forms'
 
-/** Page du lien reçu par e-mail : confirme l'adresse, puis ouvre la session. */
+/** Page du lien reçu par e-mail : confirme l'adresse, puis ouvre la session et mène à l'étape des jeux repères. */
 export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams()
   const token = searchParams.get('jeton') ?? ''
@@ -22,7 +22,7 @@ export default function VerifyEmailPage() {
       .then(data => {
         login(data.token, data.user)
         setState('done')
-        navigate('/', { replace: true })
+        navigate('/bienvenue', { replace: true })
       })
       .catch(e => {
         setError(e.message)

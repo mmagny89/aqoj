@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
-import { getAssociationGames, removeAssociationGame } from '../api'
+import { addAssociationGame, getAssociationGames, removeAssociationGame } from '../api'
+import GamePicker from './GamePicker'
 import { ErrorMessage } from './forms'
 
-/** Ce que contient la ludothèque de l'association (administrateurs) : lecture, et retrait d'un jeu mal importé. */
+/** Ludothèque de l'association (administrateurs) : lecture, ajout d'un jeu à la main et retrait d'un jeu mal importé. */
 export default function AssociationLibraryPanel({ refreshKey = 0 }) {
   const [data, setData]   = useState(null)
   const [error, setError] = useState(null)
+  const [picked, setPicked] = useState(null)
+  const [version, setVersion] = useState(0)
 
   useEffect(() => {
     let current = true
@@ -13,7 +16,22 @@ export default function AssociationLibraryPanel({ refreshKey = 0 }) {
       .then(result => { if (current) setData(result) })
       .catch(err => { if (current) setError(err.message || 'Impossible de charger la ludothèque.') })
     return () => { current = false }
-  }, [refreshKey])
+  }, [refreshKey, version])
+
+  // Choisir un jeu l'ajoute aussitôt ; la liste se relit.
+  const add = async (game) => {
+    setPicked(game)
+    if (!game) return
+    setError(null)
+    try {
+      await addAssociationGame(game.id)
+      setData(null)
+      setVersion(v => v + 1)
+    } catch (err) {
+      setError(err.message || 'Impossible d’ajouter ce jeu.')
+    }
+    setPicked(null)
+  }
 
   const remove = async (game) => {
     setError(null)
@@ -30,6 +48,7 @@ export default function AssociationLibraryPanel({ refreshKey = 0 }) {
       <h2 id="titre-asso" className="text-2xl">
         Ludothèque de l’association{data ? ` (${data.count} jeu${data.count > 1 ? 'x' : ''})` : ''}
       </h2>
+      <GamePicker key={version} value={picked} onChange={add} label="Ajouter un jeu à la main" />
       <ErrorMessage>{error}</ErrorMessage>
       {data && data.count === 0 && <p className="m-0 text-stone-600">Aucun jeu pour l’instant : importez un export MyLudo ou un compte BGG.</p>}
       {data && data.count > 0 && (

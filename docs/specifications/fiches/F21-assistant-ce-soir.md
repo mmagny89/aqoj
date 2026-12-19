@@ -1,6 +1,6 @@
 # F21 — Assistant « Ce soir »
 
-Statut : livrée · Taille : M · Dépend de : F00
+Statut : supprimée le 2026-12-18 (remplacée par F24 dans `/recommander`, voir `docs/pilotage/decisions.md`) · Taille : M · Dépend de : F00
 
 ## Récit
 En tant que membre sur téléphone, je veux répondre à trois questions et recevoir trois jeux, afin de choisir quoi sortir sans régler de filtres.

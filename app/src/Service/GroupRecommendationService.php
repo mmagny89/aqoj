@@ -14,11 +14,13 @@ use Doctrine\DBAL\Connection;
  * identifiants de jeux ne passent jamais par une requête journalisée (voir `guestProfiles`).
  *
  * Profil d'un présent = ses verbes et familles (quatre au plus). Sa similarité avec un jeu (0 à 100) = la part de
- * son profil que le jeu porte. Un profil vide est laissé hors de la moyenne et du minimum : il ne change rien.
+ * son profil que le jeu porte. Un profil vide (invité aux goûts inconnus) est laissé hors de la moyenne et du minimum, et interdit « Plaît à tout le monde ».
  */
 class GroupRecommendationService
 {
-    public const MAX_RESULTS = 20;
+    public const MAX_RESULTS = 60;
+
+    public const SCOPES = ['collection', 'library', 'discover'];
 
     /** Similarité minimale de chaque présent pour « Plaît à tout le monde » : deux clés sur un profil de quatre. */
     private const EVERYONE_MIN_SIMILARITY = 50;
@@ -53,7 +55,10 @@ class GroupRecommendationService
      */
     public function guestProfiles(array $guests): ?array
     {
-        $ids = array_values(array_unique(array_merge(...$guests)));
+        $ids = array_values(array_unique(array_merge([], ...$guests)));
+        if ([] === $ids) {
+            return array_map(static fn (): array => [], $guests);
+        }
 
         /** @var \PDO $pdo */
         $pdo = $this->conn->getNativeConnection();
@@ -84,21 +89,41 @@ class GroupRecommendationService
 
     /**
      * @param list<list<string>> $guestProfiles
+     * @param string             $scope         `collection` (ludothèque du membre), `library` (association et membres) ou `discover` (catalogue)
+     * @param bool               $expansions    true : les extensions, sinon les jeux de base
+     * @param list<string>       $familyKeys    familles et verbes retenus (filtre, comme « À quoi on joue »)
+     * @param list<string>       $categoryKeys  catégories BGG retenues
      *
-     * @return list<array{game: Game, fit: ?string, everyone: bool}>
+     * @return array{items: list<array{game: Game, fit: ?string, everyone: bool}>, total: int}
      */
-    public function recommend(User $user, array $guestProfiles, int $players, ?int $maxTime, bool $library = true): array
-    {
+    public function recommend(
+        User $user,
+        array $guestProfiles,
+        int $players,
+        ?int $maxTime,
+        string $scope = 'library',
+        bool $expansions = false,
+        ?ContextFilters $context = null,
+        array $familyKeys = [],
+        array $categoryKeys = [],
+    ): array {
         $profiles = array_values(array_filter([$this->recommendations->memberProfile($user), ...$guestProfiles]));
+        // Un invité aux goûts inconnus (profil vide) est laissé hors du calcul : on ne peut pas dire que le jeu plaît à tous.
+        $unknownGuest = \in_array([], $guestProfiles, true);
 
         $games = $this->gameRepository->findDiscoverForRecommendation(
             $user,
             $players,
             $maxTime,
-            limit: $library ? self::LIBRARY_POOL : self::CATALOGUE_POOL,
-            excludeIds: $this->excludedIds($user),
-            baseGamesOnly: true,
-            library: $library,
+            familyKeys: $familyKeys,
+            categoryKeys: $categoryKeys,
+            context: $context,
+            limit: 'discover' === $scope ? self::CATALOGUE_POOL : self::LIBRARY_POOL,
+            excludeIds: $this->excludedIds($user, 'collection' === $scope),
+            baseGamesOnly: !$expansions,
+            library: 'library' === $scope,
+            collection: 'collection' === $scope,
+            expansionsOnly: $expansions,
         );
 
         $association = array_flip($this->conn->fetchFirstColumn('SELECT game_id FROM association_game'));
@@ -123,32 +148,42 @@ class GroupRecommendationService
             $ranked[] = [
                 'game' => $game,
                 'score' => $score,
-                'everyone' => [] !== $similarities && $minimum >= self::EVERYONE_MIN_SIMILARITY,
+                'everyone' => !$unknownGuest && [] !== $similarities && $minimum >= self::EVERYONE_MIN_SIMILARITY,
             ];
         }
 
         // À score égal, l'ordre de la requête (note BGG décroissante) est conservé : le tri de PHP est stable.
         usort($ranked, static fn (array $a, array $b): int => $b['score'] <=> $a['score']);
 
-        return array_map(
+        $total = \count($ranked);
+
+        return ['items' => array_map(
             static fn (array $r): array => [
                 'game' => $r['game'],
                 'fit' => \in_array($players, $r['game']->getBestPlayers() ?? [], true) ? "Idéal à {$players}" : null,
                 'everyone' => $r['everyone'],
             ],
             \array_slice($ranked, 0, self::MAX_RESULTS),
-        );
+        ), 'total' => $total];
     }
 
     /**
-     * Jeux écartés ou déjà joués par le membre (celui-là seul : ceux des invités sont inconnus).
+     * Jeux écartés ou déjà joués par le membre (celui-là seul : ceux des invités sont inconnus) ; `$onlyDismissed` : seulement les écartés.
      *
      * @return list<int>
      */
-    private function excludedIds(User $user): array
+    private function excludedIds(User $user, bool $onlyDismissed = false): array
     {
+        // Dans sa propre ludothèque, un jeu déjà joué reste jouable : seul un « pas intéressé » l'écarte.
+        if ($onlyDismissed) {
+            return array_map('intval', $this->conn->fetchFirstColumn(
+                "SELECT game_id FROM game_feedback WHERE user_id = ? AND verdict = 'not_interested'",
+                [$user->getId()],
+            ));
+        }
+
         return array_map('intval', $this->conn->fetchFirstColumn(
-            "SELECT game_id FROM game_feedback WHERE user_id = ? AND verdict IN ('not_interested', 'played_meh', 'played_liked')
+            "SELECT game_id FROM game_feedback WHERE user_id = ? AND verdict IN ('not_interested', 'played_liked')
              UNION
              SELECT game_id FROM game_session WHERE user_id = ?",
             [$user->getId(), $user->getId()],

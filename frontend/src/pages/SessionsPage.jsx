@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { getSessions, getSessionsSummary, getSessionsStats, createSession, deleteSession } from '../api'
-import { AddPlayIcon, UploadIcon } from '../components/icons'
+import { getSessions, getSessionsSummary, getSessionsStats, createSession, deleteSession, getGame } from '../api'
+import { AddPlayIcon, CloseIcon, UploadIcon } from '../components/icons'
 import IconButton from '../components/IconButton'
 import ImportPlaysTab from '../components/ImportPlaysTab'
 import GamePicker from '../components/GamePicker'
+import SessionGameRating from '../components/SessionGameRating'
 import { coverColor, initials } from '../components/GameCard'
 import { gameImage } from '../utils/game'
 
@@ -49,9 +50,12 @@ export default function SessionsPage() {
     game: null,
     playersCount: 4,
     rating: null,
+    gameRating: null,
     note: '',
     context: '',
   })
+  // Note effective du jeu choisi : `undefined` tant qu'elle n'est pas connue, `null` si le jeu n'est pas noté.
+  const [gameNote, setGameNote] = useState(undefined)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
   const [firstYear, setFirstYear] = useState(null)
@@ -132,6 +136,18 @@ export default function SessionsPage() {
     }
   }
 
+  const pickedId = form.game?.id
+  useEffect(() => {
+    setGameNote(undefined)
+    if (!pickedId) return undefined
+    let cancelled = false
+    // Lecture de la fiche par l'API du site : aucun appel externe.
+    getGame(pickedId)
+      .then((g) => { if (!cancelled) setGameNote(g?.myRating ?? null) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [pickedId])
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!form.game) return
@@ -142,13 +158,14 @@ export default function SessionsPage() {
         gameId: form.game.id,
         playersCount: Number(form.playersCount),
         rating: form.rating,
+        ...(gameNote === null && form.gameRating != null ? { gameRating: form.gameRating } : {}),
         note: form.note || null,
         context: form.context || null,
       })
       setSessions((prev) => [session, ...prev])
       refreshBilan()
       setShowForm(false)
-      setForm({ game: null, playersCount: 4, rating: null, note: '', context: '' })
+      setForm({ game: null, playersCount: 4, rating: null, gameRating: null, note: '', context: '' })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -203,7 +220,7 @@ export default function SessionsPage() {
         <section id="import-parties" className="panel flex flex-col gap-4 p-5 sm:p-6" aria-labelledby="titre-import-parties">
           <div className="flex items-start justify-between gap-3">
             <h2 id="titre-import-parties" className="m-0 text-2xl">Importer mes parties MyLudo</h2>
-            <button type="button" onClick={toggleImport} className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Fermer</button>
+            <button type="button" onClick={toggleImport} aria-label="Fermer" title="Fermer" className="-mr-2 inline-flex min-h-11 min-w-11 items-center justify-center text-brand-blue"><CloseIcon /></button>
           </div>
           <ImportPlaysTab onImported={afterImport} />
         </section>
@@ -213,7 +230,7 @@ export default function SessionsPage() {
         <section aria-labelledby="titre-form" className="panel p-5 sm:p-6">
           <h2 id="titre-form" className="mb-4 text-2xl">Enregistrer une partie</h2>
           <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-            <GamePicker value={form.game} onChange={(game) => setForm((f) => ({ ...f, game }))} />
+            <GamePicker value={form.game} onChange={(game) => setForm((f) => ({ ...f, game, gameRating: null }))} />
 
             <fieldset className="m-0 border-0 p-0">
               <legend className="mb-2 font-bold">Joueurs</legend>
@@ -232,8 +249,10 @@ export default function SessionsPage() {
               </div>
             </fieldset>
 
+            <SessionGameRating id="partie-page" current={gameNote} value={form.gameRating} onChange={(v) => setForm((f) => ({ ...f, gameRating: v }))} />
+
             <fieldset className="m-0 border-0 p-0">
-              <legend className="mb-2 font-bold">Votre avis</legend>
+              <legend className="mb-2 font-bold">Votre avis sur la partie</legend>
               <div className="flex flex-wrap items-center gap-2">
                 {RATINGS.map(({ value, label, style }) => (
                   <button

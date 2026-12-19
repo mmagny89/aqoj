@@ -58,6 +58,22 @@ class InvitationCode
         $this->createdAt = new \DateTimeImmutable();
     }
 
+    /** Le compte créé par ce code devient animateur (`is_animator`). Défaut : non. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $grantsAnimator = false;
+
+    public function isGrantsAnimator(): bool
+    {
+        return $this->grantsAnimator;
+    }
+
+    public function setGrantsAnimator(bool $grants): static
+    {
+        $this->grantsAnimator = $grants;
+
+        return $this;
+    }
+
     public function isDispenseAdhesion(): bool
     {
         return $this->dispenseAdhesion;

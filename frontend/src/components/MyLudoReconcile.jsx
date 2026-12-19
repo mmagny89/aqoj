@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import GamePicker from './GamePicker'
+import GameThumb from './GameThumb'
 
 export const formatNote = (n) => String(n).replace('.', ',')
 
@@ -29,6 +30,8 @@ export function RowTitle({ row }) {
 export function ReconcileRow({ row, choice, onChoose }) {
   const name = useId()
   const [searching, setSearching] = useState(row.status === 'unmatched')
+  // Les homonymes se montrent par huit, du plus proche au plus lointain.
+  const [visible, setVisible] = useState(8)
 
   return (
     <li className="panel flex flex-col gap-3 p-4">
@@ -37,13 +40,20 @@ export function ReconcileRow({ row, choice, onChoose }) {
       {row.status === 'ambiguous' && (
         <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
           <legend className="mb-1 font-bold">Plusieurs jeux portent ce nom : lequel est-ce ?</legend>
-          {row.candidates.map(game => (
-            <label key={game.id} className="flex min-h-11 cursor-pointer items-center gap-3">
+          {row.candidates.slice(0, visible).map(game => (
+            <label key={game.id} className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
               <input type="radio" name={name} checked={choice?.id === game.id}
-                onChange={() => { setSearching(false); onChoose(game) }} className="h-5 w-5 accent-brand-red" />
-              <span>{describeGame(game)}</span>
+                onChange={() => { setSearching(false); onChoose(game) }} className="h-5 w-5 shrink-0 accent-brand-red" />
+              <GameThumb game={game} className="size-20" />
+              <span className="min-w-0">{describeGame(game)}</span>
             </label>
           ))}
+          {row.candidates.length > visible && (
+            <button type="button" onClick={() => setVisible(v => v + 8)}
+              className="inline-flex min-h-11 items-center self-start px-2 font-bold text-brand-blue underline underline-offset-4">
+              Voir {Math.min(8, row.candidates.length - visible)} de plus
+            </button>
+          )}
           <label className="flex min-h-11 cursor-pointer items-center gap-3">
             <input type="radio" name={name} checked={searching}
               onChange={() => { setSearching(true); onChoose(null) }} className="h-5 w-5 accent-brand-red" />
@@ -80,10 +90,12 @@ export function MatchedRow({ row, choice, onChoose }) {
           <input type="checkbox" checked={choice !== null && !changing}
             onChange={(e) => onChoose(e.target.checked ? row.game : null)} disabled={changing}
             className="h-5 w-5 shrink-0 accent-brand-red" />
+          <GameThumb game={choice ?? row.game} />
           <span className="min-w-0 break-words">
             <strong>{row.title}</strong>
             {row.year ? <span className="text-stone-600"> ({row.year})</span> : null}
             <span className="text-stone-600"> → {describeGame(choice ?? row.game)}</span>
+            {row.remembered && <span className="badge ml-2 bg-cream">Déjà associé</span>}
           </span>
         </label>
         <button type="button" onClick={() => setChanging(v => !v)}

@@ -22,5 +22,8 @@ export const host = {
   address: env.VITE_HOST_ADDRESS || '61 Lordou Vironos Street, 6023 Larnaca, Chypre',
 }
 
+// Site de l'association (bouton de l'accueil des visiteurs, menu et pied de page).
+export const edjSite = { name: 'Envie de jouer', url: env.VITE_EDJ_SITE_URL || 'https://enviedejouer89.fr' }
+
 // Sous-traitant d'envoi des e-mails transactionnels.
 export const mailer = { name: 'Brevo', url: 'https://www.brevo.com' }

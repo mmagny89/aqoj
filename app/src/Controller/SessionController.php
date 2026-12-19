@@ -31,6 +31,17 @@ class SessionController extends AbstractController
         return \is_int($value) && abs($value) <= 2147483647;
     }
 
+    /** Un nombre JSON (jamais une chaîne ni un booléen) de 1 à 10, par demi-point : la règle de la note d'un jeu (F29). */
+    private static function isHalfPointRating(mixed $value): bool
+    {
+        if (!\is_int($value) && !\is_float($value)) {
+            return false;
+        }
+        $value = (float) $value;
+
+        return $value >= 1.0 && $value <= 10.0 && 0.0 === fmod($value * 2, 1.0);
+    }
+
     #[Route('/api/sessions', name: 'api_sessions_list', methods: ['GET'])]
     public function list(
         Request $request,
@@ -116,12 +127,14 @@ class SessionController extends AbstractController
 
         // Types et bornes : une valeur hors plage ou d'un autre type est refusée, jamais écrite ni source d'un 500.
         $rating = $data['rating'] ?? null;
+        $gameRating = $data['gameRating'] ?? null;
         $note = $data['note'] ?? null;
         $context = $data['context'] ?? null;
         $invalid = match (true) {
             !self::isWholeNumber($gameId) => 'gameId doit être un entier.',
             !self::isWholeNumber($playersCount) || (int) $playersCount < 1 || (int) $playersCount > self::MAX_PLAYERS => 'playersCount doit être un entier de 1 à '.self::MAX_PLAYERS.'.',
             null !== $rating && (!self::isWholeNumber($rating) || (int) $rating < 1 || (int) $rating > 5) => 'rating doit être un entier de 1 à 5.',
+            null !== $gameRating && !self::isHalfPointRating($gameRating) => 'gameRating doit être un nombre de 1 à 10, par demi-point.',
             null !== $note && (!\is_string($note) || mb_strlen($note) > self::MAX_NOTE) => 'note doit être un texte de '.self::MAX_NOTE.' caractères au plus.',
             null !== $context && (!\is_string($context) || mb_strlen($context) > 100) => 'context doit être un texte de 100 caractères au plus.',
             default => null,
@@ -159,11 +172,26 @@ class SessionController extends AbstractController
             $session->setPlayedAt($playedAt);
         }
 
-        $em->persist($session);
-        $em->flush();
+        // Partie et note du jeu ensemble, ou aucune (F31). La note n'est écrite que si le jeu n'a pas de note effective
+        // (saisie ou importée) : une note déjà là est ignorée sans erreur (course entre deux onglets), jamais écrasée.
+        $rated = $em->wrapInTransaction(static function () use ($em, $session, $user, $game, $gameRating): bool {
+            $em->persist($session);
+            $em->flush();
+            if (null === $gameRating) {
+                return false;
+            }
 
-        // Recalculer les préférences si la partie est aimée (signal pertinent)
-        if (5 === $session->getRating()) {
+            return 1 === $em->getConnection()->executeStatement(
+                'INSERT INTO game_rating (user_id, game_id, rating)
+                 SELECT :u, :g, :r
+                 WHERE NOT EXISTS (SELECT 1 FROM user_game_rating_effective WHERE user_id = :u AND game_id = :g)
+                 ON CONFLICT (user_id, game_id) DO NOTHING',
+                ['u' => $user->getId(), 'g' => $game->getId(), 'r' => (float) $gameRating],
+            );
+        });
+
+        // Recalculer les préférences si la partie est aimée ou si le jeu vient d'être noté (signaux pertinents)
+        if ($rated || 5 === $session->getRating()) {
             try {
                 $prefService->recompute($user);
             } catch (\Throwable) { /* non bloquant */

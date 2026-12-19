@@ -1,72 +1,41 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { ErrorMessage } from '../components/forms'
 import { useAuth } from '../context/AuthContext'
-import { getForgottenGems, getHomeRecommendations, getTonightRecommendations, getWishlist, saveTable } from '../api'
+import { getForgottenGems, getHomeDecades, getHomeRecommendations, getTonightRecommendations, getWishlist } from '../api'
 import GameCard from '../components/GameCard'
 import AssociationPicks, { useAssociationPicks } from '../components/AssociationPicks'
 import { FeedbackNotice } from '../components/GameFeedback'
 import { useGameFeedback } from '../hooks/useGameFeedback'
-import FilterRow from '../components/FilterRow'
 import { momentDeLaJournee } from '../utils/moment'
-import { DIFFICULTIES, storedDifficulty, storeDifficulty } from '../utils/difficulte'
-import { DiceIcon, DownloadIcon, SearchIcon, ShelfIcon } from '../components/icons'
+import { BagIcon, DiceIcon, DownloadIcon, SearchIcon, ShelfIcon, SparkIcon } from '../components/icons'
 
-const PLAYERS = [1, 2, 3, 4, 5, 6, 7, 8]
-const DURATIONS = [
-  { label: '≤ 15 min', value: 15 },
-  { label: '≤ 30 min', value: 30 },
-  { label: '≤ 1 h', value: 60 },
-  { label: '≤ 1 h 30', value: 90 },
-  { label: '≤ 2 h', value: 120 },
-  { label: '≤ 3 h', value: 180 },
-  { label: 'Peu importe', value: 240 },
+/* ── Bandeau d'accueil : titre et raccourcis vers les fonctionnalités ─── */
+const SHORTCUTS = [
+  { to: '/recommander', label: 'À quoi on joue', text: 'Des idées selon la table et le temps.', Icon: SparkIcon, accent: 'bg-brand-red' },
+  { to: '/rechercher', label: 'Explorer', text: 'Chercher un jeu, filtrer par style.', Icon: SearchIcon, accent: 'bg-brand-blue text-paper' },
+  { to: '/ludotheque', label: 'Ma ludothèque', text: 'Votre collection, jeu par jeu.', Icon: ShelfIcon, accent: 'bg-brand-green text-paper' },
+  { to: '/a-emmener', label: 'À emmener', text: 'Les jeux que les autres aimeraient jouer.', Icon: BagIcon, accent: 'bg-brand-yellow' },
+  { to: '/parties', label: 'Mes parties', text: 'Garder la trace de vos parties.', Icon: DiceIcon, accent: 'bg-brand-red' },
 ]
-const DEFAULT_TABLE = { players: 4, maxTime: 60 }
 
-/* ── Bandeau « À quoi on joue ce soir ? » ──────────────────────── */
-function Hero({ table, onTableChange, difficulty, onDifficultyChange, saved, scopeSwitch }) {
-  const { players, maxTime } = table
-
+function Hero() {
   return (
-    <section aria-labelledby="titre-hero" className="panel px-4 py-4 sm:px-6 sm:py-5">
-      <div className="flex min-w-0 flex-col gap-2.5">
-        <h1 id="titre-hero" className="text-2xl leading-tight sm:text-3xl">À quoi on joue {momentDeLaJournee()}&nbsp;?</h1>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/ce-soir" className="btn btn-primary">Choisir pour ce soir</Link>
-          <Link to="/groupe" className="btn btn-secondary">On joue à plusieurs ?</Link>
-        </div>
-
-        <FilterRow id="filtre-joueurs" label="Joueurs">
-          {PLAYERS.map(n => (
-            <button key={n} type="button" className="chip chip-sm min-w-8 justify-center" aria-pressed={players === n} onClick={() => onTableChange({ ...table, players: n })}>
-              {n}
-            </button>
-          ))}
-        </FilterRow>
-
-        <FilterRow id="filtre-duree" label="Durée">
-          {DURATIONS.map(({ label, value }) => (
-            <button key={value} type="button" className="chip chip-sm" aria-pressed={maxTime === value} onClick={() => onTableChange({ ...table, maxTime: value })}>
-              {label}
-            </button>
-          ))}
-        </FilterRow>
-
-        <FilterRow id="filtre-difficulte" label="Difficulté">
-          {DIFFICULTIES.map(({ label, value }) => (
-            <button key={label} type="button" className="chip chip-sm" aria-pressed={difficulty === value} onClick={() => onDifficultyChange(value)}>
-              {label}
-            </button>
-          ))}
-        </FilterRow>
-
-        {scopeSwitch}
-
-        <p role="status" className="m-0 text-sm text-stone-600 empty:hidden">
-          {saved === 'ok' && 'Table enregistrée.'}
-          {saved === 'error' && 'Impossible d’enregistrer la table pour l’instant.'}
-        </p>
-      </div>
+    <section aria-labelledby="titre-hero" className="flex flex-col gap-4">
+      <h1 id="titre-hero" className="text-2xl leading-tight sm:text-3xl">À quoi on joue {momentDeLaJournee()}&nbsp;?</h1>
+      <ul aria-label="Raccourcis" className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 xl:grid-cols-6">
+        {SHORTCUTS.map(({ to, label, text, Icon, accent }) => (
+          <li key={to}>
+            <Link to={to} className="token-card h-full gap-2 p-4">
+              <span aria-hidden="true" className={`flex size-11 items-center justify-center rounded-full border-[3px] border-ink ${accent}`}>
+                <Icon width={22} height={22} />
+              </span>
+              <span className="font-display text-xl leading-tight">{label}</span>
+              <span className="text-sm text-stone-600">{text}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
@@ -90,37 +59,6 @@ function Carousel({ items, label, feedback }) {
       <button type="button" onClick={() => scroll(1)} aria-label={`${label} : suivants`}
         className="btn absolute -right-3 top-1/3 z-10 hidden !min-h-11 w-11 !px-0 bg-paper shadow-token-sm lg:flex">›</button>
     </div>
-  )
-}
-
-/* ── Pour la table du soir ───────────────────────────────────────────── */
-function TonightSection({ tonight, players, maxTime, difficulty, feedback }) {
-  const easyTitle = { light: 'Légers à sortir', medium: 'Entre deux : ni légers ni lourds', heavy: 'Pour les costauds' }[difficulty] ?? 'Faciles à expliquer'
-  const durationLabel = maxTime < 240 ? DURATIONS.find(d => d.value === maxTime)?.label : 'Durée libre'
-
-  return (
-    <section aria-labelledby="titre-table" className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 id="titre-table" className="text-2xl sm:text-3xl">Pour votre table</h2>
-        <ul aria-label="Table choisie" className="m-0 flex list-none flex-wrap gap-2 p-0">
-          <li className="badge bg-brand-yellow">{players} joueur{players > 1 ? 's' : ''}</li>
-          <li className="badge bg-brand-yellow">{durationLabel}</li>
-          {difficulty && <li className="badge bg-brand-yellow">{DIFFICULTIES.find(d => d.value === difficulty)?.label}</li>}
-        </ul>
-      </div>
-      {tonight.popular.length > 0 && (
-        <div>
-          <h3 className="mb-3 text-xl sm:text-2xl">Ce que jouent les autres membres</h3>
-          <Carousel items={tonight.popular} label="Ce que jouent les autres membres" feedback={feedback} />
-        </div>
-      )}
-      {tonight.easy.length > 0 && (
-        <div>
-          <h3 className="mb-3 text-xl sm:text-2xl">{easyTitle}</h3>
-          <Carousel items={tonight.easy} label={easyTitle} feedback={feedback} />
-        </div>
-      )}
-    </section>
   )
 }
 
@@ -202,77 +140,81 @@ function TasteInvite() {
   )
 }
 
-/* ── Périmètre des résultats ─────────────────────────────────────────── */
-const SCOPES = [
-  { value: 'library', label: 'Ludothèque de l’asso et des membres' },
-  { value: 'catalogue', label: 'Tout le catalogue' },
-]
-const SCOPE_KEY = 'aqoj_perimetre'
-
-function storedScope() {
-  try {
-    return localStorage.getItem(SCOPE_KEY) === 'catalogue' ? 'catalogue' : 'library'
-  } catch {
-    return 'library'
-  }
-}
-
-function ScopeSwitch({ scope, onChange }) {
-  return (
-    <FilterRow id="filtre-perimetre" label="Parmi">
-      {SCOPES.map(({ value, label }) => (
-        <button key={value} type="button" className="chip chip-sm" aria-pressed={scope === value} onClick={() => onChange(value)}>
-          {label}
-        </button>
-      ))}
-    </FilterRow>
-  )
-}
-
 /* ── Onglets décennie ────────────────────────────────────────────────── */
-function DecadeTabs({ byDecade, feedback }) {
-  const labels = Object.keys(byDecade)
+function DecadeTabs({ byDecade, lazyLabels = [], feedback, keep = list => list }) {
+  const labels = [...Object.keys(byDecade), ...lazyLabels.filter(label => !(label in byDecade))]
   const [active, setActive] = useState(labels[0])
+  // Les époques que l'API laisse en réserve se chargent au premier clic sur leur onglet.
+  const [loaded, setLoaded] = useState({})
+  const [loadingLabel, setLoadingLabel] = useState(null)
+  const [error, setError] = useState('')
 
   if (labels.length === 0) return null
-  const games = byDecade[active] ?? []
+
+  const choose = (label) => {
+    setActive(label)
+    setError('')
+    if (label in byDecade || label in loaded || loadingLabel === label) return
+    setLoadingLabel(label)
+    getHomeDecades([label])
+      .then(data => setLoaded(prev => ({ ...prev, [label]: data?.byDecade?.[label] ?? [] })))
+      .catch(e => setError(e.message))
+      .finally(() => setLoadingLabel(null))
+  }
+
+  const known = label => byDecade[label] ?? (label in loaded ? keep(loaded[label]) : null)
+  const games = known(active)
 
   return (
     <div>
       <div role="tablist" aria-label="Décennies" className="-mt-2 mb-2 flex gap-1.5 overflow-x-auto overflow-y-hidden py-2">
         {labels.map(label => (
           <button key={label} type="button" role="tab" id={`epoque-${label}`} aria-selected={active === label} aria-controls="epoque-panneau"
-            onClick={() => setActive(label)} className="chip chip-sm shrink-0">
+            onClick={() => choose(label)} className="chip chip-sm shrink-0">
             {label}
-            <span className="ml-1.5 opacity-80">{byDecade[label].length}</span>
+            {known(label) && <span className="ml-1.5 opacity-80">{known(label).length}</span>}
           </button>
         ))}
       </div>
       {/* Dix jeux par décennie, dans le même carrousel que les autres rangées de l'accueil. */}
-      <div id="epoque-panneau" role="tabpanel" aria-labelledby={`epoque-${active}`}>
-        <Carousel key={active} items={games} label={`Par époque : ${active}`} feedback={feedback} />
+      {/* Hauteur réservée (celle d'une rangée de cartes) : changer d'onglet ou charger une époque ne fait pas sauter la page. */}
+      <div id="epoque-panneau" role="tabpanel" aria-labelledby={`epoque-${active}`} className="min-h-[28.5rem]">
+        <ErrorMessage>{error}</ErrorMessage>
+        {games === null && !error && (
+          <div role="status" aria-label="Chargement des jeux">
+            <ul aria-hidden="true" className="m-0 flex list-none gap-5 overflow-hidden px-1 pb-4 pt-1">
+              {[0, 1, 2, 3, 4].map(i => (
+                <li key={i} className="h-[27rem] w-56 shrink-0 animate-pulse rounded-2xl border-[3px] border-ink/15 bg-paper/60 sm:w-60" />
+              ))}
+            </ul>
+          </div>
+        )}
+        {games !== null && games.length === 0 && <p className="m-0 py-6 text-stone-600">Aucun jeu pour cette époque.</p>}
+        {games !== null && games.length > 0 && <Carousel key={active} items={games} label={`Par époque : ${active}`} feedback={feedback} />}
       </div>
     </div>
   )
 }
 
 /* ── Onglets de la page : nouveautés, oubliés, époques ───────────────── */
-function DiscoverTabs({ tabs }) {
+function DiscoverTabs({ id: section, title, intro, tabs }) {
   const [active, setActive] = useState(tabs[0].id)
   const current = tabs.find(t => t.id === active) ?? tabs[0]
 
   return (
-    <section aria-labelledby="titre-decouvrir">
-      <h2 id="titre-decouvrir" className="sr-only">À découvrir</h2>
-      <div role="tablist" aria-label="À découvrir" className="tab-list mb-5">
+    <section aria-labelledby={`titre-${section}`} className="flex flex-col gap-2">
+      <h2 id={`titre-${section}`} className="text-2xl sm:text-3xl">{title}</h2>
+      {intro && <p className="m-0 text-stone-600">{intro}</p>}
+      <div role="tablist" aria-label={title} className="tab-list mb-3 mt-2">
         {tabs.map(({ id, label }) => (
-          <button key={id} type="button" role="tab" id={`onglet-${id}`} aria-selected={current.id === id} aria-controls="onglet-panneau"
+          <button key={id} type="button" role="tab" id={`onglet-${section}-${id}`} aria-selected={current.id === id} aria-controls={`panneau-${section}`}
             onClick={() => setActive(id)} className="tab">
             {label}
           </button>
         ))}
       </div>
-      <div id="onglet-panneau" role="tabpanel" aria-labelledby={`onglet-${current.id}`}>
+      <div id={`panneau-${section}`} role="tabpanel" aria-labelledby={`onglet-${section}-${current.id}`}>
+        {current.hint && <p className="mb-4 mt-0 text-stone-600">{current.hint}</p>}
         {current.content}
       </div>
     </section>
@@ -290,94 +232,51 @@ const ENTRIES = [
 export default function HomePage() {
   const { user, loading: authLoading } = useAuth()
   const feedback = useGameFeedback()
-  const [picksAll, removePick] = useAssociationPicks(!authLoading && !!user)
+  const [picksAll] = useAssociationPicks(!authLoading && !!user)
 
+  // Suggestions sans filtre : le catalogue (nouveautés, époques) ; la ludothèque commune (ce que jouent les autres,
+  // faciles à expliquer, oubliés) ; la ludothèque du membre (oubliés) ; ses envies.
   const [reco, setReco]               = useState(null)
-  const [forgotten, setForgotten]     = useState([])
+  const [libraryIdeas, setLibraryIdeas] = useState({ easy: [], popular: [] })
+  const [assoForgotten, setAssoForgotten] = useState([])
+  const [ownForgotten, setOwnForgotten]   = useState([])
   const [wishlist, setWishlist]       = useState([])
   const [recoLoading, setRecoLoading] = useState(false)
   const [recoError, setRecoError]     = useState(null)
-  const [scope, setScope]             = useState(storedScope)
-
-  // La table du bandeau pilote les idées « pour votre table » ; « Peu importe » (4 h) ne filtre pas la durée.
-  // Elle est mémorisée sur le compte : les idées ne se chargent qu'une fois la table retrouvée.
-  const [table, setTable]           = useState(DEFAULT_TABLE)
-  const [tableReady, setTableReady] = useState(false)
-  const [tableSaved, setTableSaved] = useState(null)
-  const [difficulty, setDifficulty] = useState(storedDifficulty)
-  const [tonight, setTonight]       = useState({ easy: [], popular: [] })
-  const { players, maxTime } = table
-
-  const changeScope = (next) => {
-    setScope(next)
-    try { localStorage.setItem(SCOPE_KEY, next) } catch { /* stockage indisponible : le choix ne sera pas retenu */ }
-  }
-
-  const changeDifficulty = (next) => {
-    setDifficulty(next)
-    storeDifficulty(next)
-  }
-
-  const changeTable = (next) => {
-    setTable(next)
-    setTableSaved(null)
-    if (!user) return
-    saveTable(next).then(() => setTableSaved('ok')).catch(() => setTableSaved('error'))
-  }
 
   useEffect(() => {
     if (authLoading || !user) return
-
+    let current = true
     setRecoLoading(true)
     setRecoError(null)
-    getHomeRecommendations({ scope })
-      .then(data => {
-        setReco(data)
-        if (data.table) setTable(data.table)
-      })
-      .catch(err  => setRecoError(err.message))
-      .finally(() => { setRecoLoading(false); setTableReady(true) })
-  }, [user, authLoading, scope])
-
-  // Les envies de jeu : indépendantes du périmètre, une partie enregistrée les retire côté serveur.
-  useEffect(() => {
-    if (authLoading || !user) return
-    getWishlist().then(setWishlist).catch(() => setWishlist([]))
+    getHomeRecommendations()
+      .then(data => { if (current) setReco(data) })
+      .catch(err => { if (current) setRecoError(err.message) })
+      .finally(() => { if (current) setRecoLoading(false) })
+    getTonightRecommendations({ scope: 'library' })
+      .then(data => { if (current) setLibraryIdeas(data) })
+      .catch(() => { if (current) setLibraryIdeas({ easy: [], popular: [] }) })
+    getForgottenGems({ scope: 'library' }).then(list => { if (current) setAssoForgotten(list) }).catch(() => { if (current) setAssoForgotten([]) })
+    getForgottenGems().then(list => { if (current) setOwnForgotten(list) }).catch(() => { if (current) setOwnForgotten([]) })
+    // Les envies de jeu : une partie enregistrée les retire côté serveur.
+    getWishlist().then(list => { if (current) setWishlist(list) }).catch(() => { if (current) setWishlist([]) })
+    return () => { current = false }
   }, [user, authLoading])
 
-  // Les « oubliés » sont ceux de la ludothèque commune : sans objet quand on cherche dans tout le catalogue.
-  useEffect(() => {
-    if (authLoading || !user) return
-    if (scope !== 'library') {
-      setForgotten([])
-      return
-    }
-    getForgottenGems({ scope }).then(setForgotten).catch(() => setForgotten([]))
-  }, [user, authLoading, scope])
+  // Un même jeu ne s'affiche qu'une fois dans une section ; un jeu écarté (« pas intéressé », « bof ») disparaît sans rechargement.
+  const kept  = (list) => list.filter(({ game }) => !feedback.isHidden(game.id))
+  // « Envie de Jouer vous conseille » passe en premier ; « Pas intéressé » en retire aussi la recommandation.
+  const picks = picksAll.filter(({ game }) => !feedback.isHidden(game.id))
+  const shown = new Set(picks.map(({ game }) => game.id))
+  const fresh = (list) => {
+    const out = kept(list).filter(({ game }) => !shown.has(game.id))
+    out.forEach(({ game }) => shown.add(game.id))
+    return out
+  }
 
-  useEffect(() => {
-    if (authLoading || !user || !tableReady) return
-    let current = true
-    getTonightRecommendations({ players, maxTime: maxTime >= 240 ? null : maxTime, scope, difficulty })
-      .then(data => { if (current) setTonight(data) })
-      .catch(() => { if (current) setTonight({ easy: [], popular: [] }) })
-    return () => { current = false }
-  }, [user, authLoading, tableReady, players, maxTime, scope, difficulty])
-
-  // Un même jeu ne s'affiche qu'une fois : ce que jouent les membres d'abord, les nouveautés avant les « faciles ».
-  // Un jeu écarté (« pas intéressé », « bof ») disparaît des listes sans attendre le rechargement.
-  const kept       = (list) => list.filter(({ game }) => !feedback.isHidden(game.id))
-  // « L'asso vous conseille » passe en premier ; « Pas intéressé » en retire aussi la recommandation.
-  const picks      = picksAll.filter(({ game }) => !feedback.isHidden(game.id))
-  const shown      = new Set(picks.map(({ game }) => game.id))
-  const popular    = kept(tonight.popular).filter(({ game }) => !shown.has(game.id))
-  popular.forEach(({ game }) => shown.add(game.id))
-  const recentList = kept(reco?.recent ?? []).filter(({ game }) => !shown.has(game.id))
-  recentList.forEach(({ game }) => shown.add(game.id))
-  const tonightShown = { popular, easy: kept(tonight.easy).filter(({ game }) => !shown.has(game.id)) }
   // Envies du serveur + celles marquées ici depuis, sans celles retirées ou écartées entre-temps ; chaque jeu une fois.
-  const wishIds  = new Set()
-  const wished   = [
+  const wishIds = new Set()
+  const wished  = [
     ...feedback.wanted.map(game => ({ game, feedback: 'want_to_play' })),
     ...wishlist,
   ].filter(({ game }) => {
@@ -385,65 +284,60 @@ export default function HomePage() {
     wishIds.add(game.id)
     return true
   })
-  const byDecade     = Object.fromEntries(Object.entries(reco?.byDecade ?? {}).map(([label, list]) => [label, kept(list)]).filter(([, list]) => list.length > 0))
+  wished.forEach(({ game }) => shown.add(game.id))
 
-  const hasTonight   = tonightShown.easy.length > 0 || tonightShown.popular.length > 0
-  const hasRecent    = recentList.length > 0
-  const hasDecades   = Object.keys(byDecade).length > 0
-  const hasForgotten = forgotten.length > 0
-  const noHistory    = !recoLoading && reco !== null && reco.hasHistory === false
-  const showInvite   = !recoLoading && reco !== null && !noHistory && !(reco.declared?.length > 0)
+  const own        = fresh(ownForgotten.map(game => ('game' in game ? game : { game })))
+  const popular    = fresh(libraryIdeas.popular)
+  const easy       = fresh(libraryIdeas.easy)
+  const asso       = fresh(assoForgotten.map(game => ('game' in game ? game : { game })))
+  const recentList = fresh(reco?.recent ?? [])
+  const byDecade   = Object.fromEntries(Object.entries(reco?.byDecade ?? {}).map(([label, list]) => [label, kept(list)]).filter(([, list]) => list.length > 0))
 
-  const tabs = [
-    wished.length > 0 && {
-      id: 'envies',
-      label: `Mes envies de jeu (${wished.length})`,
-      content: (
-        <>
-          <p className="mb-4 mt-0 text-stone-600">Les jeux que vous aimeriez jouer. Une partie enregistrée sur un jeu le retire de cette liste.</p>
-          <Carousel items={wished} label="Mes envies de jeu" feedback={feedback} />
-        </>
-      ),
-    },
-    hasRecent && {
-      id: 'nouveautes',
-      label: 'Nouveautés pour vous',
-      content: (
-        <>
-          <p className="mb-4 mt-0 text-stone-600">Dix nouveautés parmi les plus suivies sur BGG, sorties récemment ou à paraître, qui ne sont pas dans votre ludothèque.</p>
-          <Carousel items={recentList} label="Nouveautés pour vous" feedback={feedback} />
-        </>
-      ),
-    },
-    hasForgotten && {
-      id: 'oublies',
-      label: 'Oubliés de la ludothèque',
-      content: (
-        <>
-          <div className="mb-4 flex justify-end">
-            <Link to="/ludotheque" className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Ma ludothèque</Link>
-          </div>
-          <Carousel items={forgotten} label="Oubliés de la ludothèque" />
-        </>
-      ),
-    },
-    hasDecades && { id: 'epoque', label: 'Par époque', content: <DecadeTabs byDecade={byDecade} feedback={feedback} /> },
+  const noHistory  = !recoLoading && reco !== null && reco.hasHistory === false
+  const showInvite = !recoLoading && reco !== null && !noHistory && !(reco.declared?.length > 0)
+
+  const mineTabs = [
+    wished.length > 0 && { id: 'envies', hint: 'Les jeux que vous aimeriez jouer. Une partie enregistrée sur un jeu le retire de cette liste.', label: `Mes envies de jeu (${wished.length})`, content: (
+      <>
+        <Carousel items={wished} label="Mes envies de jeu" feedback={feedback} />
+      </>
+    ) },
+    own.length > 0 && { id: 'oublies', hint: 'Des jeux de votre ludothèque que vous n’avez pas joués depuis un moment.', label: 'À ressortir', content: (
+      <>
+        <Carousel items={own} label="À ressortir de ma ludothèque" />
+      </>
+    ) },
   ].filter(Boolean)
+
+  const assoTabs = [
+    popular.length > 0 && { id: 'populaires', hint: 'Les jeux les plus joués ces derniers mois par les autres membres de l’association.', label: 'Ce que jouent les autres membres', content: <Carousel items={popular} label="Ce que jouent les autres membres" feedback={feedback} /> },
+    easy.length > 0 && { id: 'faciles', hint: 'Des jeux de l’association simples à expliquer, pour lancer une partie sans prise de tête.', label: 'Faciles à expliquer', content: <Carousel items={easy} label="Faciles à expliquer" feedback={feedback} /> },
+    asso.length > 0 && { id: 'oublies', hint: 'Des jeux de la ludothèque de l’association qu’on n’a pas sortis depuis au moins six mois.', label: 'Oubliés de la ludothèque', content: <Carousel items={asso} label="Oubliés de la ludothèque de l’asso" /> },
+  ].filter(Boolean)
+
+  const discoverTabs = [
+    recentList.length > 0 && { id: 'nouveautes', hint: 'Dix nouveautés parmi les plus suivies sur BGG, sorties récemment ou à paraître, qui ne sont pas dans votre ludothèque.', label: 'Nouveautés pour vous', content: (
+      <>
+        <Carousel items={recentList} label="Nouveautés pour vous" feedback={feedback} />
+      </>
+    ) },
+    Object.keys(byDecade).length > 0 && { id: 'epoque', hint: 'Dix jeux par décennie, choisis selon vos goûts.', label: 'Par époque', content: <DecadeTabs byDecade={byDecade} lazyLabels={reco?.lazyDecades ?? []} feedback={feedback} keep={kept} /> },
+  ].filter(Boolean)
+
+  const empty = !recoLoading && !recoError && reco !== null && [mineTabs, assoTabs, discoverTabs].every(t => t.length === 0) && picks.length === 0
 
   return (
     <div className="flex flex-col gap-10 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-      <Hero table={table} onTableChange={changeTable} difficulty={difficulty} onDifficultyChange={changeDifficulty} saved={tableSaved}
-        scopeSwitch={!authLoading && user ? <ScopeSwitch scope={scope} onChange={changeScope} /> : null} />
-
-      {!authLoading && user && noHistory && <HistoryInvite hasTastes={reco.declared?.length > 0} />}
-
-      {!authLoading && user && <AssociationPicks items={picks} feedback={feedback} onDismiss={removePick} />}
-
-      {!authLoading && user && hasTonight && <TonightSection tonight={tonightShown} players={players} maxTime={maxTime} difficulty={difficulty} feedback={feedback} />}
-
-      {/* ── Non connecté ───────────────────────────────────────────── */}
+      {!authLoading && user && <Hero />}
+      {!authLoading && user && !user.displayName && (
+        <p role="status" className="m-0 rounded-xl border-[3px] border-ink bg-brand-yellow px-4 py-2.5 font-bold">
+          Choisissez votre nom affiché pour apparaître auprès des autres membres.{' '}
+          <Link to="/compte#profil" className="inline-flex min-h-11 items-center text-brand-blue underline underline-offset-4">Choisir mon nom</Link>
+        </p>
+      )}
       {!authLoading && !user && (
-        <section aria-label="Par où commencer">
+        <section aria-label="Par où commencer" className="flex flex-col gap-4">
+          <h1 className="text-2xl leading-tight sm:text-3xl">À quoi on joue {momentDeLaJournee()}&nbsp;?</h1>
           <ul className="m-0 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2 xl:grid-cols-4">
             {ENTRIES.map(({ to, label, text, Icon }) => (
               <li key={to}>
@@ -455,15 +349,18 @@ export default function HomePage() {
               </li>
             ))}
           </ul>
-          <p className="mt-6 text-center">
+          <p className="mt-2 text-center">
             <Link to="/connexion" className="btn btn-secondary">Se connecter pour des suggestions sur mesure</Link>
           </p>
         </section>
       )}
 
-      {/* ── Connecté ───────────────────────────────────────────────── */}
       {!authLoading && user && (
         <>
+          {noHistory && <HistoryInvite hasTastes={reco.declared?.length > 0} />}
+
+          <AssociationPicks items={picks} feedback={feedback} />
+
           {recoLoading && (
             <p role="status" className="flex items-center justify-center gap-3 py-12 text-stone-600">
               <span className="h-5 w-5 animate-spin rounded-full border-[3px] border-stone-300 border-t-brand-red" aria-hidden="true" />
@@ -475,11 +372,13 @@ export default function HomePage() {
             <p role="alert" className="py-8 text-center text-stone-600">Impossible de charger les recommandations.</p>
           )}
 
-          {!recoLoading && tabs.length > 0 && <DiscoverTabs key={scope} tabs={tabs} />}
+          {!recoLoading && mineTabs.length > 0 && <DiscoverTabs id="mienne" title="Dans ma ludothèque" tabs={mineTabs} />}
+          {!recoLoading && assoTabs.length > 0 && <DiscoverTabs id="asso" title="À l’association" tabs={assoTabs} />}
+          {!recoLoading && discoverTabs.length > 0 && <DiscoverTabs id="decouvrir" title="À découvrir" tabs={discoverTabs} />}
 
           {showInvite && <TasteInvite />}
 
-          {!recoLoading && !recoError && reco !== null && tabs.length === 0 && (
+          {empty && (
             <section className="panel mx-auto max-w-xl p-8 text-center">
               <h2 className="text-2xl">Pas encore de recommandations</h2>
               <p className="mt-2 mb-5 text-stone-600">

@@ -1,9 +1,11 @@
+import GlobalSearch from './GlobalSearch'
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Footer from './Footer'
+import { edjSite } from '../legal'
 import {
-  CollapseIcon, DiceIcon, HelpIcon, HomeIcon, LogoutIcon, ScanIcon, SearchIcon, ShelfIcon, SparkIcon, ToolIcon, UserIcon,
+  BagIcon, CollapseIcon, DiceIcon, ExternalIcon, HelpIcon, HomeIcon, LogoutIcon, ScanIcon, SearchIcon, ShelfIcon, SparkIcon, ToolIcon, UserIcon,
 } from './icons'
 
 /* Liens du rail (bureau). Le « À quoi on joue » est la page de recommandation. */
@@ -12,6 +14,7 @@ const MAIN_LINKS = [
   { to: '/recommander', label: 'À quoi on joue', Icon: SparkIcon },
   { to: '/rechercher', label: 'Explorer', Icon: SearchIcon },
   { to: '/ludotheque', label: 'Ma ludothèque', Icon: ShelfIcon },
+  { to: '/a-emmener', label: 'À emmener', Icon: BagIcon },
   { to: '/parties', label: 'Mes parties', Icon: DiceIcon },
 ]
 
@@ -47,6 +50,23 @@ function RailLink({ to, label, Icon, end, collapsed = false }) {
       <Icon className="shrink-0" />
       <span className={collapsed ? 'sr-only' : ''}>{label}</span>
     </NavLink>
+  )
+}
+
+/* Lien vers le site de l'association : même aspect qu'un lien du rail, s'ouvre dans un nouvel onglet. */
+function ExternalRailLink({ href, label, collapsed = false }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={collapsed ? label : undefined}
+      className={`flex min-h-12 items-center gap-3 rounded-xl border-[3px] border-transparent font-bold text-stone-700 transition-colors hover:bg-amber-200 ${collapsed ? 'justify-center px-0' : 'px-3.5'}`}
+    >
+      <ExternalIcon className="shrink-0" />
+      <span className={collapsed ? 'sr-only' : ''}>{label}</span>
+      <span className="sr-only"> (nouvel onglet)</span>
+    </a>
   )
 }
 
@@ -91,7 +111,6 @@ function Account({ user, onLogout, collapsed = false }) {
 /* Rail du bureau, repliable en icônes seules ; le choix est gardé dans `localStorage` (`aqoj_rail_replie`). */
 function SideRail({ user, onLogout, collapsed, onToggle }) {
   return (
-    // Le rail défile (overflow) : la languette de repli est posée à côté, dans un conteneur collant, pour déborder sur sa bordure.
     <div className="sticky top-0 z-20 hidden h-dvh shrink-0 lg:block">
     <aside
       id="rail"
@@ -104,14 +123,15 @@ function SideRail({ user, onLogout, collapsed, onToggle }) {
         {MAIN_LINKS.map(link => <RailLink key={link.to} {...link} collapsed={collapsed} />)}
       </nav>
       <div className="mt-auto flex flex-col gap-3">
+        <ExternalRailLink href={edjSite.url} label="Site d’Envie de jouer" collapsed={collapsed} />
         <RailLink to="/aide" label="Aide" Icon={HelpIcon} collapsed={collapsed} />
         {/* Un animateur n'y voit que les jeux repères ; un administrateur, tout. */}
         {(user?.isAnimator || user?.isAdmin) && <RailLink to="/admin" label="Administration" Icon={ToolIcon} collapsed={collapsed} />}
         <Account user={user} onLogout={onLogout} collapsed={collapsed} />
       </div>
     </aside>
-      {/* Languette de repli : à cheval sur la bordure du rail, toujours au même endroit, sous la marque ;
-          44 px de zone cliquable pour un rond visible de 28 px. */}
+      {/* Languette de repli : à cheval sur la bordure du rail, en bas ; 44 px de zone cliquable pour un rond visible
+          de 28 px. Le rail défile (overflow) : elle est sa sœur, dans un conteneur collant, pour déborder sur la bordure. */}
       <button
         type="button"
         onClick={onToggle}
@@ -119,7 +139,7 @@ function SideRail({ user, onLogout, collapsed, onToggle }) {
         aria-controls="rail"
         aria-label={collapsed ? 'Déployer le menu' : 'Réduire le menu'}
         title={collapsed ? 'Déployer le menu' : 'Réduire le menu'}
-        className="group absolute top-24 -right-[22px] grid h-11 w-11 cursor-pointer place-items-center"
+        className="group absolute bottom-6 -right-[22px] grid h-11 w-11 cursor-pointer place-items-center"
       >
         <span className="grid h-7 w-7 place-items-center rounded-full border-2 border-ink/30 bg-paper text-stone-600 shadow-sm group-hover:border-ink group-hover:text-ink group-focus-visible:border-ink">
           <CollapseIcon width={14} height={14} className={collapsed ? 'rotate-180' : ''} />
@@ -130,32 +150,10 @@ function SideRail({ user, onLogout, collapsed, onToggle }) {
 }
 
 function TopBar() {
-  const [query, setQuery] = useState('')
-  const navigate = useNavigate()
-
-  const submit = (event) => {
-    event.preventDefault()
-    if (query.trim()) {
-      navigate(`/rechercher?q=${encodeURIComponent(query.trim())}`)
-      setQuery('')
-    }
-  }
-
   return (
     <header className="sticky top-0 z-30 flex items-center gap-3 border-b-[3px] border-ink/15 bg-paper/95 px-4 py-2.5 backdrop-blur lg:bg-transparent lg:px-10 lg:pt-7 lg:pb-0 lg:backdrop-blur-none lg:border-b-0">
       <div className="lg:hidden"><Brand compact /></div>
-      <form onSubmit={submit} role="search" className="ml-auto flex min-h-12 min-w-0 max-w-2xl flex-1 items-center gap-3 rounded-2xl border-[3px] border-ink bg-paper px-4 shadow-token-sm lg:ml-0 lg:min-h-14">
-        <SearchIcon className="shrink-0 text-stone-500" width={22} height={22} />
-        <label htmlFor="recherche-globale" className="sr-only">Chercher un jeu</label>
-        <input
-          id="recherche-globale"
-          type="search"
-          value={query}
-          onChange={event => setQuery(event.target.value)}
-          placeholder="Chercher un jeu, en français ou en anglais"
-          className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-stone-400"
-        />
-      </form>
+      <GlobalSearch />
       <Link to="/scanner" aria-label="Scanner une boîte" title="Scanner une boîte" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-[3px] border-ink bg-paper shadow-token-sm lg:h-14 lg:w-14">
         <ScanIcon />
       </Link>
@@ -202,8 +200,17 @@ function GuestShell({ children }) {
         Aller au contenu
       </a>
       <header className="flex items-center justify-between gap-3 border-b-[3px] border-ink/15 bg-paper px-4 py-3 sm:px-6 lg:px-10">
-        <Brand />
-        <Link to="/connexion" className="btn btn-secondary">Connexion</Link>
+        <span className="sm:hidden"><Brand iconOnly /></span>
+        <span className="hidden sm:block"><Brand /></span>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <a href={edjSite.url} target="_blank" rel="noopener noreferrer" className="btn gap-2 bg-snow" title="Site d’Envie de jouer">
+            <ExternalIcon aria-hidden="true" width={18} height={18} />
+            <span className="hidden sm:inline">Site d’Envie de jouer</span>
+            <span className="sr-only sm:hidden">Site d’Envie de jouer</span>
+            <span className="sr-only"> (nouvel onglet)</span>
+          </a>
+          <Link to="/connexion" className="btn btn-secondary">Connexion</Link>
+        </div>
       </header>
       <main id="contenu" className="flex-1">{children}</main>
       <Footer guest />

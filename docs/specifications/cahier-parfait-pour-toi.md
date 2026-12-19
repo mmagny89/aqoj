@@ -7,13 +7,13 @@ Le profil de goûts se déclare aujourd'hui en cochant des **familles** (8 genre
 
 ## Objectifs et critère de réussite
 - Un membre sans historique obtient des recommandations pertinentes en **moins d'une minute**, en répondant à une question d'images (jeux connus), pas de vocabulaire.
-- Un membre sur téléphone obtient **trois jeux** pour ce soir en **trois réponses**, sans filtre.
+- ~~Un membre sur téléphone obtient trois jeux en trois réponses (assistant « Ce soir », F21)~~ : supprimé le 2026-12-18, remplacé par « On joue à plusieurs ? » et les filtres de `/recommander`.
 - Un animateur peut **offrir un jeu** à un membre ou à tous, avec son mot.
 - Un membre peut chercher un jeu **pour un groupe** sans que les goûts d'un autre membre soient exposés.
-- Critère : en recette (TODO §0, 5 à 10 membres), un membre sans historique dit, après le questionnaire, que « ça lui ressemble » ; l'assistant « Ce soir » aboutit en trois écrans sur un téléphone à 390 px.
+- Critère : en recette (TODO §0, 5 à 10 membres), un membre sans historique dit, après le questionnaire, que « ça lui ressemble » .
 
 ## Utilisateurs et rôles
-- **Membre** : répond au questionnaire, utilise « Ce soir » et le mode groupe, reçoit et écarte les recommandations de l'asso.
+- **Membre** : répond au questionnaire, utilise le mode groupe, reçoit et écarte les recommandations de l'asso.
 - **Animateur** (`is_animator`, F13) : choisit les jeux repères, envoie une recommandation signée. N'ouvre pas `/api/admin`.
 - **Administrateur** : tout ce que fait l'animateur.
 

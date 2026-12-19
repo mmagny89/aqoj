@@ -223,6 +223,15 @@ class Game implements \JsonSerializable
     #[Groups(['catalogue:read'])]
     private ?string $nameOriginal = null;
 
+    /**
+     * Noms alternatifs BGG (`<name type="alternate">`), alphabet latin seulement et plafonnés par BggApiService.
+     * Ils servent à retrouver un jeu connu sous un autre titre (ex. Dito / Jinxo) ; jamais affichés dans les cartes.
+     *
+     * @var list<string>
+     */
+    #[ORM\Column(type: 'json', options: ['jsonb' => true, 'default' => '[]'])]
+    private array $altNames = [];
+
     /** Type BGG brut : 'boardgame' ou 'boardgameexpansion' */
     #[ORM\Column(length: 30, options: ['default' => 'boardgame'])]
     #[Groups(['catalogue:read'])]
@@ -271,13 +280,16 @@ class Game implements \JsonSerializable
         return $recentlyDiscovered && $this->yearPublished >= $year - 1 ? 'new' : null;
     }
 
+    /**
+     * Fiche « carte » : ce que les listes affichent. Ni la description (1 Ko en moyenne, près de la moitié du poids d'une
+     * liste) ni les listes d'identifiants BGG, que seule la fiche détaillée lit (`GameController::detail`).
+     */
     public function jsonSerialize(): array
     {
         return [
             'id' => $this->id,
             'bggId' => $this->bggId,
             'name' => $this->name,
-            'description' => $this->description,
             'minPlayers' => $this->minPlayers,
             'maxPlayers' => $this->maxPlayers,
             'playingTime' => $this->playingTime,
@@ -306,8 +318,6 @@ class Game implements \JsonSerializable
             'recommendedPlayers' => $this->recommendedPlayers,
             'nameOriginal' => $this->nameOriginal,
             'bggType' => $this->bggType,
-            'expansionBggIds' => $this->expansionBggIds,
-            'implementsBggIds' => $this->implementsBggIds,
         ];
     }
 
@@ -767,6 +777,20 @@ class Game implements \JsonSerializable
     public function setNameOriginal(?string $n): static
     {
         $this->nameOriginal = $n;
+
+        return $this;
+    }
+
+    /** @return list<string> */
+    public function getAltNames(): array
+    {
+        return $this->altNames;
+    }
+
+    /** @param list<string> $names */
+    public function setAltNames(array $names): static
+    {
+        $this->altNames = array_values($names);
 
         return $this;
     }

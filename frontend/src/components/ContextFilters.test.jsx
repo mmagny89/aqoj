@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
-import { ClearFilters, PlayedRow, ScenarioRow } from './ContextFilters'
+import { PlayedRow, ScenarioRow } from './ContextFilters'
 import { useContextFilters } from '../hooks/useContextFilters'
 
 function Harness() {
@@ -12,7 +12,6 @@ function Harness() {
     <>
       <ScenarioRow filters={filters} onChange={setFilters} />
       <PlayedRow filters={filters} onChange={setFilters} />
-      <ClearFilters filters={filters} onChange={setFilters} />
       <output data-testid="adresse">{search}</output>
     </>
   )
@@ -38,12 +37,5 @@ describe('filtres de contexte du haut de liste', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'À deux · 30 min' }))
     expect(adresse()).toBe('?joue=non&joueurs=2&duree=30')
-  })
-
-  it('efface tous les filtres en gardant les autres paramètres de l’adresse', async () => {
-    renderBar('/?q=catan&joueurs=2&poids=moyen&joue=oui')
-    await userEvent.click(screen.getByRole('button', { name: 'Effacer les filtres' }))
-
-    expect(adresse()).toBe('?q=catan')
   })
 })

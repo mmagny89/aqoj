@@ -32,6 +32,28 @@ final class AssociationLibraryTest extends ApiTestCase
         self::assertSame(['added' => 0, 'existing' => 1], ['added' => $encore['added'], 'existing' => $encore['existing']]);
     }
 
+    public function testUnAdministrateurAjouteUnJeuALaMain(): void
+    {
+        $client = static::createClient();
+        $token = $this->admin($client, 'admin-asso2@example.test');
+        $a = $this->jeu('Zzasso Main');
+
+        $this->call($client, 'PUT', "/api/admin/association/games/$a", null, $token);
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $this->compter('SELECT COUNT(*) FROM association_game WHERE game_id = ?', [$a]));
+
+        // Rejouer ne duplique rien.
+        $encore = $this->call($client, 'PUT', "/api/admin/association/games/$a", null, $token);
+        self::assertFalse($encore['added']);
+
+        $this->call($client, 'PUT', '/api/admin/association/games/999999999', null, $token);
+        self::assertResponseStatusCodeSame(404);
+
+        $membre = $this->register($client, 'membre-asso2@example.test');
+        $this->call($client, 'PUT', "/api/admin/association/games/$a", null, $membre);
+        self::assertResponseStatusCodeSame(403);
+    }
+
     public function testUnJoueurNePeutPasRenseignerLaLudothequeDeLAssociation(): void
     {
         $client = static::createClient();

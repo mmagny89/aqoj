@@ -82,6 +82,9 @@ export default function SearchPage() {
   )
 
   // Un univers regroupe des catégories BGG : l'API les reçoit en `categories[]` (OU entre elles, ET avec les verbes).
+  // Un nom saisi garde l'ordre de l'API (le même que l'autocomplétion) ; les filtres (univers, verbes) gardent le tri par possession et note.
+  const [byRelevance, setByRelevance] = useState(false)
+
   const doSearch = useCallback(async (q, verbs, universe) => {
     const hasQuery    = q.trim().length > 0
     const hasVerbs    = verbs.length > 0
@@ -98,6 +101,7 @@ export default function SearchPage() {
     try {
       const data = await searchGames({ q: q.trim() || undefined, verbs, categories: universe ?? [] })
       setResults(data)
+      setByRelevance(hasQuery)
       setSearched(true)
       setActiveTab('base')
     } catch (err) {
@@ -123,9 +127,10 @@ export default function SearchPage() {
     setSelectedUniverse(prev => prev === key ? null : key)
 
 
-  // Séparation jeux de base / extensions, triés par possession puis note
-  const baseGames  = sortResults(results.filter(g => !g.isExpansion))
-  const expansions = sortResults(results.filter(g =>  g.isExpansion))
+  // Séparation jeux de base / extensions : triés par possession puis note, sauf pour un nom saisi (ordre de l'API)
+  const order = byRelevance ? (games) => games : sortResults
+  const baseGames  = order(results.filter(g => !g.isExpansion))
+  const expansions = order(results.filter(g =>  g.isExpansion))
 
   const visibleGames = activeTab === 'expansions' ? expansions : baseGames
   const hasExpansions = expansions.length > 0

@@ -57,7 +57,7 @@ export default function HelpPage() {
         <p>
           <strong>À quoi on joue</strong> est l'application de recommandation de jeux de société des adhérents d'<strong>Envie de Jouer</strong>.
           Elle importe votre collection depuis <strong>BoardGameGeek (BGG)</strong> ou depuis un export <strong>MyLudo</strong>,
-          puis vous propose des jeux adaptés à votre table du soir : la vôtre, celle de l'association ou tout le catalogue.
+          puis vous propose des jeux adaptés à votre table : dans votre ludothèque, celle de l'association ou tout le catalogue.
         </p>
         <p>
           Pas de réseau social, pas de partage public : juste l'essentiel, <em>à quoi on joue ?</em>
@@ -91,14 +91,31 @@ export default function HelpPage() {
         </p>
       </Section>
 
+      <Section id="h-note" title="Noter un jeu">
+        <p>
+          Sur la fiche d'un jeu, possédé ou non, le pavé « Ma note », à gauche de la note BGG, ouvre une fenêtre où l'on règle la note en touchant une étoile (dix étoiles, sur deux rangées de
+          cinq ; au survol, la note qu'un clic donnerait s'affiche). Touchez de nouveau l'étoile choisie pour passer au demi-point (6,5), une troisième fois pour revenir à la note
+          entière. Au clavier, les flèches ajoutent ou retirent un demi-point, Début donne 1 et Fin 10. La note est enregistrée
+          aussitôt ; « Supprimer ma note » l'efface. Elle reste privée. En enregistrant une partie, la question « Note du jeu » (facultative) vous laisse noter un jeu que vous n'avez pas encore noté, sans la confondre avec « Votre avis sur la partie » ; un jeu déjà noté n'est pas reproposé, sa note se change sur la fiche.
+        </p>
+        <p>
+          Si vous avez importé une note (BGG ou MyLudo), elle s'affiche tant que vous n'en posez pas une vôtre ; la supprimer
+          fait revenir la note importée, qui ne se supprime pas depuis la fiche.
+        </p>
+        <p>
+          La fiche affiche aussi la <strong>note de l'association</strong> : la moyenne des notes de ses membres (saisies ou importées), avec le nombre de votes.
+          Elle apparaît dès le premier vote : avec peu de votes, elle peut se rattacher à un membre précis.
+        </p>
+      </Section>
+
       <Section id="h-reco" title="Comment marchent les recommandations ?">
         <p>Elles combinent plusieurs signaux :</p>
         <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
           <li><strong>Vos parties jouées</strong> : les jeux que vous avez aimés pèsent davantage.</li>
-          <li><strong>Vos notes BGG</strong> : une note de 6/10 ou plus signale un jeu apprécié.</li>
+          <li><strong>Vos notes</strong> (saisies sur la fiche, ou importées de BGG ou MyLudo) : une note de 6/10 ou plus signale un jeu apprécié.</li>
           <li><strong>Votre collection</strong> : posséder un jeu est un signal positif léger.</li>
           <li><strong>Vos retours</strong> : « J'ai joué, et j'aime » et « J'aimerais jouer » comptent comme des goûts.</li>
-          <li><strong>Les jeux écartés</strong> : une note BGG sous 5, une partie « Pas aimé », ou un retour « Pas intéressé » ou « Déjà joué, bof ».</li>
+          <li><strong>Les jeux écartés</strong> : une note BGG sous 5, une partie « Pas aimé », ou un retour « Pas intéressé ».</li>
         </ul>
         <p>
           La note BGG affichée est une <strong>note bayésienne ajustée</strong> : un jeu avec peu de votes ne peut pas
@@ -133,11 +150,31 @@ export default function HelpPage() {
         </p>
       </Section>
 
+      <Section id="h-groupe" title="On joue à plusieurs ?">
+        <p>
+          Sur <Link to="/recommander" className="font-bold text-brand-blue underline underline-offset-4">À quoi on joue</Link>, le bouton
+          « On joue à plusieurs ? » ouvre une fenêtre pour décrire jusqu'à 8 invités. Chaque invité se décrit par un
+          <strong> membre de la plateforme</strong> ou par 1 à 6 <strong>jeux qu'il aime</strong> ; sans rien, ses goûts sont inconnus
+          et il compte comme joueur sans orienter la liste. « Valider » applique le groupe, « Annuler » le retire.
+        </p>
+        <p>
+          Les jeux proposés conviennent au groupe, dans votre ludothèque, celle de l'association ou le catalogue, en jeux de base et en extensions.
+          « Plaît à tout le monde » signale un jeu qui convient à chacun. Les réglages de la page (durée, difficulté…) restent valables.
+          Rien n'est enregistré, et les goûts, jeux et notes d'un membre choisi ne sont jamais montrés.
+        </p>
+        <p>
+          Pour être proposable comme invité, donnez un nom affiché dans
+          <Link to="/compte" className="font-bold text-brand-blue underline underline-offset-4"> Mon compte</Link> (Profil et sécurité) ;
+          vous pouvez aussi y refuser d'être proposé.
+        </p>
+      </Section>
+
       <Section id="h-retours" title="Vos retours sur les propositions">
         <p>Quatre boutons sur chaque carte vous laissent affiner les propositions :</p>
         <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
-          <li><strong>Pas intéressé</strong> et <strong>Déjà joué, bof</strong> : le jeu n'est plus proposé.</li>
-          <li><strong>J'aimerais jouer</strong> : le jeu rejoint « Mes envies de jeu » sur l'accueil, jusqu'à ce que vous enregistriez une partie.</li>
+          <li><strong>Pas intéressé</strong> : le jeu n'est plus proposé (cochez « Afficher les jeux masqués » dans « À quoi on joue » pour le revoir).</li>
+          <li><strong>Déjà joué, bof</strong> : le jeu reste proposé, il compte seulement comme joué.</li>
+          <li><strong>J'aimerais jouer</strong> : le jeu rejoint « Mes envies de jeu » sur l'accueil, jusqu'à ce que vous enregistriez une partie. Si d'autres membres partagent leurs envies, la page « <Link to="/a-emmener" className="font-bold text-brand-blue underline underline-offset-4">À emmener</Link> » (menu, sous Ma ludothèque) montre ceux de vos jeux qu'ils aimeraient jouer.</li>
           <li><strong>J'ai joué, et j'aime</strong> : le jeu pèse davantage dans vos goûts.</li>
         </ul>
         <p>

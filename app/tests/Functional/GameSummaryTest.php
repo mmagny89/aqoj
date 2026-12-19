@@ -35,7 +35,7 @@ final class GameSummaryTest extends ApiTestCase
         $this->jeu('Zzres Obscur', ['equipe', 'chance'], 9000);
         $this->jeu('Zzres Vedette', ['equipe', 'chance'], 12);
         $courant = $this->jeu('Zzres Courant', ['equipe', 'chance'], 4000);
-        $seul = $this->jeu('Zzres Seul', ['adresse'], null);
+        $seul = $this->jeu('Zzres Seul', ['adresse'], null, mecanique: 'Zzres Mécanique à part');
 
         $fiche = $this->call($client, 'GET', '/api/games/'.$courant, token: $token);
         self::assertSame('Zzres Vedette', $fiche['summary']['similarTo']['name']);
@@ -99,14 +99,14 @@ final class GameSummaryTest extends ApiTestCase
         self::assertNull($fiche['summary']);
     }
 
-    private function jeu(string $nom, array $verbes, ?int $rang, bool $vide = false): int
+    private function jeu(string $nom, array $verbes, ?int $rang, bool $vide = false, string $mecanique = 'Dice Rolling'): int
     {
         $conn = static::getContainer()->get(Connection::class);
         $conn->executeStatement(
             "INSERT INTO game (bgg_id, name, min_players, max_players, playing_time, complexity, categories, mechanics,
                                year_published, rating_bgg, users_rated, bgg_rank, is_expansion, action_verbs, audience_families, expansion_bgg_ids, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, '[]', '[\"Dice Rolling\"]', 2020, 7.5, 500, ?, false, ?, '[]', '[]', NOW())",
-            ['zr'.md5($nom), $nom, $vide ? 0 : 2, $vide ? 0 : 4, $vide ? 0 : 45, $vide ? 0 : 2.0, $rang, json_encode($verbes)],
+             VALUES (?, ?, ?, ?, ?, ?, '[]', ?, 2020, 7.5, 500, ?, false, ?, '[]', '[]', NOW())",
+            ['zr'.md5($nom), $nom, $vide ? 0 : 2, $vide ? 0 : 4, $vide ? 0 : 45, $vide ? 0 : 2.0, json_encode([$mecanique]), $rang, json_encode($verbes)],
         );
 
         return (int) $conn->fetchOne('SELECT id FROM game WHERE name = ?', [$nom]);

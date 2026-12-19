@@ -10,6 +10,13 @@ version devient le texte de sa release GitHub.
 
 ## [Non publié]
 
+### Ajouté
+- **Anti-robot** : la connexion, l'inscription et « mot de passe oublié » demandent une petite preuve de travail ALTCHA, résolue par le navigateur sans service tiers ni suivi (refus : « captcha_failed »). **À la mise en service** : poser `ALTCHA_HMAC_SECRET` (`openssl rand -hex 32`) dans `.env.<env>.local` ; vide en production, tout est refusé. Pas de migration.
+- « À emmener » : une page, sous « Ma ludothèque », liste les jeux de votre ludothèque que d'autres membres aimeraient jouer, avec leurs noms (20 au plus, puis « et N autres ») ; seuls comptent les membres qui ont accepté de montrer leurs envies et dont l'accès est actif, jamais vous-même. Le réglage du partage y figure aussi.
+- Partage de mes envies : un réglage en tête de « Mes envies de jeu » permet de montrer ses envies aux autres membres sous un nom de son choix (décoché par défaut, retrait en un clic, les envies restent intactes). Le partage figure dans l'export des données et la politique de confidentialité le décrit.
+- Notes des jeux : un membre note un jeu de 1 à 10, par demi-point, même sans le posséder ; sa note passe avant celle importée, la supprimer rend la note importée, et un jeu bien noté fait monter ses familles dans les goûts. La note figure dans l'export des données. En déclarant une partie, depuis la fiche d'un jeu ou « Mes parties », on peut noter le jeu s'il ne l'est pas encore (question « Note du jeu », distincte de « Votre avis sur la partie »).
+- Fiche d'un jeu : le bloc « Ma note » se règle en dix étoiles sur deux rangées de cinq, demi-points compris (un deuxième toucher sur l'étoile choisie passe au demi-point), au clavier aussi ; la note est enregistrée aussitôt, « Supprimer ma note » la retire et fait revenir la note importée. Une note saisie sur un jeu déjà joué coche de même « j'ai joué, et j'aime » ou « déjà joué, bof ».
+
 ### Retiré
 - Le numéro d'adhérent saisi à la main (non vérifié) disparaît du profil : seul le numéro vérifié auprès de l'association est conservé et affiché (menu du compte, liste d'administration).
 

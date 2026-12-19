@@ -1,20 +1,24 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { changePassword, deleteAccount, exportAccount, getUserPreferences } from '../api'
-import TasteForm, { TASTES_MAX } from '../components/TasteForm'
+import TasteGames from '../components/TasteGames'
+import { TASTES_MAX } from '../utils/verbes'
 import { ErrorMessage, PasswordField } from '../components/forms'
 import VoteHistory from '../components/VoteHistory'
 import ImportBggTab from '../components/ImportBggTab'
+import GroupProfileForm from '../components/GroupProfileForm'
+import WishSharing from '../components/WishSharing'
+import DisplayNameForm from '../components/DisplayNameForm'
 
 const TABS = [
-  { id: 'votes', label: 'Mes votes' },
-  { id: 'gouts', label: 'Mes goûts' },
-  { id: 'bgg', label: 'Compte BGG' },
   { id: 'profil', label: 'Profil et sécurité' },
+  { id: 'gouts', label: 'Mes goûts' },
+  { id: 'votes', label: 'Mes votes' },
+  { id: 'bgg', label: 'Compte BGG' },
   { id: 'donnees', label: 'Mes données' },
 ]
-const tabFromHash = (hash) => TABS.find(t => `#${t.id}` === hash)?.id ?? 'votes'
+const tabFromHash = (hash) => TABS.find(t => `#${t.id}` === hash)?.id ?? 'profil'
 
 export default function AccountPage() {
   const { user, login, logout } = useAuth()
@@ -121,9 +125,6 @@ export default function AccountPage() {
                 {t.label}
               </button>
             ))}
-            <Link to="/ludotheque/construire" className="flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border-[3px] border-transparent px-3.5 font-bold text-brand-blue underline underline-offset-4 hover:border-ink hover:bg-brand-yellow">
-              Construire ma ludothèque
-            </Link>
           </div>
         </nav>
 
@@ -146,12 +147,12 @@ export default function AccountPage() {
       <section className="panel flex flex-col gap-3 p-5 sm:p-6" aria-labelledby="titre-gouts-compte">
         <h2 id="titre-gouts-compte" className="text-2xl">Mes goûts</h2>
         <p className="text-stone-600">
-          Les styles de jeu que vous aimez, jusqu'à {TASTES_MAX}. Ils orientent les suggestions de l'accueil, même sans compte BGG ni
-          historique de parties ; décochez tout pour les effacer.
+          Cochez les jeux que vous avez aimés : leurs styles (jusqu'à {TASTES_MAX}) orientent les suggestions de l'accueil, même sans
+          compte BGG ni historique de parties. Décochez tout pour effacer vos goûts.
         </p>
         {declared === null
           ? <p role="status" className="text-stone-600">Chargement…</p>
-          : <TasteForm initial={declared} allowEmpty labelledBy="titre-gouts-compte" />}
+          : <TasteGames declared={declared} allowEmpty labelledBy="titre-gouts-compte" />}
       </section>
           </>
         )}
@@ -163,6 +164,8 @@ export default function AccountPage() {
         )}
         {tab === 'profil' && (
           <>
+      <DisplayNameForm />
+
       <section className="panel flex flex-col gap-3 p-5 sm:p-6" aria-labelledby="titre-adherent">
         <h2 id="titre-adherent" className="text-2xl">Mon numéro d'adhérent</h2>
         {user?.membershipNumber && (
@@ -175,6 +178,10 @@ export default function AccountPage() {
           <p className="text-stone-600">Aucune adhésion n'est rattachée à ce compte.</p>
         )}
       </section>
+
+      <GroupProfileForm />
+
+      <WishSharing />
 
       <section className="panel flex flex-col gap-3 p-5 sm:p-6" aria-labelledby="titre-mdp">
         <h2 id="titre-mdp" className="text-2xl">Changer mon mot de passe</h2>

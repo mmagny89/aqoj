@@ -52,11 +52,12 @@ export const register = (email, password, extras = {}) =>
 export const attachMembership = (membershipNumber, membershipEmail) =>
   request('/account/membership', { method: 'POST', body: JSON.stringify({ membershipNumber, membershipEmail }) })
 
-// Dit comment on s'inscrit : { mode: 'adhesion' | 'code' | 'libre' }
+// Dit comment on s'inscrit : { mode: 'adhesion' | 'code' | 'libre', captcha: boolean }
 export const getRegistrationConfig = () => request('/auth/registration')
 
-export const login = (email, password) =>
-  request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) })
+// `altchaPayload` : preuve du widget anti-robot (absente quand la vérification est désactivée).
+export const login = (email, password, altchaPayload) =>
+  request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password, altchaPayload }) })
 
 export const getMe = () => request('/auth/me')
 
@@ -70,8 +71,8 @@ export const resendVerification = (email) =>
   request('/auth/resend-verification', { method: 'POST', body: JSON.stringify({ email }) })
 
 // Mot de passe oublié, réinitialisation et changement ; numéro d'adhérent
-export const forgotPassword = (email) =>
-  request('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) })
+export const forgotPassword = (email, altchaPayload) =>
+  request('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email, altchaPayload }) })
 export const resetPassword = (token, password) =>
   request('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, password }) })
 export const changePassword = (currentPassword, newPassword) =>
@@ -98,6 +99,7 @@ export const searchGames = (params = {}) => {
   const qs = new URLSearchParams()
   if (params.q) qs.set('q', params.q)
   if (params.local) qs.set('local', '1')
+  if (params.limit) qs.set('limit', params.limit)
   if (params.players) qs.set('players', params.players)
   if (params.maxTime) qs.set('maxTime', params.maxTime)
   ;(params.categories ?? []).forEach(c => qs.append('categories[]', c))
@@ -111,12 +113,20 @@ export const getGame = (id) => request(`/games/${id}`)
 export const putAssociationNote = (id, note) =>
   request(`/games/${id}/association-note`, { method: 'PUT', body: JSON.stringify({ note }) })
 
+// F29/F30 : note d'un jeu (1 à 10 par demi-point). PUT et DELETE répondent { rating, source } (note effective : saisie,
+// sinon importée) ; DELETE répond 204 (null) s'il n'y avait pas de note saisie.
+export const putGameRating = (id, rating) => request(`/games/${id}/rating`, { method: 'PUT', body: JSON.stringify({ rating }) })
+export const deleteGameRating = (id) => request(`/games/${id}/rating`, { method: 'DELETE' })
+
 // F19 : jeux repères. GET pour tout membre ; PUT (animateurs) remplace toute la liste, `gameIds` vide = retour au repli calculé.
 export const getReferenceGames = () => request('/reference-games')
 export const putReferenceGames = (gameIds) =>
   request('/reference-games', { method: 'PUT', body: JSON.stringify({ gameIds }) })
 
 // F24 : recommandation de groupe. `guests` : [{ gameIds }] ; en POST, rien ne passe dans l'adresse. Rien n'est stocké.
+export const getGroupMembers = (q = '') => request(`/group/members?q=${encodeURIComponent(q)}`)
+export const getGroupProfile = () => request('/user/group-profile')
+export const putGroupProfile = (body) => request('/user/group-profile', { method: 'PUT', body: JSON.stringify(body) })
 export const getGroupRecommendation = (body) => request('/games/group-recommendation', { method: 'POST', body: JSON.stringify(body) })
 
 // F22 : recommandation signée (animateurs). `recipient` : { email } ou 'all' ; réponse 204 identique que l'adresse
@@ -128,9 +138,8 @@ export const getReceivedRecommendations = () => request('/user/recommendations')
 export const dismissRecommendation = (id) => request(`/user/recommendations/${id}/dismiss`, { method: 'PUT' })
 export const deleteRecommendation = (id) => request(`/recommendations/${id}`, { method: 'DELETE' })
 
-// F18 : volontaires pour expliquer un jeu ; PUT idempotent (le nom se corrige par un nouveau PUT), DELETE retire le volontariat.
-export const putExplain = (id, displayName) =>
-  request(`/games/${id}/explain`, { method: 'PUT', body: JSON.stringify({ displayName }) })
+// F18 : volontaires pour expliquer un jeu (le nom affiché est celui du compte) ; PUT idempotent, DELETE retire le volontariat.
+export const putExplain = (id) => request(`/games/${id}/explain`, { method: 'PUT' })
 export const deleteExplain = (id) => request(`/games/${id}/explain`, { method: 'DELETE' })
 
 // F17 : file d'arbitrage des vidéos de règles (admin). Chaque geste est idempotent ; `replace` confirme le remplacement.
@@ -164,14 +173,14 @@ export const removeFromLibrary = (id) => request(`/library/${id}`, { method: 'DE
 export const getLibrarySuggestions = (page = 1) => request('/library/suggestions' + (page > 1 ? `?page=${page}` : ''))
 
 export const getRecommendations = (params = {}) => {
-  const { families = [], verbs = [], categories = [], scope = 'collection', difficulty, page = 1, type, mood } = params
+  const { families = [], verbs = [], categories = [], scope = 'collection', difficulty, page = 1, type } = params
   const qs = new URLSearchParams()
   setContext(qs, params)
   if (scope !== 'collection') qs.set('scope', scope)
   if (difficulty) qs.set('difficulty', difficulty)
   if (page > 1) qs.set('page', page)
   if (type === 'expansion') qs.set('type', type)
-  if (mood) qs.set('mood', mood)
+  if (params.hidden) qs.set('hidden', '1')
   families.forEach(f => qs.append('families[]', f))
   verbs.forEach(v => qs.append('verbs[]', v))
   categories.forEach(c => qs.append('categories[]', c))
@@ -180,6 +189,7 @@ export const getRecommendations = (params = {}) => {
 
 export const getForgottenGems = ({ scope } = {}) => request('/games/forgotten' + (scope === 'library' ? '?scope=library' : ''))
 
+export const getHomeDecades = (labels, { scope } = {}) => request(`/games/home-decades?labels=${encodeURIComponent(labels.join(','))}` + (scope === 'library' ? '&scope=library' : ''))
 export const getHomeRecommendations = ({ scope } = {}) => request('/games/home-reco' + (scope === 'library' ? '?scope=library' : ''))
 export const getTonightRecommendations = ({ players, maxTime, scope, difficulty } = {}) => {
   const qs = new URLSearchParams()
@@ -193,8 +203,18 @@ export const getTonightRecommendations = ({ players, maxTime, scope, difficulty 
 export const setGameFeedback = (id, verdict) => request(`/games/${id}/feedback`, { method: 'PUT', body: JSON.stringify({ verdict }) })
 // Jeux que le joueur aimerait jouer ([{ game, why, feedback }]) ; une partie enregistrée sur un jeu le retire.
 export const getWishlist = () => request('/user/wishlist')
-// Tous les votes du joueur ([{ game, verdict, source, votedAt }]), dernier d'abord.
-export const getFeedbackHistory = () => request('/user/feedback')
+// Partage de mes envies (F32) : { enabled, displayName } ; PUT { displayName } active ou renomme, DELETE (204) coupe.
+export const getToBring = () => request('/user/to-bring')
+export const getWishSharing = () => request('/user/wish-sharing')
+export const putWishSharing = () => request('/user/wish-sharing', { method: 'PUT' })
+export const putDisplayName = (displayName) => request('/user/display-name', { method: 'PUT', body: JSON.stringify({ displayName }) })
+export const deleteWishSharing = () => request('/user/wish-sharing', { method: 'DELETE' })
+// Votes du joueur, dernier d'abord, 50 par page : { items: [{ game, verdict, source, votedAt }], total, counts: { verdict: n } }.
+export const getFeedbackHistory = ({ verdict, offset = 0, limit = 50 } = {}) => {
+  const qs = new URLSearchParams({ limit, offset })
+  if (verdict) qs.set('verdict', verdict)
+  return request(`/user/feedback?${qs}`)
+}
 // Possession et retours du membre sur tous ses jeux ({ owned: [id], verdicts: { id: verdict } }), chargés une fois.
 export const getGameStates = () => request('/user/game-states')
 export const clearGameFeedback = (id) => request(`/games/${id}/feedback`, { method: 'DELETE' })
@@ -206,7 +226,7 @@ export const analyzeMyLudo = (csv) => request('/myludo/analyze', { method: 'POST
 export const analyzeMyLudoPlays = (csv) => request('/myludo/plays/analyze', { method: 'POST', body: JSON.stringify({ csv }) })
 export const importMyLudoPlays = (csv, mapping) => request('/myludo/plays/import', { method: 'POST', body: JSON.stringify({ csv, mapping }) })
 export const importMyLudo = (items, target = 'me') => request('/myludo/import', { method: 'POST', body: JSON.stringify({ items, target }) })
-export const saveTable = ({ players, maxTime }) => request('/user/table', { method: 'PUT', body: JSON.stringify({ players, maxTime }) })
+export const completeOnboarding = () => request('/user/onboarding', { method: 'POST' })
 export const saveTaste = (families) => request('/user/taste', { method: 'PUT', body: JSON.stringify({ families }) })
 export const recomputeUserPreferences = () => request('/user/preferences/recompute', { method: 'POST' })
 
@@ -236,6 +256,7 @@ export const unlinkBgg = (clearLibrary = false) =>
 
 // Ludothèque de l'association (administrateurs)
 export const getAssociationGames = () => request('/admin/association/games')
+export const addAssociationGame = (id) => request(`/admin/association/games/${id}`, { method: 'PUT' })
 export const removeAssociationGame = (id) => request(`/admin/association/games/${id}`, { method: 'DELETE' })
 
 // Admin — Mechanic Mappings
@@ -276,6 +297,8 @@ export const getAdminGame = (bggId) => request(`/admin/games/${bggId}`)
 export const getAdminUsers = (params) => request('/admin/users' + query(params))
 export const updateUserRole = (id, role) =>
   request(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify({ role }) })
+export const updateAccount = (id, patch) =>
+  request(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(patch) })
 export const getInvitations = () => request('/admin/invitations')
 export const createInvitation = (data) =>
   request('/admin/invitations', { method: 'POST', body: JSON.stringify(data) })

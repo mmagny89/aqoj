@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { createInvitation, getAdminUsers, getInvitations, revokeInvitation, updateUserRole } from '../api'
+import { createInvitation, getAdminUsers, getInvitations, revokeInvitation, updateAccount } from '../api'
 import { useAuth } from '../context/AuthContext'
 import { ErrorMessage, Field, SelectField } from './forms'
 
@@ -21,7 +21,7 @@ const linkButton = 'inline-flex min-h-11 items-center px-2 font-bold underline u
 /* ── Codes d'invitation ──────────────────────────────────────────────── */
 function Invitations() {
   const [codes, setCodes] = useState(null)
-  const [form, setForm] = useState({ label: '', role: 'member', maxUses: 1, expiresAt: '', dispenseAdhesion: false })
+  const [form, setForm] = useState({ label: '', role: 'member', maxUses: 1, expiresAt: '', dispenseAdhesion: false, grantsAnimator: false })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(null)
@@ -40,11 +40,12 @@ function Invitations() {
         role: form.role,
         maxUses: Number(form.maxUses),
         ...(form.dispenseAdhesion ? { dispenseAdhesion: true } : {}),
+        ...(form.grantsAnimator ? { grantsAnimator: true } : {}),
         // Le code reste valable toute la journée choisie.
         ...(form.expiresAt ? { expiresAt: `${form.expiresAt}T23:59:59` } : {}),
       })
       setCodes(prev => [created, ...(prev ?? [])])
-      setForm({ label: '', role: 'member', maxUses: 1, expiresAt: '', dispenseAdhesion: false })
+      setForm({ label: '', role: 'member', maxUses: 1, expiresAt: '', dispenseAdhesion: false, grantsAnimator: false })
     } catch (e) {
       setError(e.message)
     } finally {
@@ -90,6 +91,11 @@ function Invitations() {
             onChange={e => setForm(f => ({ ...f, dispenseAdhesion: e.target.checked }))} />
           <span>Dispense d'adhésion <span className="font-normal text-stone-600">(le compte créé n'a pas à être adhérent)</span></span>
         </label>
+        <label className="flex min-h-11 items-center gap-3 font-bold sm:col-span-2">
+          <input type="checkbox" className="size-6 shrink-0 accent-ink" checked={form.grantsAnimator}
+            onChange={e => setForm(f => ({ ...f, grantsAnimator: e.target.checked }))} />
+          <span>Animateur <span className="font-normal text-stone-600">(le compte créé peut conseiller des jeux, éditer le « Bon à savoir » et les jeux repères)</span></span>
+        </label>
         <div className="flex items-end">
           <button type="submit" disabled={busy || !form.label.trim()} className="btn btn-secondary w-full sm:w-auto">
             {busy ? 'Création…' : 'Créer le code'}
@@ -113,7 +119,7 @@ function Invitations() {
                   <p className="font-bold">{c.label}</p>
                   <p className="font-mono text-xl tracking-wider">{c.code}</p>
                   <p className="text-sm text-stone-600">
-                    {ROLES[c.role]}{c.dispenseAdhesion ? ' · dispense d\'adhésion' : ''} · {c.usedCount} / {c.maxUses} usage{c.maxUses > 1 ? 's' : ''} · jusqu'au {fmtDate(c.expiresAt)}
+                    {ROLES[c.role]}{c.dispenseAdhesion ? ' · dispense d\'adhésion' : ''}{c.grantsAnimator ? ' · animateur' : ''} · {c.usedCount} / {c.maxUses} usage{c.maxUses > 1 ? 's' : ''} · jusqu'au {fmtDate(c.expiresAt)}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1">
@@ -151,11 +157,12 @@ function Accounts() {
   const choose = (value) => { setFilter(value); setPage(1) }
   const search = (event) => { event.preventDefault(); setQuery(term.trim()); setPage(1) }
 
-  const changeRole = async (account, role) => {
+  // Rôle (membre, VIP) et animateur sont indépendants : `patch` porte l'un ou l'autre.
+  const change = async (account, patch) => {
     setError(null)
     try {
-      const updated = await updateUserRole(account.id, role)
-      setData(prev => ({ ...prev, items: prev.items.map(a => (a.id === account.id ? { ...a, role: updated.role } : a)) }))
+      const updated = await updateAccount(account.id, patch)
+      setData(prev => ({ ...prev, items: prev.items.map(a => (a.id === account.id ? { ...a, role: updated.role, isAnimator: updated.isAnimator } : a)) }))
     } catch (e) {
       setError(e.message)
     }
@@ -168,7 +175,7 @@ function Accounts() {
       <h3 id="titre-comptes" className="text-2xl">Comptes</h3>
 
       <div role="group" aria-label="Filtrer par rôle" className="flex flex-wrap gap-2">
-        {[['', 'Tous'], ['member', 'Membres'], ['vip', 'VIP'], ['admin', 'Admins']].map(([value, label]) => (
+        {[['', 'Tous'], ['member', 'Membres'], ['vip', 'VIP'], ['animator', 'Animateurs'], ['admin', 'Admins']].map(([value, label]) => (
           <button key={value} type="button" className="chip" aria-pressed={filter === value} onClick={() => choose(value)}>{label}</button>
         ))}
       </div>
@@ -200,16 +207,24 @@ function Accounts() {
                   {!a.emailVerified && <span className="badge bg-amber-100">Non confirmé</span>}
                   {a.isAdmin && <span className="badge bg-brand-yellow">Admin</span>}
                   {a.id === me?.id ? (
-                    <span className="badge bg-cream">{ROLES[a.role]} (vous)</span>
+                    <span className="badge bg-cream">{ROLES[a.role]}{a.isAnimator ? ' · animateur' : ''} (vous)</span>
                   ) : (
-                    <select
-                      aria-label={`Rôle de ${a.email}`}
-                      value={a.role}
-                      onChange={e => changeRole(a, e.target.value)}
-                      className="min-h-11 rounded-xl border-[3px] border-ink bg-paper px-3 font-bold"
-                    >
-                      {Object.entries(ROLES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                    </select>
+                    <>
+                      <select
+                        aria-label={`Rôle de ${a.email}`}
+                        value={a.role}
+                        onChange={e => change(a, { role: e.target.value })}
+                        className="min-h-11 rounded-xl border-[3px] border-ink bg-paper px-3 font-bold"
+                      >
+                        {Object.entries(ROLES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                      </select>
+                      <label className="flex min-h-11 cursor-pointer items-center gap-2 font-bold">
+                        <input type="checkbox" className="size-6 shrink-0 accent-ink" checked={Boolean(a.isAnimator)}
+                          aria-label={`Animateur : ${a.email}`}
+                          onChange={e => change(a, { isAnimator: e.target.checked })} />
+                        Animateur
+                      </label>
+                    </>
                   )}
                 </div>
               </li>

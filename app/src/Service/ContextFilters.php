@@ -52,6 +52,27 @@ final readonly class ContextFilters
     }
 
     /**
+     * Même réglage depuis un corps JSON (recommandation de groupe, en `POST`) ; une valeur invalide est ignorée.
+     *
+     * @param array<mixed> $data
+     */
+    public static function fromArray(array $data, ?int $players, ?int $maxTime): self
+    {
+        $flag = static fn (string $key): ?bool => isset($data[$key]) && \is_bool($data[$key]) ? $data[$key] : null;
+        $age = $data['age'] ?? null;
+
+        return new self(
+            players: $players,
+            maxTime: $maxTime,
+            fit: isset($data['fit']) && \in_array($data['fit'], self::FITS, true) ? $data['fit'] : null,
+            weight: isset($data['weight']) && \is_string($data['weight']) && isset(RecommendationService::DIFFICULTY_BANDS[$data['weight']]) ? $data['weight'] : null,
+            coop: $flag('coop'),
+            age: \is_int($age) && $age >= 1 && $age <= 99 ? $age : null,
+            played: $flag('played'),
+        );
+    }
+
+    /**
      * Joueurs (jouable) et durée ne sont pas ici : les recommandations les posent déjà.
      *
      * @return array{0: string[], 1: array<int, mixed>} conditions SQL (alias `g`, paramètres `?`) et leurs valeurs, dans l'ordre
@@ -94,8 +115,8 @@ final readonly class ContextFilters
         }
 
         if (null !== $this->played && null !== $userId) {
-            // Joué = noté sur BGG, une partie enregistrée, ou un vote « j'ai joué » (« et j'aime » ou « bof »).
-            $played = "(EXISTS (SELECT 1 FROM user_game ugp WHERE ugp.user_id = ? AND ugp.game_id = g.id AND ugp.bgg_user_rating IS NOT NULL)
+            // Joué = noté (note effective), une partie enregistrée, ou un vote « j'ai joué » (« et j'aime » ou « bof »).
+            $played = "(EXISTS (SELECT 1 FROM user_game_rating_effective ugp WHERE ugp.user_id = ? AND ugp.game_id = g.id)
                 OR EXISTS (SELECT 1 FROM game_session gsp WHERE gsp.user_id = ? AND gsp.game_id = g.id)
                 OR EXISTS (SELECT 1 FROM game_feedback gfp WHERE gfp.user_id = ? AND gfp.game_id = g.id AND gfp.verdict IN ('played_liked', 'played_meh')))";
             $conditions[] = $this->played ? $played : "NOT {$played}";

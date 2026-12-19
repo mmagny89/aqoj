@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Barcode\Barcode;
 use App\Barcode\BarcodeImporter;
 use App\MyLudo\CsvParser;
+use App\MyLudo\LinkMemory;
 use App\MyLudo\Matcher;
 use App\Repository\AssociationGameRepository;
 use App\Repository\UserGameRepository;
@@ -29,7 +30,7 @@ class MyLudoController extends AbstractController
     private const MAX_ROWS = 3000;
 
     #[Route('/api/myludo/analyze', name: 'api_myludo_analyze', methods: ['POST'])]
-    public function analyze(Request $request, CsvParser $parser, Matcher $matcher): JsonResponse
+    public function analyze(Request $request, CsvParser $parser, Matcher $matcher, LinkMemory $memory): JsonResponse
     {
         $csv = json_decode($request->getContent(), true)['csv'] ?? null;
         if (!\is_string($csv) || '' === trim($csv)) {
@@ -51,7 +52,7 @@ class MyLudoController extends AbstractController
             return $this->json(['error' => 'Trop de jeux ('.self::MAX_ROWS.' au plus).'], 413);
         }
 
-        $matched = $matcher->match($rows);
+        $matched = $memory->apply($matcher->match($rows), (int) $this->appUser()->getId());
         $count = static fn (string $status) => \count(array_filter($matched, static fn (array $r) => $r['status'] === $status));
 
         return $this->json([
@@ -66,7 +67,7 @@ class MyLudoController extends AbstractController
     }
 
     /**
-     * Ajoute à la ludothèque du joueur les jeux confirmés : `{items: [{gameId, rating?, codes?, title?, subtitle?, year?, isExpansion?}]}`.
+     * Ajoute à la ludothèque du joueur les jeux confirmés : `{items: [{gameId, myludoId?, rating?, codes?, title?, subtitle?, year?, isExpansion?}]}`.
      * Les cinq derniers champs n'alimentent que les codes-barres ({@see BarcodeImporter}).
      */
     #[Route('/api/myludo/import', name: 'api_myludo_import', methods: ['POST'])]
@@ -77,6 +78,7 @@ class MyLudoController extends AbstractController
         AssociationGameRepository $associationGames,
         UserPreferenceService $prefService,
         BarcodeImporter $barcodes,
+        LinkMemory $memory,
     ): JsonResponse {
         $user = $this->appUser();
         $body = json_decode($request->getContent(), true);
@@ -98,6 +100,7 @@ class MyLudoController extends AbstractController
 
         $ratings = [];
         $barcodeItems = [];
+        $links = [];
         foreach ($items as $item) {
             $gameId = \is_array($item) ? ($item['gameId'] ?? null) : null;
             if (!\is_int($gameId) || $gameId < 1) {
@@ -116,6 +119,10 @@ class MyLudoController extends AbstractController
                 'year' => \is_int($year) && $year >= 1000 && $year <= 2100 ? $year : null,
                 'isExpansion' => true === ($item['isExpansion'] ?? null),
             ];
+            $myludoId = $item['myludoId'] ?? null;
+            if (\is_string($myludoId) && '' !== $myludoId) {
+                $links[$myludoId] = $gameId;
+            }
             $rating = $item['rating'] ?? null;
             $rating = \is_int($rating) || \is_float($rating) ? (float) $rating : null;
             $ratings[$gameId] = null !== $rating && $rating > 0 && $rating <= 10 ? $rating : ($ratings[$gameId] ?? null);
@@ -140,6 +147,7 @@ class MyLudoController extends AbstractController
             $rated = \count(array_filter($ratings, static fn ($r) => null !== $r));
         }
 
+        $memory->remember((int) $user->getId(), $links);
         $barcodes->import($barcodeItems, $user, 'association' === $target);
 
         return $this->json([

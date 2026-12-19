@@ -137,6 +137,11 @@ class BggController extends AbstractController
         } else {
             // Sauvegarder les notes personnelles BGG
             $userGameRepository->saveRatingsForUser($user, $userRatingsByBggId);
+            // Notes sur des jeux qu'il ne possède pas : un échec de BGG ici ne casse pas l'import.
+            try {
+                $userGameRepository->saveBggRatedGames($user, $bggService->fetchRatedGames($username));
+            } catch (\RuntimeException) {
+            }
         }
 
         // Enrichir les jeux de la collection qui ont encore mechanics = [] : les 100 premiers seulement

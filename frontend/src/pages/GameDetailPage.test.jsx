@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import GameDetailPage from './GameDetailPage'
 
-vi.mock('../api', () => ({ getGame: vi.fn(), getSimilarGames: vi.fn(), createSession: vi.fn(), addToLibrary: vi.fn(), removeFromLibrary: vi.fn(), putAssociationNote: vi.fn(), getSentRecommendations: vi.fn(() => Promise.resolve({ items: [], lastAuthorName: null })), sendRecommendation: vi.fn(), deleteRecommendation: vi.fn(), putExplain: vi.fn(), deleteExplain: vi.fn() }))
+vi.mock('../api', () => ({ getGame: vi.fn(), getSimilarGames: vi.fn(), createSession: vi.fn(), addToLibrary: vi.fn(), removeFromLibrary: vi.fn(), putAssociationNote: vi.fn(), getSentRecommendations: vi.fn(() => Promise.resolve({ items: [], lastAuthorName: null })), sendRecommendation: vi.fn(), deleteRecommendation: vi.fn(), putExplain: vi.fn(), deleteExplain: vi.fn(), putGameRating: vi.fn(), deleteGameRating: vi.fn() }))
 vi.mock('../context/AuthContext', () => ({ useAuth: vi.fn() }))
 import { getGame, getSimilarGames, createSession, putAssociationNote, addToLibrary, removeFromLibrary } from '../api'
 import { useAuth } from '../context/AuthContext'
@@ -178,6 +178,48 @@ describe('GameDetailPage : extensions et fiche technique', () => {
   })
 })
 
+describe('GameDetailPage : note du jeu en déclarant une partie', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  // F31-S06
+  it('propose la note d’un jeu non noté et l’envoie avec la partie', async () => {
+    createSession.mockResolvedValue({})
+    renderPage({ myRating: null })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Noter une partie' }))
+    const dialog = screen.getByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('radio', { name: '8 sur 10' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer la partie' }))
+
+    expect(createSession).toHaveBeenCalledWith({ gameId: 7, playersCount: 4, rating: null, gameRating: 8, note: null })
+  })
+
+  // F31-S06
+  it('dit la note d’un jeu déjà noté, sans champ, et n’envoie pas gameRating', async () => {
+    createSession.mockResolvedValue({})
+    renderPage({ myRating: 7, myRatingSource: 'member' })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Noter une partie' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText(/Vous l’avez noté 7 sur 10/)).toBeInTheDocument()
+    expect(within(dialog).queryByRole('radiogroup')).not.toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer la partie' }))
+
+    expect(createSession.mock.calls[0][0]).not.toHaveProperty('gameRating')
+  })
+
+  // F31-S08
+  it('n’envoie qu’une partie sur un double clic', async () => {
+    createSession.mockImplementation(() => new Promise((r) => setTimeout(() => r({}), 50)))
+    renderPage({ myRating: null })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Noter une partie' }))
+    await userEvent.dblClick(within(screen.getByRole('dialog')).getByRole('button', { name: 'Enregistrer la partie' }))
+
+    await waitFor(() => expect(createSession).toHaveBeenCalledTimes(1))
+  })
+})
+
 describe('GameDetailPage : « Je l’ai »', () => {
   beforeEach(() => vi.clearAllMocks())
 
@@ -190,6 +232,30 @@ describe('GameDetailPage : « Je l’ai »', () => {
     renderPage({})
     await screen.findByRole('heading', { name: 'Azul' })
     expect(screen.queryByRole('button', { name: /Je l’ai|Je ne l’ai plus/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('GameDetailPage : « Ma note » (F30)', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  // F30-S05
+  it('F30-S05 : un anonyme ne voit aucun sélecteur de note', async () => {
+    useAuth.mockReturnValue({ user: null })
+    renderPage({})
+    await screen.findByRole('heading', { name: 'Azul' })
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Noter ce jeu|Ma note/ })).not.toBeInTheDocument()
+  })
+
+  // F30-S06
+  it('F30-S06 : un membre voit sa note importée, jeu non possédé compris', async () => {
+    useAuth.mockReturnValue({ user: { id: 1 } })
+    renderPage({ owned: false, myRating: 7.5, myRatingSource: 'import' })
+    const pave = await screen.findByRole('button', { name: 'Ma note : 7,5 sur 10. Modifier' })
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+    await userEvent.click(pave)
+    expect(screen.getByText('Ma note : 7,5 sur 10')).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'Ma note sur 10' })).toBeInTheDocument()
   })
 })
 
@@ -299,9 +365,9 @@ describe('GameDetailPage : bon à savoir', () => {
 
     const conseil = await screen.findByRole('complementary', { name: 'Conseil de l’asso' })
     expect(conseil).toHaveTextContent('Parfait pour débuter')
-    expect(conseil).toHaveTextContent('Camille')
+    expect(conseil).not.toHaveTextContent('Camille')
     const texte = document.body.textContent
-    const ordre = ['Azul', 'note BGG', 'Plan B · 2017', 'Next Move · 2018', 'Un jeu de tuiles.', 'L’asso vous conseille'].map(t => texte.indexOf(t))
+    const ordre = ['Azul', 'note BGG', 'Plan B · 2017', 'Next Move · 2018', 'Un jeu de tuiles.', 'Envie de Jouer vous conseille'].map(t => texte.indexOf(t))
     expect(ordre.every(i => i >= 0)).toBe(true)
     expect([...ordre].sort((x, y) => x - y)).toEqual(ordre)
   })

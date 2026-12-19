@@ -9,9 +9,9 @@ vi.mock('../api', () => ({
   createInvitation: vi.fn(),
   revokeInvitation: vi.fn(),
   getAdminUsers: vi.fn(),
-  updateUserRole: vi.fn(),
+  updateAccount: vi.fn(),
 }))
-import { createInvitation, getAdminUsers, getInvitations, updateUserRole } from '../api'
+import { createInvitation, getAdminUsers, getInvitations, updateAccount } from '../api'
 
 const code = { id: 5, code: 'ABCDE-FGHJK', label: 'Soirée', role: 'member', maxUses: 3, usedCount: 1, expiresAt: null, status: 'active' }
 const users = {
@@ -56,13 +56,13 @@ describe('AdminMembers', () => {
   })
 
   it('change le rôle d’un compte, sauf le sien', async () => {
-    updateUserRole.mockResolvedValue({ id: 2, role: 'vip' })
+    updateAccount.mockResolvedValue({ id: 2, role: 'vip' })
     render(<AdminMembers />)
 
     const ligne = (await screen.findByText('joueur@example.test')).closest('li')
     await userEvent.selectOptions(within(ligne).getByRole('combobox'), 'vip')
 
-    expect(updateUserRole).toHaveBeenCalledWith(2, 'vip')
+    expect(updateAccount).toHaveBeenCalledWith(2, { role: 'vip' })
     expect(screen.getByText('Membre (vous)')).toBeInTheDocument()
   })
 

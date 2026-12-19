@@ -19,6 +19,8 @@ class UserGameRepository
 
     /** Un jeu possédé par moins de membres n'est jamais classé d'après ce compte : à ce niveau il désignerait presque un membre. */
     public const SUGGESTION_MIN_OWNERS = 3;
+    /** Sous ce nombre de votants, la note de l'association n'est pas rendue. Une seule voix suffit (choix assumé) : la note peut alors se rattacher à son auteur. */
+    public const PLATFORM_RATING_MIN_VOTES = 1;
     /** 60 : divisible par 2, 3 et 4 colonnes, la dernière rangée de la grille est toujours pleine. */
     public const SUGGESTION_PAGE_SIZE = 60;
 
@@ -37,23 +39,65 @@ class UserGameRepository
     }
 
     /**
-     * Retourne la map [gameId => bggUserRating|null] pour tous les jeux
-     * de la collection d'un utilisateur.
+     * La note d'un membre sur un jeu (F29) : la note saisie prime, sinon la note importée, sinon rien.
+     * `imported` est la note importée seule (`bggUserRating` de la fiche), `rating` la note effective.
      *
-     * @return array<int, float|null>
+     * @return array{rating: float|null, source: 'member'|'import'|null, imported: float|null}
+     */
+    public function ratingState(User $user, int $gameId): array
+    {
+        $row = $this->conn->fetchAssociative(
+            'SELECT (SELECT rating FROM game_rating WHERE user_id = :u AND game_id = :g) AS member,
+                    COALESCE((SELECT bgg_user_rating FROM user_game WHERE user_id = :u AND game_id = :g),
+                             (SELECT rating FROM bgg_rating WHERE user_id = :u AND game_id = :g)) AS imported',
+            ['u' => $user->getId(), 'g' => $gameId],
+        );
+        $member = null !== $row['member'] ? (float) $row['member'] : null;
+        $imported = null !== $row['imported'] ? (float) $row['imported'] : null;
+
+        return [
+            'rating' => $member ?? $imported,
+            'source' => null !== $member ? 'member' : (null !== $imported ? 'import' : null),
+            'imported' => $imported,
+        ];
+    }
+
+    /**
+     * Moyenne des notes effectives des membres pour un jeu, et nombre de votants (vue `user_game_rating_effective`).
+     * Sous `PLATFORM_RATING_MIN_VOTES` votants : `average` nul et `count` à 0.
+     *
+     * @return array{average: float|null, count: int}
+     */
+    public function platformRating(int $gameId): array
+    {
+        $row = $this->conn->fetchAssociative(
+            'SELECT AVG(rating)::double precision AS average, COUNT(*) AS n FROM user_game_rating_effective WHERE game_id = :g',
+            ['g' => $gameId],
+        );
+        $n = (int) $row['n'];
+        if ($n < self::PLATFORM_RATING_MIN_VOTES) {
+            return ['average' => null, 'count' => 0];
+        }
+
+        return ['average' => round((float) $row['average'], 1), 'count' => $n];
+    }
+
+    /**
+     * Retourne la map [gameId => note effective] de tous les jeux notés par un utilisateur, possédés ou non
+     * (F29 : note saisie, sinon note importée, par la vue `user_game_rating_effective`).
+     *
+     * @return array<int, float>
      */
     public function getBggUserRatings(User $user): array
     {
         $rows = $this->conn->fetchAllAssociative(
-            'SELECT game_id, bgg_user_rating FROM user_game WHERE user_id = ?',
+            'SELECT game_id, rating FROM user_game_rating_effective WHERE user_id = ?',
             [$user->getId()]
         );
 
         $map = [];
         foreach ($rows as $row) {
-            $map[(int) $row['game_id']] = null !== $row['bgg_user_rating']
-                ? (float) $row['bgg_user_rating']
-                : null;
+            $map[(int) $row['game_id']] = (float) $row['rating'];
         }
 
         return $map;
@@ -120,6 +164,25 @@ class UserGameRepository
                 'UPDATE user_game SET bgg_user_rating = ? WHERE user_id = ? AND game_id = ?',
                 [$rating, $user->getId(), $row['id']]
             );
+        }
+    }
+
+    /**
+     * Mémorise les notes BGG du joueur sur des jeux du catalogue (possédés ou non). Un jeu absent du catalogue est ignoré.
+     *
+     * @param array<string, float> $ratingsByBggId bggId => note
+     */
+    public function saveBggRatedGames(User $user, array $ratingsByBggId): void
+    {
+        foreach (array_chunk($ratingsByBggId, 500, true) as $chunk) {
+            foreach ($chunk as $bggId => $rating) {
+                $this->conn->executeStatement(
+                    'INSERT INTO bgg_rating (user_id, game_id, rating)
+                     SELECT ?, g.id, ? FROM game g WHERE g.bgg_id = ?
+                     ON CONFLICT (user_id, game_id) DO UPDATE SET rating = EXCLUDED.rating',
+                    [$user->getId(), $rating, (string) $bggId],
+                );
+            }
         }
     }
 

@@ -2,9 +2,11 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { getGame, createSession, getSimilarGames } from '../api'
 import GameCard, { coverColor, initials } from '../components/GameCard'
-import { AddPlayIcon, AwardIcon, ChevronDownIcon, LinkIcon, NoteIcon, TeachIcon } from '../components/icons'
+import { AddPlayIcon, AwardIcon, ChevronDownIcon, ExternalIcon, LinkIcon, NoteIcon, TeachIcon } from '../components/icons'
 import IconButton from '../components/IconButton'
 import OwnedToggle from '../components/OwnedToggle'
+import GameRating from '../components/GameRating'
+import SessionGameRating from '../components/SessionGameRating'
 import AssociationNote from '../components/AssociationNote'
 import { playerCounts } from '../utils/contexte'
 import RuleVideo from '../components/RuleVideo'
@@ -17,6 +19,16 @@ import { familyLabel, attributeLabels } from '../utils/verbes'
 import { frenchEditionLabel, gameImage, originalEditionLabel } from '../utils/game'
 
 /* ── Complexité visuelle ─────────────────────────────────────────────── */
+/* Groupe d'actions de la fiche : un libellé discret au-dessus d'un bandeau qui réunit ses boutons. */
+function ActionGroup({ label, children }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-col gap-1">
+      <span aria-hidden="true" className="px-1 text-xs font-bold uppercase tracking-wide text-stone-600">{label}</span>
+      <div className="flex flex-wrap items-start gap-2 rounded-2xl border-2 border-dashed border-stone-300 p-2">{children}</div>
+    </div>
+  )
+}
+
 function ComplexityBar({ value }) {
   const steps = [1, 2, 3, 4, 5]
   const label = value < 1.8 ? 'Accessible' : value < 2.5 ? 'Familial' : value < 3.5 ? 'Intermédiaire' : value < 4.2 ? 'Expert' : 'Très complexe'
@@ -62,7 +74,7 @@ function GameRow({ g, currentId }) {
           {!g.owned && !isCurrent && !g.inAssociation && g.withMember && <span className="text-[10px] bg-sky-100 text-sky-800 px-1.5 py-0.5 rounded-full font-medium flex-shrink-0">Chez un membre</span>}
           {g.isExpansion && !isCurrent && <span className="text-[10px] bg-stone-100 text-stone-500 px-1.5 py-0.5 rounded-full font-medium flex-shrink-0">Extension</span>}
         </div>
-        {g.yearPublished && <span className="text-xs text-stone-400">{g.yearPublished}</span>}
+        {g.yearPublished > 0 && <span className="text-xs text-stone-400">{g.yearPublished}</span>}
       </div>
       <div className="flex items-center gap-1.5 flex-shrink-0">
         {g.ratingBgg && <span className="text-xs font-bold text-amber-600">{g.ratingBgg.toFixed(1)}</span>}
@@ -106,7 +118,7 @@ function CartIcon() {
   )
 }
 
-/* Bloc replié par défaut : le titre (un `h2`) est le résumé, le contenu reste dans le DOM. */
+/* Bloc replié par défaut (« Où l'acheter » n'en est plus un : toujours ouvert) : le titre (un `h2`) est le résumé, le contenu reste dans le DOM. */
 function Disclosure({ id, title, count, children }) {
   return (
     <details className="group panel p-4">
@@ -139,6 +151,7 @@ function ShopButtons({ gameName }) {
             >
               <CartIcon />
               {shop.label}
+              <ExternalIcon aria-hidden="true" width={14} height={14} />
             </a>
           </li>
         ))}
@@ -165,6 +178,8 @@ function ExpansionsPanel({ expansions }) {
 /* Une fiche par jeu : passer d'un jeu à l'autre (jeux similaires, extensions) remonte la page entière,
    qui repart d'un état vierge (possession, fenêtres, formulaire) et affiche « Chargement du jeu… »
    au lieu de laisser l'ancien jeu à l'écran ; la vue revient en haut. */
+const formatNote = n => n.toLocaleString('fr', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
 export default function GameDetailPage() {
   const { id } = useParams()
   useEffect(() => { window.scrollTo(0, 0) }, [id])
@@ -183,13 +198,12 @@ function GameDetail({ id }) {
   const [descExpanded,  setDescExpanded]  = useState(false)
   const [showOriginal,  setShowOriginal]  = useState(false)
   const [similarGames,  setSimilarGames]  = useState(null)
-  const [similarLimit,  setSimilarLimit]  = useState(5)
   const [similarLoading, setSimilarLoading] = useState(false)
 
   const [showSessionForm, setShowSessionForm] = useState(false)
   // Une seule fenêtre à la fois : 'note' | 'recommend' | 'explain', ouvertes par les boutons de la barre d'actions.
   const [dialog, setDialog] = useState(null)
-  const [sessionForm, setSessionForm] = useState({ playersCount: 4, rating: null, note: '' })
+  const [sessionForm, setSessionForm] = useState({ playersCount: 4, rating: null, gameRating: null, note: '' })
   const [submitting, setSubmitting] = useState(false)
   const [sessionDone, setSessionDone] = useState(false)
   const [sessionError, setSessionError] = useState('')
@@ -199,22 +213,13 @@ function GameDetail({ id }) {
       .then(setGame)
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
-    // Chargement initial : 5 jeux similaires
+    // Les 10 jeux les plus proches, d'un seul coup : pas de « voir plus » qui change la liste.
     setSimilarLoading(true)
-    getSimilarGames(id, 5)
-      .then(data => { setSimilarGames(data); setSimilarLimit(5) })
+    getSimilarGames(id, 10)
+      .then(setSimilarGames)
       .catch(() => {})
       .finally(() => setSimilarLoading(false))
   }, [id])
-
-  const loadMoreSimilar = () => {
-    const newLimit = similarLimit + 5
-    setSimilarLoading(true)
-    getSimilarGames(id, newLimit)
-      .then(data => { setSimilarGames(data); setSimilarLimit(newLimit) })
-      .catch(() => {})
-      .finally(() => setSimilarLoading(false))
-  }
 
   const openSessionForm = () => {
     setShowSessionForm(true)
@@ -235,10 +240,14 @@ function GameDetail({ id }) {
         gameId: Number(id),
         playersCount: sessionForm.playersCount,
         rating: sessionForm.rating,
+        // Seulement un jeu non noté ; le serveur l'ignore de toute façon si une note existe déjà.
+        ...(game.myRating == null && sessionForm.gameRating != null ? { gameRating: sessionForm.gameRating } : {}),
         note: sessionForm.note || null,
       })
       setSessionDone(true)
       setShowSessionForm(false)
+      setSessionForm(f => ({ ...f, gameRating: null }))
+      if (sessionForm.gameRating != null) reloadGame()
     } catch (err) {
       setSessionError(err.message)
     } finally {
@@ -320,29 +329,35 @@ function GameDetail({ id }) {
               {game.isExpansion && <span className="badge mb-1 bg-cream">Extension</span>}
               {/* Titre (et, en petit dessous, le titre d'origine s'il diffère), notes à droite. */}
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1 basis-72">
                   <h1 className="text-4xl leading-[1.05] sm:text-5xl">{displayName}</h1>
-                  {hasFrName && <p className="mt-0.5 text-sm text-stone-500"><span className="sr-only">Titre d'origine : </span>{game.nameOriginal}</p>}
+                  {(hasFrName || game.altNames?.length > 0) && (
+                    <p className="mt-0.5 text-sm text-stone-500">
+                      {hasFrName && <><span className="sr-only">Titre d'origine : </span>{game.nameOriginal}</>}
+                      {game.altNames?.length > 0 && <>{hasFrName ? ' ' : ''}<span className="sr-only">{hasFrName ? ', ' : ''}aussi connu sous : </span>({game.altNames.join(', ')})</>}
+                    </p>
+                  )}
                 </div>
-                {(game.ratingBgg != null || game.bggUserRating != null) && (
-                  <dl className="m-0 flex shrink-0 gap-2">
-                    {game.ratingBgg != null && (
-                      <div className="rounded-xl border-[3px] border-ink bg-brand-yellow px-3 py-1.5">
-                        <dt className="text-xs font-bold uppercase">note BGG /10</dt>
-                        <dd className="m-0 flex items-baseline gap-1.5">
-                          <span className="font-display text-2xl leading-tight">{game.ratingBgg.toFixed(1)}</span>
-                          {game.usersRated != null && <span className="text-xs text-stone-700">{game.usersRated.toLocaleString('fr')} votes</span>}
-                        </dd>
-                      </div>
-                    )}
-                    {game.bggUserRating != null && (
-                      <div className="rounded-xl border-[3px] border-ink bg-brand-green px-3 py-1.5 text-paper">
-                        <dt className="text-xs font-bold uppercase">ma note /10</dt>
-                        <dd className="m-0 font-display text-2xl leading-tight">{game.bggUserRating}</dd>
-                      </div>
-                    )}
-                  </dl>
-                )}
+                <div className="flex shrink-0 flex-wrap items-stretch gap-2">
+                  {/* F30 : « Ma note », pour un membre connecté, à gauche de la note BGG (jeu possédé ou non). */}
+                  {auth?.user && (
+                    <GameRating key={`note-${game.id}-${game.myRating ?? 'x'}`} gameId={game.id} rating={game.myRating ?? null} source={game.myRatingSource ?? null} />
+                  )}
+                  {game.platformRating != null && (
+                    <dl className="m-0 shrink-0 rounded-xl border-[3px] border-ink bg-paper px-3 py-1.5">
+                      <dt className="text-xs font-bold uppercase">note de l'asso</dt>
+                      <dd className="m-0 font-display text-2xl leading-tight">{formatNote(game.platformRating)}</dd>
+                      <dd className="m-0 text-xs text-stone-700">{game.platformRatingCount.toLocaleString('fr')} {game.platformRatingCount > 1 ? 'votes' : 'vote'}</dd>
+                    </dl>
+                  )}
+                  {game.ratingBgg != null && (
+                    <dl className="m-0 shrink-0 rounded-xl border-[3px] border-ink bg-paper px-3 py-1.5">
+                      <dt className="text-xs font-bold uppercase">note BGG</dt>
+                      <dd className="m-0 font-display text-2xl leading-tight">{formatNote(game.ratingBgg)}</dd>
+                      {game.usersRated != null && <dd className="m-0 text-xs text-stone-700">{game.usersRated.toLocaleString('fr')} votes</dd>}
+                    </dl>
+                  )}
+                </div>
               </div>
               {(origine || editionFr) && (
                 <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-stone-600">
@@ -399,11 +414,9 @@ function GameDetail({ id }) {
                 <aside aria-label="Conseil de l’asso" className="rounded-xl border-[3px] border-ink bg-brand-yellow px-4 py-2.5">
                   <p className="m-0 flex items-center gap-2 font-bold">
                     <AwardIcon aria-hidden="true" className="h-5 w-5 shrink-0" />
-                    L’asso vous conseille ce jeu
+                    Envie de Jouer vous conseille ce jeu
                   </p>
-                  <p className="m-0 mt-1 break-words">
-                    {reco.note && <>« {reco.note} » </>}<span className="text-sm whitespace-nowrap">— {reco.authorName}</span>
-                  </p>
+                  {reco.note && <p className="m-0 mt-1 break-words">« {reco.note} »</p>}
                 </aside>
               )}
               <AssociationNote
@@ -426,35 +439,39 @@ function GameDetail({ id }) {
               onDialogClose={closeDialog}
             />
 
-            {/* Barre d'actions : possession, puis des boutons icônes (infobulle au survol et au focus), chaque action s'ouvrant en fenêtre */}
+            {/* Barre d'actions en trois groupes nommés : « Mes parties » (possession, partie, explication), « Découvrir » (vidéo, BoardGameGeek), « Animation » (animateurs) ; boutons icônes avec infobulle, chaque action s'ouvrant en fenêtre */}
             <div className="mt-auto flex flex-wrap items-start gap-2 border-t border-stone-100 pt-3">
-              {typeof game.owned === 'boolean' && (
-                <OwnedToggle key={`owned-${game.id}`} gameId={game.id} owned={game.owned} onChange={setOwned} />
-              )}
-              <div role="toolbar" aria-label="Actions sur ce jeu" className="flex flex-wrap gap-2">
-                <IconButton label="Noter une partie" help="Enregistrez une partie jouée et votre avis." Icon={AddPlayIcon} onClick={openSessionForm} className="btn btn-primary" />
-                <RuleVideo key={`video-${game.id}`} video={game.ruleVideo} />
-                {canAnimate && (
-                  <IconButton label="Bon à savoir" help="Une remarque durable de l’asso sur ce jeu (règle maison, matériel, astuce), affichée sur cette fiche." Icon={NoteIcon} onClick={() => setDialog('note')} />
-                )}
-                {canAnimate && (
+              <div role="toolbar" aria-label="Actions sur ce jeu" className="flex flex-wrap items-start gap-x-4 gap-y-3">
+                <ActionGroup label="Ma ludothèque">
+                  {typeof game.owned === 'boolean' && (
+                    <OwnedToggle key={`owned-${game.id}`} gameId={game.id} owned={game.owned} onChange={setOwned} />
+                  )}
+                  <IconButton label="Noter une partie" help="Enregistrez une partie jouée et votre avis." Icon={AddPlayIcon} onClick={openSessionForm} className="btn btn-primary !min-h-11" />
+                  {ownedNow && (
+                    <IconButton label="Je veux bien expliquer" help="Proposez-vous pour expliquer ce jeu aux autres membres." Icon={TeachIcon} onClick={() => setDialog('explain')} />
+                  )}
+                </ActionGroup>
+                <ActionGroup label="Découvrir">
+                  <RuleVideo key={`video-${game.id}`} video={game.ruleVideo} />
                   <IconButton
-                    label={reco ? 'Modifier le conseil de l’asso' : 'Conseiller ce jeu'}
-                    help="Un conseil signé, visible de tous les membres sur cette fiche et sur l’accueil."
-                    Icon={AwardIcon}
-                    onClick={() => setDialog('recommend')}
+                    label={`Voir la fiche sur BoardGameGeek${game.bggRank ? ` · rang #${game.bggRank.toLocaleString('fr')}` : ''} (nouvel onglet)`}
+                    help="Notes, avis et photos sur BoardGameGeek."
+                    Icon={LinkIcon}
+                    href={`https://boardgamegeek.com/${game.bggType === 'boardgameexpansion' ? 'boardgameexpansion' : 'boardgame'}/${game.bggId}`}
+                    align="end"
                   />
+                </ActionGroup>
+                {canAnimate && (
+                  <ActionGroup label="Animation">
+                    <IconButton label="Bon à savoir" help="Une remarque durable de l’asso sur ce jeu (règle maison, matériel, astuce), affichée sur cette fiche." Icon={NoteIcon} onClick={() => setDialog('note')} />
+                    <IconButton
+                      label={reco ? 'Modifier le conseil de l’asso' : 'Conseiller ce jeu'}
+                      help="Un conseil signé, visible de tous les membres sur cette fiche et sur l’accueil."
+                      Icon={AwardIcon}
+                      onClick={() => setDialog('recommend')}
+                    />
+                  </ActionGroup>
                 )}
-                {ownedNow && (
-                  <IconButton label="Je veux bien expliquer" help="Proposez-vous pour expliquer ce jeu aux autres membres." Icon={TeachIcon} onClick={() => setDialog('explain')} />
-                )}
-                <IconButton
-                  label={`Voir la fiche sur BoardGameGeek${game.bggRank ? ` · rang #${game.bggRank.toLocaleString('fr')}` : ''} (nouvel onglet)`}
-                  help="Notes, avis et photos sur BoardGameGeek."
-                  Icon={LinkIcon}
-                  href={`https://boardgamegeek.com/${game.bggType === 'boardgameexpansion' ? 'boardgameexpansion' : 'boardgame'}/${game.bggId}`}
-                  align="end"
-                />
               </div>
               {sessionDone && <p role="status" className="m-0 w-full font-bold text-brand-green">Partie enregistrée, merci !</p>}
             </div>
@@ -505,6 +522,15 @@ function GameDetail({ id }) {
         </div>
       )}
 
+      {/* ── Achat : sous la description, toujours visible ─────────────────────── */}
+      <section aria-labelledby="titre-achat" className="panel p-4">
+        <h2 id="titre-achat" className="m-0 mb-1 text-xl">Où l’acheter</h2>
+        <p className="mb-3 mt-0 text-sm text-stone-600">
+          Nous ne pouvons pas vérifier que le jeu est en stock chez nos boutiques partenaires : chaque bouton lance une recherche sur leur site.
+        </p>
+        <ShopButtons gameName={game.name} />
+      </section>
+
       {/* ── Fiche technique : familles grand public et univers ; les mécaniques précises restent repliées ─ */}
       {(families.length > 0 || universes.length > 0 || tags.length > 0 || bggMechanics.length > 0) && (
         <Disclosure id="titre-technique" title="Fiche technique">
@@ -553,11 +579,6 @@ function GameDetail({ id }) {
           )}
         </Disclosure>
       )}
-
-      {/* ── Achat ────────────────────────────────────────────── */}
-      <Disclosure id="titre-achat" title="Où l’acheter">
-        <ShopButtons gameName={game.name} />
-      </Disclosure>
 
       {/* ── Jeu de base (quand on consulte une extension) ─────────────────── */}
       {game.isExpansion && game.baseGames?.length > 0 && (
@@ -610,25 +631,6 @@ function GameDetail({ id }) {
                   />
                 ))}
               </div>
-
-              {/* Bouton "Voir plus" */}
-              <div className="mt-4 text-center">
-                {similarLoading ? (
-                  <div className="inline-flex items-center gap-2 text-stone-400 text-sm">
-                    <div className="w-4 h-4 border-2 border-stone-200 border-t-amber-400 rounded-full animate-spin" />
-                    Chargement…
-                  </div>
-                ) : similarGames?.length === similarLimit ? (
-                  <button
-                    onClick={loadMoreSimilar}
-                    className="px-5 py-2 bg-stone-100 hover:bg-stone-200 text-stone-600 text-sm font-semibold rounded-xl transition-all"
-                  >
-                    Voir 5 de plus ↓
-                  </button>
-                ) : (
-                  <p className="text-xs text-stone-300">Tous les jeux similaires sont affichés</p>
-                )}
-              </div>
             </>
           )}
         </div>
@@ -648,7 +650,7 @@ function GameDetail({ id }) {
           </div>
         </fieldset>
         <fieldset>
-          <legend className="mb-2 font-bold">Votre avis <span className="font-normal text-stone-600">(facultatif)</span></legend>
+          <legend className="mb-2 font-bold">Votre avis sur la partie <span className="font-normal text-stone-600">(facultatif)</span></legend>
           <div className="flex flex-wrap gap-2">
             {[{ val: 5, icon: '👍', label: 'Aimé' }, { val: 1, icon: '👎', label: 'Pas aimé' }].map(({ val, icon, label }) => (
               <button key={val} type="button" aria-pressed={sessionForm.rating === val}
@@ -657,6 +659,7 @@ function GameDetail({ id }) {
             ))}
           </div>
         </fieldset>
+        <SessionGameRating id="partie-fiche" current={game.myRating ?? null} value={sessionForm.gameRating} onChange={v => setSessionForm(f => ({ ...f, gameRating: v }))} />
         <div>
           <label htmlFor="note-partie" className="mb-1 block font-bold">
             Un commentaire <span className="font-normal text-stone-600">(facultatif)</span>

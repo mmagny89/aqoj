@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getRegistrationConfig, register as apiRegister } from '../api'
 import { AuthCard, ErrorMessage, Field, PasswordField } from '../components/forms'
+import Captcha, { useCaptcha } from '../components/Captcha'
 import ResendVerification from '../components/ResendVerification'
 
 const linkButton = 'inline-flex min-h-11 items-center px-1 font-bold text-brand-blue underline underline-offset-4'
@@ -21,6 +22,7 @@ export default function RegisterPage() {
   const [mode, setMode] = useState('adhesion')
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
+  const captcha = useCaptcha()
 
   useEffect(() => {
     getRegistrationConfig().then(config => { if (config?.mode) setMode(config.mode) }).catch(() => {})
@@ -41,10 +43,11 @@ export default function RegisterPage() {
       const extras = withMembership
         ? { membershipNumber: membershipNumber.trim(), membershipEmail: (membershipEmail ?? email).trim() }
         : { code: code.trim() }
-      await apiRegister(email, password, extras)
+      await apiRegister(email, password, captcha.enabled ? { ...extras, altchaPayload: captcha.payload } : extras)
       setSent(true)
     } catch (err) {
       setError(err.message)
+      captcha.reset()
     } finally {
       setLoading(false)
     }
@@ -119,8 +122,9 @@ export default function RegisterPage() {
             {...(codeRequired ? errorProps : {})}
           />
         )}
+        <Captcha captcha={captcha} />
         <ErrorMessage id="erreur-inscription">{error}</ErrorMessage>
-        <button type="submit" disabled={loading} className="btn btn-primary w-full">
+        <button type="submit" disabled={loading || captcha.pending} className="btn btn-primary w-full">
           {loading ? 'Création…' : 'Créer mon compte'}
         </button>
       </form>

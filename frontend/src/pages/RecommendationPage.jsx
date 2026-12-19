@@ -1,14 +1,17 @@
 import { useState, useEffect, useId, useRef } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { getRecommendations, getUserPreferences, getThemeMappings } from '../api'
+import { Link, useLocation } from 'react-router-dom'
+import { PlayersIcon } from '../components/icons'
+import { getGroupRecommendation, getRecommendations, getUserPreferences, getThemeMappings } from '../api'
+import ActionDialog from '../components/ActionDialog'
+import GuestsPanel, { guestsBody, useGuests } from '../components/GuestsPanel'
 import GameCard from '../components/GameCard'
 import { FeedbackNotice } from '../components/GameFeedback'
 import { useGameFeedback } from '../hooks/useGameFeedback'
 import { useAuth } from '../context/AuthContext'
 import { storedDifficulty, storeDifficulty } from '../utils/difficulte'
-import { ClearFilters, Gauge, PlayedRow, ScenarioRow } from '../components/ContextFilters'
+import { Gauge, ScenarioRow } from '../components/ContextFilters'
 import { useContextFilters } from '../hooks/useContextFilters'
-import { AGES, DURATION_STEPS, FITS, PLAYER_STEPS, PLAYERS, WEIGHTS, activeCount, durationLabel, filtersToApi } from '../utils/contexte'
+import { AGES, DURATION_STEPS, FITS, PLAYER_STEPS, PLAYERS, WEIGHTS, NO_FILTERS, activeCount, durationLabel, filtersToApi } from '../utils/contexte'
 import VerbFilters from '../components/VerbFilters'
 import { FAMILIES, familyLabel, isFamily } from '../utils/verbes'
 
@@ -50,10 +53,10 @@ function FilterSection({ title, children, active = false }) {
 
 /* ── Grille de résultats avec sous-onglets base / extension ─────────── */
 // Chaque type de fiche a sa propre liste paginée côté API : une page de 60 donne toujours 60 résultats du type affiché.
-function ResultsGrid({ list, totals, type, onType, loading, error, onLoadMore, feedback, context }) {
+function ResultsGrid({ list, totals, type, onType, loading, error, onLoadMore, feedback, context, showHidden }) {
   const loaded = list.data ?? []
   // Un jeu écarté disparaît sans attendre le rechargement ; le compte suit.
-  const items = feedback ? loaded.filter(({ game }) => !feedback.isHidden(game.id)) : loaded
+  const items = feedback && !showHidden ? loaded.filter(({ game }) => !feedback.isHidden(game.id)) : loaded
   const total = list.total - (loaded.length - items.length)
 
   // Au premier chargement seulement : ensuite les anciens résultats restent affichés pendant l'actualisation.
@@ -97,8 +100,15 @@ function ResultsGrid({ list, totals, type, onType, loading, error, onLoadMore, f
         <>
           <p className="mb-3 text-stone-600" aria-live="polite">{total} jeu{total > 1 ? 'x' : ''}</p>
           <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4">
-            {items.map(({ game, why, feedback: saved }) => (
-              <li key={game.id}><GameCard game={game} why={why} verdict={feedback?.verdictOf(game.id, saved)} onFeedback={feedback?.send} context={context} /></li>
+            {items.map(({ game, why, everyone, feedback: saved }) => (
+              <li key={game.id} className="flex flex-col">
+                <div className="flex-1">
+                  <GameCard
+                    game={game} why={why} verdict={feedback?.verdictOf(game.id, saved)} onFeedback={feedback?.send} context={context}
+                    banner={everyone ? <span className="inline-flex items-center gap-1.5"><PlayersIcon aria-hidden="true" width={16} height={16} />Plaît à tout le monde</span> : undefined}
+                  />
+                </div>
+              </li>
             ))}
           </ul>
           {loaded.length < list.total && (
@@ -121,7 +131,7 @@ const SCOPE_TABS = [
   { key: 'discover',   label: 'Tout le catalogue' },
 ]
 
-function ResultsPanel({ results, totals, activeTab, onTabChange, type, onType, onLoadMore, feedback, context }) {
+function ResultsPanel({ results, totals, activeTab, onTabChange, type, onType, onLoadMore, feedback, context, showHidden }) {
   return (
     <div>
       <div role="tablist" aria-label="Où chercher" className="tab-list mb-5">
@@ -143,9 +153,14 @@ function ResultsPanel({ results, totals, activeTab, onTabChange, type, onType, o
       </div>
 
       <div id="reco-panneau" role="tabpanel" aria-labelledby={`reco-${activeTab}`}>
+        {activeTab === 'discover' && (totals.discover?.base ?? 0) + (totals.discover?.expansion ?? 0) >= 300 && (
+          <p className="mb-3 text-sm text-stone-600">
+            Une sélection des 400 jeux les mieux classés pour ces critères, pas tout le catalogue : affinez les filtres pour en voir d’autres.
+          </p>
+        )}
         <ResultsGrid list={results[`${activeTab}:${type}`]} totals={totals[activeTab]} type={type} onType={onType}
           loading={results[`${activeTab}:base`].loading} error={results[`${activeTab}:${type}`].error} onLoadMore={() => onLoadMore(activeTab, type)}
-          feedback={activeTab === 'collection' ? undefined : feedback} context={context} />
+          feedback={activeTab === 'collection' ? undefined : feedback} context={context} showHidden={showHidden} />
       </div>
     </div>
   )
@@ -157,14 +172,12 @@ const EMPTY_RESULTS = Object.fromEntries(SCOPE_TABS.flatMap(t => [[`${t.key}:bas
 
 /* ── Page principale ─────────────────────────────────────────────────── */
 export default function RecommendationPage() {
+  const location = useLocation()
   const { user } = useAuth()
   const feedback = useGameFeedback()
   // Les filtres de contexte vivent dans l'adresse (partageable). L'accueil envoie `?joueurs=3&duree=60` : la recherche part
   // d'elle-même avec ces valeurs ; sans filtre dans l'adresse, on part de la table enregistrée et de la difficulté retenue.
   const [context, setContextRaw] = useContextFilters()
-  // `genres=a,b` (F21, « Plus de réglages ») : genres de départ, à la place des goûts déclarés.
-  const [searchParams] = useSearchParams()
-  const [genresFromUrl] = useState(() => (searchParams.get('genres') ?? '').split(',').filter(isFamily))
   const contextKey = JSON.stringify(context)
   const [fromUrl] = useState(() => activeCount(context) > 0)
   // Le poids choisi reste mémorisé : l'accueil le reprend (`home-tonight`).
@@ -177,7 +190,26 @@ export default function RecommendationPage() {
     if (fromUrl) return
     setContextRaw(prev => ({ ...prev, players: 4, maxTime: 60, weight: storedDifficulty() }))
   }, [fromUrl, setContextRaw])
-  const [selectedFamilies,   setSelectedFamilies]   = useState(genresFromUrl)
+  // « On joue à plusieurs ? » : avec des invités, les résultats viennent de l'API de groupe (mêmes filtres, rien n'est stocké).
+  const guestState = useGuests()
+  // `applied` = les invités validés dans la fenêtre (null : on cherche pour soi) ; `guestState` = le brouillon en cours d'édition.
+  const [applied, setApplied] = useState(null)
+  const [groupOpen, setGroupOpen] = useState(() => new URLSearchParams(location.search).get('groupe') === '1')
+  const snapshot = useRef(null)
+  const together = applied !== null
+  const guestKey = applied ? JSON.stringify(guestsBody(applied)) : ''
+  const openGroup = () => {
+    if (!together && context.players > 1) guestState.setCount(context.players - 1)
+    snapshot.current = guestState.guests
+    setGroupOpen(true)
+  }
+  const cancelGroup = () => {
+    if (snapshot.current) guestState.replace(snapshot.current)
+    setGroupOpen(false)
+  }
+  const validateGroup = () => { setApplied(guestState.guests); setGroupOpen(false) }
+  const clearGroup = () => { setApplied(null); guestState.reset() }
+  const [selectedFamilies,   setSelectedFamilies]   = useState([])
   const [selectedVerbs,      setSelectedVerbs]      = useState([])
   const [selectedCategories, setSelectedCategories] = useState([])
   const [results,            setResults]            = useState(EMPTY_RESULTS)
@@ -186,6 +218,7 @@ export default function RecommendationPage() {
   const [activeTab,          setActiveTab]          = useState('collection')
   const [ready,              setReady]              = useState(false)
   const [filtersOpen,        setFiltersOpen]        = useState(false)
+  const [showHidden,         setShowHidden]         = useState(false)
   // Les dix univers, chacun avec ses catégories BGG (le filtre retient un jeu dont une catégorie y est rattachée)
   const [universes,           setUniverses]          = useState([])
   // Map label → liste de bggCategories (pour l'expansion lors de la soumission)
@@ -200,7 +233,7 @@ export default function RecommendationPage() {
           setContextRaw(prev => ({ ...prev, players: prefs.table.players, maxTime: prefs.table.maxTime }))
         }
         // Les goûts déclarés (familles grand public) sont présélectionnés ; les verbes ne le sont jamais, ils sont repliés.
-        if (genresFromUrl.length === 0) setSelectedFamilies((prefs?.declaredFamilies ?? []).filter(isFamily))
+        setSelectedFamilies((prefs?.declaredFamilies ?? []).filter(isFamily))
       }).catch(() => {}).finally(() => setReady(true))
     }
     getThemeMappings().then(list => {
@@ -209,12 +242,12 @@ export default function RecommendationPage() {
       // Mémorise le libellé → bggCategories pour la soumission
       setThemeLabelToCats(Object.fromEntries(open.map(u => [u.label, u.bggCategories])))
     }).catch(() => {})
-  }, [user, fromUrl, setContextRaw, genresFromUrl])
+  }, [user, fromUrl, setContextRaw])
 
   const toggle    = (key)   => setSelectedFamilies(prev   => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key])
   const toggleVerb = (key)  => setSelectedVerbs(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key])
   const toggleCat = (label) => setSelectedCategories(prev => prev.includes(label) ? prev.filter(l => l !== label) : [...prev, label])
-  const clearAll  = () => { setSelectedFamilies([]); setSelectedVerbs([]); setSelectedCategories([]) }
+  const clearAll  = () => { setSelectedFamilies([]); setSelectedVerbs([]); setSelectedCategories([]); setContext({ ...NO_FILTERS }) }
 
   // Résultats en direct : tout changement de critère relance les trois recherches (légère attente pour le curseur de durée).
   const firstLoad = useRef(true)
@@ -224,7 +257,7 @@ export default function RecommendationPage() {
     if (!user || !ready) return
     let current = true
     const expandedCats = selectedCategories.flatMap(label => themeLabelToCats[label] ?? [])
-    const params = { ...filtersToApi(JSON.parse(contextKey)), families: selectedFamilies, verbs: selectedVerbs, categories: expandedCats }
+    const params = { ...filtersToApi(JSON.parse(contextKey)), families: selectedFamilies, verbs: selectedVerbs, categories: expandedCats, hidden: showHidden || undefined }
     searchRef.current.token++
     searchRef.current.params = params
 
@@ -234,12 +267,24 @@ export default function RecommendationPage() {
         const baseKey = `${key}:base`
         // Les extensions se rechargent à la demande : leur liste repart de zéro avec les nouveaux critères.
         setResults(prev => ({ ...prev, [baseKey]: { ...prev[baseKey], loading: true, error: null }, [`${key}:expansion`]: EMPTY_LIST }))
-        getRecommendations({ ...params, scope: key })
-          .then(({ items, total, totals: counts }) => {
+        const request = together
+          ? getGroupRecommendation({
+            guests: JSON.parse(guestKey),
+            ...(params.maxTime ? { maxTime: params.maxTime } : {}),
+            scope: key,
+            filters: { weight: params.weight, coop: params.coop, age: params.age, played: params.played, families: [...params.families, ...params.verbs], categories: params.categories },
+          }).then(data => ({ items: data.items, total: data.items.length, totals: data.totals, expansions: data.expansions }))
+          : getRecommendations({ ...params, scope: key })
+        request
+          .then(({ items, total, totals: counts, expansions }) => {
             settled[key] = counts.base + counts.expansion
             if (!current) return
             setTotals(prev => ({ ...prev, [key]: counts }))
-            setResults(prev => ({ ...prev, [baseKey]: { data: items, total, page: 1, loading: false, loadingMore: false, error: null } }))
+            setResults(prev => ({
+              ...prev,
+              [baseKey]: { data: items, total, page: 1, loading: false, loadingMore: false, error: null },
+              ...(expansions ? { [`${key}:expansion`]: { data: expansions, total: expansions.length, page: 1, loading: false, loadingMore: false, error: null } } : {}),
+            }))
           })
           .catch(err => {
             settled[key] = 0
@@ -256,7 +301,7 @@ export default function RecommendationPage() {
     }, 250)
 
     return () => { current = false; clearTimeout(timer) }
-  }, [user, ready, contextKey, selectedFamilies, selectedVerbs, selectedCategories, themeLabelToCats])
+  }, [user, ready, contextKey, selectedFamilies, selectedVerbs, selectedCategories, themeLabelToCats, showHidden, together, guestKey])
 
   // Charge une page d'un type de fiche (la première pour les extensions, à la demande) avec les critères de la recherche en cours.
   const loadList = (key, listType, page) => {
@@ -293,7 +338,7 @@ export default function RecommendationPage() {
     </div>
   )
 
-  const activeFiltersCount = selectedFamilies.length + selectedVerbs.length + selectedCategories.length
+  const activeFiltersCount = selectedFamilies.length + selectedVerbs.length + selectedCategories.length + activeCount(context)
 
   return (
     <div className="px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
@@ -316,19 +361,22 @@ export default function RecommendationPage() {
               {activeFiltersCount > 0 && (
                 <button type="button" onClick={clearAll} className="chip chip-sm gap-1.5">
                   <span aria-hidden="true">×</span>
-                  Réinitialiser ({activeFiltersCount})
+                  Tout effacer ({activeFiltersCount})
                 </button>
               )}
             </div>
 
             {/* Table : réglages de contexte (scénario et « joué » sont en haut de la liste) */}
+            {together ? (
+              <p className="m-0 border-b-2 border-ink/15 py-3 font-bold">{applied.length + 1} joueurs dont vous</p>
+            ) : (
             <FilterSection title="Nombre de joueurs" active={context.players != null}>
               <Gauge
                 label="Nombre de joueurs"
                 steps={PLAYER_STEPS}
                 value={context.players}
                 format={n => (n == null ? 'Tous' : n === PLAYERS.at(-1) ? `${n} joueurs et +` : `${n} joueur${n > 1 ? 's' : ''}`)}
-                marks={['Tous', '2', '4', '6', '8+']}
+                marks={[[null, 'Tous'], [2, '2'], [4, '4'], [6, '6'], [8, '8+']]}
                 onChange={n => setContext(prev => ({ ...prev, players: n, fit: n == null ? null : prev.fit }))}
               />
               {context.players != null && (
@@ -339,6 +387,7 @@ export default function RecommendationPage() {
                 </div>
               )}
             </FilterSection>
+            )}
 
             <FilterSection title="Durée maximum" active={context.maxTime != null}>
               <Gauge
@@ -346,7 +395,7 @@ export default function RecommendationPage() {
                 steps={DURATION_STEPS}
                 value={context.maxTime}
                 format={m => (m == null ? 'Toutes durées' : `≤ ${durationLabel(m)}`)}
-                marks={['Toutes', '30m', '1h', '2h', '3h']}
+                marks={[[null, 'Toutes'], [30, '30m'], [60, '1h'], [120, '2h'], [180, '3h']]}
                 onChange={m => setContext(prev => ({ ...prev, maxTime: m }))}
               />
             </FilterSection>
@@ -427,13 +476,59 @@ export default function RecommendationPage() {
 
           {/* ── Zone résultats ────────────────────────────────────────── */}
           <div className="flex-1 min-w-0">
-            {/* Scénario et « joué » restent en haut de la liste ; les autres réglages de table sont dans la barre latérale */}
-            <div className="panel mb-4 flex flex-col gap-1 bg-snow px-3 py-2">
-              <ScenarioRow filters={context} onChange={setContext} idPrefix="reco-ctx" />
-              <PlayedRow filters={context} onChange={setContext} idPrefix="reco-ctx" />
-              <ClearFilters filters={context} onChange={setContext} />
+            <div className="mb-4">
+              {together ? (
+                /* Un seul bouton scindé : la partie gauche rouvre la fenêtre, la croix annule le groupe. */
+                <div className="inline-flex items-stretch overflow-hidden rounded-2xl border-[3px] border-ink bg-brand-yellow shadow-[3px_3px_0_0_var(--color-ink)]">
+                  <button type="button" aria-pressed="true" aria-haspopup="dialog" onClick={openGroup}
+                    className="flex min-h-14 cursor-pointer flex-col items-start justify-center px-4 text-left hover:bg-amber-100">
+                    <strong className="leading-tight">On joue à plusieurs ?</strong>
+                    <span role="status" className="text-sm leading-tight">{applied.length + 1} joueurs dont vous · modifier</span>
+                  </button>
+                  <button type="button" onClick={clearGroup} aria-label="Annuler le groupe" title="Annuler le groupe"
+                    className="flex min-w-12 cursor-pointer items-center justify-center border-l-[3px] border-ink text-lg font-bold hover:bg-brand-red">
+                    <span aria-hidden="true">✕</span>
+                  </button>
+                </div>
+              ) : (
+                <button type="button" aria-pressed="false" aria-haspopup="dialog" onClick={openGroup} className="btn btn-secondary">
+                  On joue à plusieurs ?
+                </button>
+              )}
             </div>
-            <ResultsPanel results={results} totals={totals} activeTab={activeTab} onTabChange={setActiveTab} type={type} onType={setType} onLoadMore={loadMore} feedback={feedback} context={context} />
+            <ActionDialog open={groupOpen} onClose={cancelGroup} title="On joue à plusieurs ?" wide>
+              <p className="m-0 text-stone-600">Les goûts de chaque personne présente comptent avec les vôtres ; rien n’est enregistré.</p>
+              <GuestsPanel state={guestState} />
+              <div className="flex flex-wrap gap-3">
+                <button type="button" onClick={validateGroup} className="btn btn-primary">Valider</button>
+                <button type="button" onClick={cancelGroup} className="btn">Annuler</button>
+              </div>
+            </ActionDialog>
+            {/* Scénarios, « joué » et jeux masqués restent en haut de la liste ; les autres réglages de table sont dans la barre latérale */}
+            <div className="panel mb-4 flex flex-col gap-3 bg-snow px-3 py-3">
+              <ScenarioRow filters={context} onChange={setContext} idPrefix="reco-ctx" />
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {/* « Joué » : un seul contrôle à trois positions plutôt que deux puces à bascule */}
+                <div role="group" aria-label="Joué" className="inline-flex overflow-hidden rounded-xl border-[3px] border-ink">
+                  {[
+                    { value: null, label: 'Tous' },
+                    { value: true, label: 'Déjà joué' },
+                    { value: false, label: 'Jamais joué' },
+                  ].map((o, i) => (
+                    <button key={o.label} type="button" aria-pressed={(context.played ?? null) === o.value}
+                      onClick={() => setContext(prev => ({ ...prev, played: o.value }))}
+                      className={`min-h-11 cursor-pointer px-4 font-bold ${i > 0 ? 'border-l-[3px] border-ink' : ''} ${(context.played ?? null) === o.value ? 'bg-brand-yellow' : 'bg-paper hover:bg-amber-100'}`}>
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+                <button type="button" aria-pressed={showHidden} onClick={() => setShowHidden(v => !v)} className="chip !min-h-11 gap-2 px-4">
+                  <span aria-hidden="true">{showHidden ? '✓' : '○'}</span>
+                  Afficher les jeux masqués
+                </button>
+              </div>
+            </div>
+            <ResultsPanel results={results} totals={totals} activeTab={activeTab} onTabChange={setActiveTab} type={type} onType={setType} onLoadMore={loadMore} feedback={feedback} context={together ? { ...context, players: applied.length + 1 } : context} showHidden={showHidden} />
           </div>
 
         </div>

@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import RecommendGame from './RecommendGame'
-import { deleteRecommendation, getSentRecommendations, sendRecommendation } from '../api'
+import { deleteRecommendation, sendRecommendation } from '../api'
 
-vi.mock('../api', () => ({ getSentRecommendations: vi.fn(), sendRecommendation: vi.fn(), deleteRecommendation: vi.fn() }))
+vi.mock('../api', () => ({ sendRecommendation: vi.fn(), deleteRecommendation: vi.fn() }))
 
 const renderDialog = (props = {}) => {
   const onClose = vi.fn()
@@ -16,21 +16,20 @@ const renderDialog = (props = {}) => {
 describe('RecommendGame (F22)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    getSentRecommendations.mockResolvedValue({ items: [], lastAuthorName: 'Camille' })
     sendRecommendation.mockResolvedValue(null)
     deleteRecommendation.mockResolvedValue(null)
   })
 
-  it('conseille le jeu à tous, sans destinataire, avec la signature pré-remplie', async () => {
+  it('conseille le jeu à tous, sans destinataire ni signature', async () => {
     const { onClose, onSaved } = renderDialog()
-    expect(await screen.findByLabelText(/Signature/)).toHaveValue('Camille')
+    expect(screen.queryByLabelText(/Signature/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/e-mail/)).not.toBeInTheDocument()
 
     await userEvent.type(screen.getByLabelText(/Votre mot/), 'À essayer')
     expect(screen.getByLabelText(/Votre mot/).closest('div')).toHaveTextContent('9/280')
     await userEvent.click(screen.getByRole('button', { name: 'Conseiller' }))
 
-    expect(sendRecommendation).toHaveBeenCalledWith({ gameId: 7, authorName: 'Camille', note: 'À essayer' })
+    expect(sendRecommendation).toHaveBeenCalledWith({ gameId: 7, note: 'À essayer' })
     expect(onSaved).toHaveBeenCalled()
     expect(onClose).toHaveBeenCalled()
   })
@@ -53,12 +52,11 @@ describe('RecommendGame (F22)', () => {
   })
 
   it('affiche l’erreur du serveur', async () => {
-    sendRecommendation.mockRejectedValue(new Error('La signature doit compter de 2 à 30 caractères, sans adresse e-mail ni lien.'))
+    sendRecommendation.mockRejectedValue(new Error('Renseignez d’abord votre nom affiché dans Mon compte.'))
     const { onClose } = renderDialog()
-    await screen.findByDisplayValue('Camille')
     await userEvent.click(screen.getByRole('button', { name: 'Conseiller' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('La signature doit compter')
+    expect(await screen.findByRole('alert')).toHaveTextContent('nom affiché dans Mon compte')
     expect(onClose).not.toHaveBeenCalled()
   })
 })

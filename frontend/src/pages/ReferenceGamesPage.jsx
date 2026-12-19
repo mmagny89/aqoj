@@ -53,7 +53,7 @@ function Finder({ chosen, onAdd, disabled }) {
                 className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-2 text-left hover:bg-amber-100"
               >
                 <span className="min-w-0 break-words font-bold">Ajouter {game.name}</span>
-                <span className="shrink-0 text-sm text-stone-600">{game.yearPublished ?? ''}</span>
+                <span className="shrink-0 text-sm text-stone-600">{game.yearPublished > 0 ? game.yearPublished : ''}</span>
               </button>
             </li>
           ))}

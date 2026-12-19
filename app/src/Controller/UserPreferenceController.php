@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Repository\UserPreferenceRepository;
 use App\Service\AudienceFamilies;
+use App\Service\ProfileCache;
 use App\Service\UserPreferenceService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -87,6 +88,7 @@ class UserPreferenceController extends AbstractController
         Request $request,
         UserPreferenceRepository $prefRepository,
         EntityManagerInterface $em,
+        ProfileCache $profileCache,
     ): JsonResponse {
         $user = $this->appUser();
         if (!$user) {
@@ -109,6 +111,7 @@ class UserPreferenceController extends AbstractController
         $pref = $prefRepository->findOrCreate($user)->setDeclaredFamilies($families);
         $em->persist($pref);
         $em->flush();
+        $profileCache->forget((int) $user->getId());
 
         return $this->json(['declaredFamilies' => $pref->getDeclaredFamilies()]);
     }

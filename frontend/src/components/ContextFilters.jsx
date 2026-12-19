@@ -1,6 +1,6 @@
 // Rangées de filtres de contexte posées en haut de la liste de « À quoi on joue » ; les autres réglages sont dans sa barre latérale.
 import FilterRow from './FilterRow'
-import { NO_FILTERS, SCENARIOS, activeCount, sameFilters } from '../utils/contexte'
+import { NO_FILTERS, SCENARIOS, sameFilters } from '../utils/contexte'
 
 function Chip({ active, onClick, children, title }) {
   return (
@@ -45,21 +45,6 @@ export function PlayedRow({ filters, onChange, idPrefix = 'ctx' }) {
   )
 }
 
-/** Bouton « Effacer les filtres » : retire tous les réglages de contexte. */
-export function ClearFilters({ filters, onChange }) {
-  if (activeCount(filters) === 0) return null
-  return (
-    <button
-      type="button"
-      onClick={() => onChange({ ...NO_FILTERS })}
-      className="chip chip-sm gap-1.5 self-start"
-    >
-      <span aria-hidden="true">×</span>
-      Effacer les filtres
-    </button>
-  )
-}
-
 /**
  * Jauge à crans : `steps` liste les valeurs (la première, null, est « pas de filtre »), `value` est l'une d'elles.
  * `format(value)` donne le texte affiché au-dessus ; `marks` les repères sous la jauge.
@@ -86,9 +71,15 @@ export function Gauge({ label, steps, value, onChange, format, marks = [] }) {
           <span key={String(step)} className={`h-2.5 w-0.5 rounded-full ${i <= index ? 'bg-brand-red' : 'bg-stone-400'}`} />
         ))}
       </div>
+      {/* Chaque repère est centré sous le cran de sa valeur (même calcul que les crans : demi-curseur de 8 px de chaque côté). */}
       {marks.length > 0 && (
-        <div aria-hidden="true" className="flex justify-between text-xs text-stone-600">
-          {marks.map(mark => <span key={mark}>{mark}</span>)}
+        <div aria-hidden="true" className="relative h-4 text-xs text-stone-600">
+          {marks.map(([step, text]) => {
+            const ratio = steps.length > 1 ? Math.max(0, steps.indexOf(step)) / (steps.length - 1) : 0
+            return (
+              <span key={text} className="absolute top-0 -translate-x-1/2 whitespace-nowrap" style={{ left: `calc(8px + (100% - 16px) * ${ratio})` }}>{text}</span>
+            )
+          })}
         </div>
       )}
     </div>

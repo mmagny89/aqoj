@@ -1,13 +1,15 @@
 import { useCallback, useState } from 'react'
-import { AwardIcon } from './icons'
+import { AwardIcon, CalendarIcon, ClockIcon, ExtensionIcon, PlayersIcon, SparkIcon } from './icons'
 import { Link } from 'react-router-dom'
 import { familyLabel } from '../utils/verbes'
 import { gameImage } from '../utils/game'
-import { fitBadge, unknownFields } from '../utils/contexte'
+import { fitBadge } from '../utils/contexte'
 import { WhyLine } from './GameFeedback'
 import GameActions from './GameActions'
 import { clearGameFeedback, setGameFeedback } from '../api'
 import { useMyGames } from '../context/MyGamesContext'
+
+const formatNote = n => Number(n).toLocaleString('fr', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 /* Fond de la pastille d'un jeu sans image : une couleur de la charte, stable pour un même jeu. */
 const COVER_COLORS = ['bg-brand-red', 'bg-brand-yellow', 'bg-[#8fbf9a]', 'bg-board-deep']
@@ -32,7 +34,7 @@ export function weightDots(complexity) {
    `owned` (booléen) ajoute le bouton « Je l'ai » / « Je ne l'ai plus » ; `onOwnedChange(next)` prévient la page quand l'API a accepté.
    Sans `owned` ni `onFeedback`, la carte prend la possession et le retour chargés pour le membre (`MyGamesContext`) : toutes
    les listes offrent ainsi les mêmes actions (`GameActions`). `onFeedback` reste celui de la page quand elle doit retirer un jeu écarté. */
-export default function GameCard({ game, onAddSession, userRating, owned, similarity, why, verdict, onFeedback, context, onOwnedChange }) {
+export default function GameCard({ game, onAddSession, userRating, owned, similarity, why, verdict, onFeedback, context, onOwnedChange, banner }) {
   const [ownedNow, setOwnedNow] = useState(owned)
   // La page peut changer la possession d'ailleurs (scan en série, F28) : la carte suit.
   const [ownedGiven, setOwnedGiven] = useState(owned)
@@ -53,6 +55,13 @@ export default function GameCard({ game, onAddSession, userRating, owned, simila
   const verdictNow = onFeedback ? verdict : myGames?.verdictOf(game.id) ?? null
 
   const image = gameImage(game)
+  const mine = userRating ?? myGames?.ratingOf(game.id) ?? null
+  const platform = myGames?.platformOf(game.id) ?? null
+  const notes = [
+    game.ratingBgg != null && { key: 'bgg', label: 'BGG', title: 'Note BGG', value: formatNote(game.ratingBgg) },
+    platform && { key: 'asso', label: 'Asso', title: 'Note de l’asso', value: formatNote(platform.average) },
+    mine != null && { key: 'mine', label: 'Moi', title: 'Ma note', value: Number.isInteger(Number(mine)) ? String(Number(mine)) : formatNote(mine) },
+  ].filter(Boolean)
   const playerRange =
     game.minPlayers === game.maxPlayers
       ? game.minPlayers
@@ -61,7 +70,6 @@ export default function GameCard({ game, onAddSession, userRating, owned, simila
   /* Familles grand public (trois au plus, ordre de l'API) ; un jeu sans famille n'affiche rien. */
   const families = game.audienceFamilies ?? []
   const fit = context ? fitBadge(game, context) : null
-  const unknown = context ? unknownFields(game, context) : []
 
   return (
     <article data-tip-bounds className="token-card group relative h-full">
@@ -80,7 +88,7 @@ export default function GameCard({ game, onAddSession, userRating, owned, simila
           </div>
         )}
 
-        {/* Conseillé par l'asso : une médaille à la place de l'ancien rang, le nom passe en texte caché et en infobulle. */}
+        {/* Conseillé par l'asso : une médaille en haut à gauche, le nom en texte caché et en infobulle. */}
         {(game.associationRecommendation || myGames?.isRecommended(game.id)) && (
           <span title="Conseillé par l’asso" className="badge absolute left-2.5 top-2.5 bg-brand-yellow !px-1.5">
             <AwardIcon aria-hidden="true" width={18} height={18} />
@@ -88,68 +96,97 @@ export default function GameCard({ game, onAddSession, userRating, owned, simila
           </span>
         )}
 
-        {/* Note BGG, ou % de ressemblance quand il est fourni */}
-        {similarity != null ? (
-          <span className="badge absolute right-2.5 top-2.5 bg-brand-yellow">{similarity}%</span>
-        ) : game.ratingBgg != null ? (
-          <span className="badge absolute right-2.5 top-2.5 bg-paper">★ {game.ratingBgg.toFixed(1)}</span>
-        ) : null}
-
-        {/* « Idéal à N » et, discret, « ? » quand BGG ne dit rien d'un filtre actif (le jeu reste affiché) :
-            posés sur l'image, pour ne pas s'ajouter aux étiquettes du texte. Le détail est en infobulle et en texte caché. */}
-        {(fit || unknown.length > 0) && (
-          <span className="absolute bottom-2.5 left-2.5 flex gap-1">
-            {fit && <span className="badge bg-brand-green text-paper">{fit}</span>}
-            {unknown.length > 0 && (
-              <span title={unknown.join(' · ')} className="badge bg-paper !px-2">
-                <span aria-hidden="true">?</span>
-                {unknown.map(label => <span key={label} className="sr-only">{label}</span>)}
-              </span>
-            )}
+        {/* En bas à droite, au-dessus de l'année du titre : étiquette de sortie ou d'extension. */}
+        {(game.release === 'new' || game.release === 'upcoming' || game.isExpansion) && (
+          <span className="absolute bottom-2.5 right-2.5 flex flex-col items-end gap-1">
+            {game.release === 'new' && <span className="badge inline-flex items-center gap-1 bg-brand-yellow"><SparkIcon aria-hidden="true" width={14} height={14} />Nouveauté</span>}
+            {game.release === 'upcoming' && <span className="badge inline-flex items-center gap-1 bg-brand-yellow"><CalendarIcon aria-hidden="true" width={14} height={14} />À paraître</span>}
+            {game.isExpansion && <span className="badge inline-flex items-center gap-1 bg-cream"><ExtensionIcon aria-hidden="true" width={14} height={14} />Extension</span>}
           </span>
         )}
 
-        {userRating != null && (
-          <span className="badge absolute bottom-2.5 right-2.5 bg-brand-yellow">Ma note {userRating}/10</span>
+        {/* Note BGG, ou % de ressemblance quand il est fourni */}
+        {similarity != null ? (
+          <span className="badge absolute right-2.5 top-2.5 bg-brand-yellow">{similarity}%</span>
+        ) : (game.ratingBgg != null || platform || mine != null) ? (
+          <span className="badge absolute right-2.5 top-2.5 flex items-center gap-x-2 whitespace-nowrap bg-paper !px-2 !py-0.5 text-[0.6875rem]">
+            {notes.map((n, i) => (
+              <span key={n.key} title={n.title}>
+                <span aria-hidden="true" className={n.key === 'mine' ? 'rounded-full bg-brand-yellow px-1.5 py-px' : ''}>
+                  {i === 0 && '★ '}{n.label} {n.value}
+                </span>
+                <span className="sr-only">{n.title} : {n.value} sur 10</span>
+              </span>
+            ))}
+          </span>
+        ) : null}
+
+        {/* « Idéal à N », posé sur l'image. Une donnée manquante pour un filtre actif n'affiche rien : le jeu reste listé. */}
+        {fit && (
+          <span className="absolute bottom-2.5 left-2.5 flex gap-1">
+            <span className="badge bg-brand-green text-paper">{fit}</span>
+          </span>
         )}
       </div>
+
+      {/* Bandeau facultatif collé sous l'image (ex. « … a envie d'y jouer » de « À emmener »). */}
+      {banner && <p className="m-0 border-b-[3px] border-ink bg-brand-yellow px-3.5 py-2 text-sm font-bold leading-snug">{banner}</p>}
 
       {/* ── Contenu ───────────────────────────────────────────────────── */}
       <div className="flex flex-1 flex-col gap-2 p-3.5">
         <div>
-          <h3 className="text-base font-bold leading-tight line-clamp-2">
-            {/* Lien étiré sur toute la carte : une seule cible, et le bouton d'action reste cliquable au-dessus. */}
-            <Link to={`/games/${game.id}`} className="after:absolute after:inset-0 after:content-[''] focus-visible:after:rounded-2xl">
-              {game.name}
-            </Link>
-          </h3>
-          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-            {game.yearPublished && <span className="text-sm text-stone-500">{game.yearPublished}</span>}
-            {game.release === 'new' && <span className="badge bg-brand-yellow">Nouveauté</span>}
-            {game.release === 'upcoming' && <span className="badge bg-brand-yellow">À paraître</span>}
-            {game.isExpansion && <span className="badge bg-cream">Extension</span>}
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="min-h-[2.5em] min-w-0 text-base font-bold leading-tight line-clamp-2">
+              {/* Lien étiré sur toute la carte : une seule cible, et le bouton d'action reste cliquable au-dessus. */}
+              <Link to={`/games/${game.id}`} className="after:absolute after:inset-0 after:content-[''] focus-visible:after:rounded-2xl">
+                {game.name}
+              </Link>
+            </h3>
+            {game.yearPublished > 0 && <span className="shrink-0 text-sm text-stone-500">{game.yearPublished}</span>}
           </div>
         </div>
 
-        <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-stone-600">
-          {playerRange && <span>{playerRange} joueurs</span>}
-          {game.playingTime > 0 && <span>{game.playingTime} min</span>}
-          {game.complexity > 0 && (
-            <span title={`Complexité ${game.complexity.toFixed(1)} sur 5`}>
-              <span aria-hidden="true" className="tracking-wider">{weightDots(game.complexity)}</span>
-              <span className="sr-only">Complexité {game.complexity.toFixed(1)} sur 5</span>
-            </span>
-          )}
-        </p>
+        <div className="flex flex-col gap-0.5 text-sm text-stone-600">
+          <p className="m-0 flex flex-wrap justify-between gap-x-3">
+            {playerRange && (
+              <span className="inline-flex items-center gap-1.5">
+                <PlayersIcon aria-hidden="true" width={16} height={16} />{playerRange} joueurs
+              </span>
+            )}
+            {game.playingTime > 0 && (
+              <span className="ml-auto inline-flex items-center gap-1.5">
+                <ClockIcon aria-hidden="true" width={16} height={16} />{game.playingTime} min
+              </span>
+            )}
+          </p>
+          <p className="m-0 min-h-5" title={game.complexity > 0 ? `Complexité ${game.complexity.toFixed(1)} sur 5` : undefined}>
+              {game.complexity > 0 && (
+                <>
+                  <span aria-hidden="true" className="tracking-wider">{weightDots(game.complexity)}</span>
+                  <span className="sr-only">Complexité {game.complexity.toFixed(1)} sur 5</span>
+                </>
+              )}
+            </p>
+        </div>
 
+        {/* Rangée toujours réservée (deux étiquettes au plus) : « Pourquoi ce jeu ? » et les boutons restent alignés d'une carte à l'autre. */}
+        <div className="min-h-8">
         {families.length > 0 && (
           <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
-            {families.map(f => <li key={f} className="badge bg-cream">{familyLabel(f)}</li>)}
+            {families.slice(0, 2).map(f => <li key={f} className="badge bg-cream">{familyLabel(f)}</li>)}
+            {families.length > 2 && (
+              <li className="badge bg-cream" title={families.slice(2).map(familyLabel).join(' · ')}>
+                <span aria-hidden="true">+{families.length - 2}</span>
+                <span className="sr-only">{families.slice(2).map(familyLabel).join(', ')}</span>
+              </li>
+            )}
           </ul>
         )}
+        </div>
 
         <WhyLine why={why} />
 
+        <div className="mt-auto">
         <GameActions
           game={game}
           owned={ownedKnown}
@@ -158,6 +195,7 @@ export default function GameCard({ game, onAddSession, userRating, owned, simila
           onFeedback={feedback}
           onAddSession={onAddSession}
         />
+        </div>
       </div>
     </article>
   )

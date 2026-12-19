@@ -17,7 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Comptes : liste et changement de rôle (Membre, VIP). Le statut d'administrateur ne se donne
+ * Comptes : liste, changement de rôle (Membre, VIP) et bascule animateur. Le statut d'administrateur ne se donne
  * pas ici : il passe par `app:user:admin`, une commande console.
  */
 #[IsGranted('ROLE_ADMIN')]
@@ -35,11 +35,15 @@ final class AdminUsersController extends AbstractController
         $where = ['TRUE'];
         $params = [];
         if ('' !== $role) {
-            if (null === UserRole::tryFrom($role) && 'admin' !== $role) {
+            if (null === UserRole::tryFrom($role) && !\in_array($role, ['admin', 'animator'], true)) {
                 return $this->json(['error' => 'Rôle inconnu.'], 400);
             }
-            $where[] = 'admin' === $role ? 'u.is_admin = TRUE' : 'u.role = ?';
-            if ('admin' !== $role) {
+            $where[] = match ($role) {
+                'admin' => 'u.is_admin = TRUE',
+                'animator' => 'u.is_animator = TRUE',
+                default => 'u.role = ?',
+            };
+            if (!\in_array($role, ['admin', 'animator'], true)) {
                 $params[] = $role;
             }
         }
@@ -52,7 +56,7 @@ final class AdminUsersController extends AbstractController
 
         $total = (int) $conn->fetchOne("SELECT COUNT(*) FROM app_user u WHERE $clause", $params);
         $rows = $conn->fetchAllAssociative(
-            "SELECT u.id, u.email, u.role, u.is_admin, u.bgg_username, u.membership_number, u.email_verified_at, u.created_at, i.label AS invitation_label
+            "SELECT u.id, u.email, u.role, u.is_admin, u.is_animator, u.bgg_username, u.membership_number, u.email_verified_at, u.created_at, i.label AS invitation_label
              FROM app_user u LEFT JOIN invitation_code i ON i.id = u.invitation_code_id
              WHERE $clause ORDER BY u.created_at DESC, u.id DESC LIMIT ".self::PER_PAGE.' OFFSET '.(($page - 1) * self::PER_PAGE),
             $params,
@@ -67,6 +71,7 @@ final class AdminUsersController extends AbstractController
                 'email' => $r['email'],
                 'role' => $r['role'],
                 'isAdmin' => (bool) $r['is_admin'],
+                'isAnimator' => (bool) $r['is_animator'],
                 'bggUsername' => $r['bgg_username'],
                 'membershipNumber' => $r['membership_number'],
                 'emailVerified' => null !== $r['email_verified_at'],
@@ -88,12 +93,23 @@ final class AdminUsersController extends AbstractController
         }
 
         $data = json_decode($request->getContent(), true);
-        $role = UserRole::tryFrom((string) (\is_array($data) ? ($data['role'] ?? '') : ''));
-        if (null === $role) {
+        $data = \is_array($data) ? $data : [];
+        $hasRole = \array_key_exists('role', $data);
+        $hasAnimator = \array_key_exists('isAnimator', $data);
+        $role = $hasRole ? UserRole::tryFrom((string) $data['role']) : null;
+        if ((!$hasRole && !$hasAnimator) || ($hasRole && null === $role)) {
             return $this->json(['error' => 'Rôle inconnu : member ou vip.'], 422);
         }
+        if ($hasAnimator && !\is_bool($data['isAnimator'])) {
+            return $this->json(['error' => 'isAnimator doit être vrai ou faux.'], 422);
+        }
 
-        $user->setRole($role);
+        if (null !== $role) {
+            $user->setRole($role);
+        }
+        if ($hasAnimator) {
+            $user->setIsAnimator($data['isAnimator']);
+        }
         $em->flush();
 
         return $this->json($user);

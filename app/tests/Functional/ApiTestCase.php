@@ -21,6 +21,9 @@ abstract class ApiTestCase extends WebTestCase
         // Les compteurs de limitation (tentatives de connexion, inscriptions) ne doivent pas déborder d'un test à l'autre.
         static::bootKernel();
         static::getContainer()->get('cache.rate_limiter')->clear();
+        // Idem pour le cache applicatif (profil de goûts par identifiant de membre) : la base repart de zéro à chaque
+        // suite, donc des identifiants reviennent, et un profil gardé par une exécution précédente fausserait celle-ci.
+        static::getContainer()->get('cache.app')->clear();
         static::ensureKernelShutdown();
     }
 
@@ -52,7 +55,11 @@ abstract class ApiTestCase extends WebTestCase
     protected function register(KernelBrowser $client, string $email, string $password = 'mot-de-passe-solide'): string
     {
         $this->call($client, 'POST', '/api/auth/register', ['email' => $email, 'password' => $password]);
-        static::getContainer()->get(Connection::class)->executeStatement('UPDATE app_user SET email_verified_at = NOW() WHERE email = ?', [$email]);
+        // L'inscription ne demande plus le nom : l'accueil de première connexion s'en charge, déjà fait ici.
+        static::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE app_user SET email_verified_at = NOW(), display_name = ?, onboarded_at = NOW() WHERE email = ?',
+            ['Membre '.substr(md5($email), 0, 6), $email],
+        );
 
         return $this->call($client, 'POST', '/api/auth/login', ['email' => $email, 'password' => $password])['token'] ?? '';
     }

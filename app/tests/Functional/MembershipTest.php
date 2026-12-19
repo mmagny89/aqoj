@@ -86,6 +86,7 @@ final class MembershipTest extends ApiTestCase
         return $this->call($client, 'POST', '/api/auth/register', array_filter([
             'email' => $email,
             'password' => 'mot-de-passe-solide',
+            'displayName' => 'Camille',
             'membershipNumber' => $numero,
             'membershipEmail' => $emailAdhesion,
             'code' => $code,
@@ -187,7 +188,7 @@ final class MembershipTest extends ApiTestCase
         $expire = $this->inscrire($client, 'expire@example.test');
         $illisible = $this->inscrire($client, 'illisible@example.test', 'pas-un-numero');
         $sansEmail = $this->inscrire($client, 'sansmail@example.test', 'EDJ-0012', '');
-        $sansChamps = $this->call($client, 'POST', '/api/auth/register', ['email' => 'rien@example.test', 'password' => 'mot-de-passe-solide']);
+        $sansChamps = $this->call($client, 'POST', '/api/auth/register', ['email' => 'rien@example.test', 'password' => 'mot-de-passe-solide', 'displayName' => 'Camille']);
 
         foreach ([$expire, $illisible, $sansEmail, $sansChamps] as $reponse) {
             self::assertSame(self::MESSAGE_REFUS, $reponse['error']);
@@ -291,7 +292,7 @@ final class MembershipTest extends ApiTestCase
         $client = static::createClient();
         $this->edj($client);
 
-        $this->call($client, 'POST', '/api/auth/register', ['email' => 'dispense@example.test', 'password' => 'mot-de-passe-solide', 'code' => $code]);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => 'dispense@example.test', 'password' => 'mot-de-passe-solide', 'displayName' => 'Camille', 'code' => $code]);
 
         self::assertResponseStatusCodeSame(201);
         self::assertSame([], $this->appelsEdj);
@@ -306,7 +307,7 @@ final class MembershipTest extends ApiTestCase
         $client = static::createClient();
         $this->edj($client);
 
-        $reponse = $this->call($client, 'POST', '/api/auth/register', ['email' => 'sans@example.test', 'password' => 'mot-de-passe-solide', 'code' => $code]);
+        $reponse = $this->call($client, 'POST', '/api/auth/register', ['email' => 'sans@example.test', 'password' => 'mot-de-passe-solide', 'displayName' => 'Camille', 'code' => $code]);
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame(self::MESSAGE_REFUS, $reponse['error']);
@@ -324,7 +325,7 @@ final class MembershipTest extends ApiTestCase
         $client = static::createClient();
         $this->edj($client);
 
-        $reponse = $this->call($client, 'POST', '/api/auth/register', ['email' => 'faux@example.test', 'password' => 'mot-de-passe-solide', 'code' => 'ZZZZZZZZZZ']);
+        $reponse = $this->call($client, 'POST', '/api/auth/register', ['email' => 'faux@example.test', 'password' => 'mot-de-passe-solide', 'displayName' => 'Camille', 'code' => 'ZZZZZZZZZZ']);
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame("Code d'invitation invalide ou expiré.", $reponse['error']);
@@ -338,11 +339,11 @@ final class MembershipTest extends ApiTestCase
         $client = static::createClient();
         $this->edj($client);
 
-        $sans = $this->call($client, 'POST', '/api/auth/register', ['email' => 'nocode@example.test', 'password' => 'mot-de-passe-solide']);
+        $sans = $this->call($client, 'POST', '/api/auth/register', ['email' => 'nocode@example.test', 'password' => 'mot-de-passe-solide', 'displayName' => 'Camille']);
         self::assertResponseStatusCodeSame(422);
         self::assertSame("Code d'invitation invalide ou expiré.", $sans['error']);
 
-        $this->call($client, 'POST', '/api/auth/register', ['email' => 'code@example.test', 'password' => 'mot-de-passe-solide', 'code' => $code]);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => 'code@example.test', 'password' => 'mot-de-passe-solide', 'displayName' => 'Camille', 'code' => $code]);
         self::assertResponseStatusCodeSame(201);
         self::assertSame([], $this->appelsEdj);
     }
@@ -414,7 +415,7 @@ final class MembershipTest extends ApiTestCase
         $client = static::createClient();
         $code = $this->creerCode(UserRole::Member, dispense: true);
         $this->edj($client);
-        $this->call($client, 'POST', '/api/auth/register', ['email' => 'dispense2@example.test', 'password' => 'mot-de-passe-solide', 'code' => $code]);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => 'dispense2@example.test', 'password' => 'mot-de-passe-solide', 'displayName' => 'Camille', 'code' => $code]);
         $this->db()->executeStatement("UPDATE app_user SET email_verified_at = NOW() WHERE email = 'dispense2@example.test'");
         $token = $this->call($client, 'POST', '/api/auth/login', ['email' => 'dispense2@example.test', 'password' => 'mot-de-passe-solide'])['token'];
 

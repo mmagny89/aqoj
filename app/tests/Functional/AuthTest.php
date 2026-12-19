@@ -22,7 +22,7 @@ final class AuthTest extends ApiTestCase
         $client = static::createClient();
         $this->register($client, 'doublon@example.test');
 
-        $this->call($client, 'POST', '/api/auth/register', ['email' => 'doublon@example.test', 'password' => 'mot-de-passe-solide']);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => 'doublon@example.test', 'password' => 'mot-de-passe-solide', 'displayName' => 'Camille']);
 
         self::assertResponseStatusCodeSame(409);
     }
@@ -31,7 +31,7 @@ final class AuthTest extends ApiTestCase
     {
         $client = static::createClient();
 
-        $this->call($client, 'POST', '/api/auth/register', ['email' => 'court@example.test', 'password' => 'court']);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => 'court@example.test', 'password' => 'court', 'displayName' => 'Camille']);
 
         self::assertResponseStatusCodeSame(422);
     }
@@ -80,7 +80,7 @@ final class AuthTest extends ApiTestCase
             $this->register($client, "inscrit{$i}@example.test");
         }
 
-        $this->call($client, 'POST', '/api/auth/register', ['email' => 'trop@example.test', 'password' => 'mot-de-passe-solide']);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => 'trop@example.test', 'password' => 'mot-de-passe-solide', 'displayName' => 'Camille']);
 
         self::assertResponseStatusCodeSame(429);
     }

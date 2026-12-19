@@ -148,7 +148,8 @@ class BarcodeRepository
         $from = 'FROM game_barcode b JOIN game g ON g.id = b.game_id
                  WHERE b.code LIKE :like OR b.code = :code
                     OR unaccent(LOWER(g.name)) LIKE unaccent(LOWER(:like))
-                    OR unaccent(LOWER(COALESCE(g.name_original, \'\'))) LIKE unaccent(LOWER(:like))';
+                    OR unaccent(LOWER(COALESCE(g.name_original, \'\'))) LIKE unaccent(LOWER(:like))
+                    OR unaccent(LOWER(g.alt_names::text)) LIKE unaccent(LOWER(:like))';
         $params = [
             'like' => '%'.addcslashes($query, '%_\\').'%',
             // Un UPC-A saisi tel qu'imprimé retrouve le code complété d'un zéro.

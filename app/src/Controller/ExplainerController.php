@@ -48,13 +48,12 @@ class ExplainerController extends AbstractController
             return $this->json(['error' => 'Vous ne pouvez proposer d\'expliquer qu\'un jeu de votre ludothèque.'], 403);
         }
 
-        $payload = json_decode($request->getContent(), true);
-        $name = self::cleanName(\is_array($payload) ? ($payload['displayName'] ?? null) : null);
+        $name = $user->getDisplayName();
         if (null === $name) {
-            return $this->json(['error' => \sprintf('Le nom affiché doit compter de %d à %d caractères, sans adresse e-mail ni lien.', self::NAME_MIN, self::NAME_MAX)], 422);
+            return $this->json(['error' => 'Renseignez d’abord votre nom affiché dans Mon compte.', 'code' => 'display_name_required'], 422);
         }
 
-        $created = $explainers->volunteer($user, $id, $name);
+        $created = $explainers->volunteer($user, $id);
 
         return $this->json(['gameId' => $id, 'volunteer' => true, 'displayName' => $name], $created ? 201 : 200);
     }

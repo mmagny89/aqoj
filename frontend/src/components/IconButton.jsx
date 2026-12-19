@@ -12,7 +12,7 @@ const ALIGN = {
    `to` rend un lien interne, `href` un lien externe ; sinon un bouton. Cible de 44 px. `align` donne la position
    de départ de l'infobulle ; si elle déborde de l'écran (téléphone), elle est décalée pour y rester. */
 export default function IconButton({
-  label, help, Icon, to, href, onClick, align = 'center', className = 'btn bg-paper', wrapperClassName = '', type = 'button', children, ...rest
+  label, help, Icon, to, href, onClick, align = 'center', className = 'btn bg-paper shadow-token-sm', wrapperClassName = '', type = 'button', children, ...rest
 }) {
   const [shown, setShown] = useState(false)
   const tipId = useId()

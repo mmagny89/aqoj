@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { familyLabel, isFamily } from '../utils/verbes'
-import { BookmarkIcon, NotInterestedIcon, SparkIcon, ThumbDownIcon, ThumbUpIcon } from './icons'
+import { BookmarkIcon, CloseIcon, NotInterestedIcon, SparkIcon, ThumbDownIcon, ThumbUpIcon } from './icons'
 
 /* « Parce que vous avez aimé X, et que vous aimez le style Y » : un lien discret « Pourquoi ce jeu ? » qui déplie la raison de la proposition. */
 const WHY_CHIPS = 3
@@ -44,7 +44,7 @@ export function WhyLine({ why }) {
 /* Les quatre retours possibles : icônes seules, expliquées par une infobulle au survol et au focus (Échap la ferme). */
 const OPTIONS = [
   { verdict: 'not_interested', label: 'Pas intéressé', help: 'Ne plus me proposer ce jeu.', Icon: NotInterestedIcon },
-  { verdict: 'played_meh', label: 'Déjà joué, bof', help: 'J’y ai joué sans accrocher : ne plus me le proposer.', Icon: ThumbDownIcon },
+  { verdict: 'played_meh', label: 'Déjà joué, bof', help: 'J’y ai joué sans accrocher : il reste proposé, marqué comme joué.', Icon: ThumbDownIcon },
   { verdict: 'want_to_play', label: 'J’aimerais jouer', help: 'Ce jeu me tente : mes goûts en tiennent compte.', Icon: BookmarkIcon },
   { verdict: 'played_liked', label: 'J’ai joué, et j’aime', help: 'J’y ai joué et j’ai aimé : mes goûts en tiennent compte.', Icon: ThumbUpIcon },
 ]
@@ -99,7 +99,7 @@ export function FeedbackButtons({ game, verdict = null, onFeedback }) {
 
 const VERDICT_TEXT = {
   not_interested: 'ne vous sera plus proposé',
-  played_meh: 'ne vous sera plus proposé (déjà joué, bof)',
+  played_meh: 'est noté comme joué, sans accrocher',
   played_liked: 'compte parmi vos goûts',
   want_to_play: 'est noté comme une envie de jeu',
 }
@@ -122,8 +122,8 @@ export function FeedbackNotice({ feedback }) {
         </>
       )}
       {notice.error && (
-        <button type="button" onClick={dismiss} className="inline-flex min-h-11 cursor-pointer items-center font-bold text-brand-blue underline underline-offset-4">
-          Fermer
+        <button type="button" onClick={dismiss} aria-label="Fermer" title="Fermer" className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-brand-blue">
+          <CloseIcon />
         </button>
       )}
     </div>

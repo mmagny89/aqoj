@@ -160,6 +160,8 @@ final class TasteVerbsTest extends ApiTestCase
 
         // Le sixième voisin gagne les mêmes verbes que le jeu de référence et prend la place d'un autre.
         $this->conn()->executeStatement('UPDATE game SET action_verbs = ?, rating_bgg = 9.5, users_rated = 99000 WHERE id = ?', [json_encode(['ouvriers', 'ressources']), $voisins[6]]);
+        // Le premier relevé a chargé ce jeu (même mécanique que la référence) : sans vider l'unité de travail, la copie périmée serait relue.
+        static::getContainer()->get('doctrine')->getManager()->clear();
         $apres = $service->take([$bggRef]);
         $rapport = NeighbourSnapshot::compare($avant, $apres)[$bggRef];
 

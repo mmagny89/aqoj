@@ -20,6 +20,7 @@
         <server name="MAILER_FROM" value="noreply@aqoj.test" force="true"/>
         <server name="ALERT_EMAIL" value="alerte@aqoj.test" force="true"/>
         <env name="REGISTRATION_MODE" value="libre" force="true"/>
+        <env name="ALTCHA_HMAC_SECRET" value="" force="true"/>
         <server name="PUBLIC_URL" value="https://aqoj.test" force="true"/>
     </php>
     <testsuites>

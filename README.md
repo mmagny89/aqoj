@@ -45,8 +45,8 @@ Plateforme de découverte et de recommandation de jeux de société pour les mem
   - Recalcul automatique si les préférences sont absentes
 
 ### Accueil
-- **La table** : le bandeau « À quoi on joue ce soir ? » (« ce matin », « cet après-midi »… selon l'heure) se règle librement (1 à 8 joueurs, de 15 min à « peu importe », difficulté léger / intermédiaire / costaud) et **s'enregistre sur le compte** à chaque changement. On la retrouve à la visite suivante et sur la page de recommandation.
-- **Pour votre table** — deux rangées qui suivent la table :
+- **Bandeau** : le titre « À quoi on joue ce soir ? » (« ce matin », « cet après-midi »… selon l'heure) et des raccourcis vers les fonctionnalités (À quoi on joue, Ma ludothèque, Explorer, Mes parties, Scanner une boîte). Aucun filtre sur l'accueil : la table (joueurs, durée, difficulté) se règle sur la page de recommandation, qui la retient sur le compte.
+- **À l'association** — deux rangées sur la ludothèque commune, sans filtre :
   - **Ce que jouent les autres membres** : jeux de base joués dans l'année par au moins deux joueurs distincts. Seuls des totaux sortent, jamais qui a joué.
   - **Faciles à expliquer** : jeux du catalogue de complexité ≤ 2,5, nouveautés favorisées.
 - **Nouveautés pour vous** : jeux des **5 dernières années** proches de votre profil. Bonus de récence continu et seuil de confiance réduit pour les jeux peu votés.
@@ -55,8 +55,8 @@ Plateforme de découverte et de recommandation de jeux de société pour les mem
 - **Mes envies de jeu** (premier onglet, absent s'il est vide) : les jeux marqués « J'aimerais jouer » ; enregistrer une partie sur un jeu le retire de la liste.
 - Un même jeu ne s'affiche qu'une fois sur la page.
 
-### On joue à plusieurs ? (`/groupe`)
-Depuis l'accueil ou « Ce soir » : un membre décrit 1 à 8 invités, chacun par 1 à 6 jeux repères aimés, et obtient 20 jeux au plus qui conviennent au groupe. Ses jeux écartés ou déjà joués sont exclus. Rien n'est enregistré.
+### On joue à plusieurs ? (bouton de `/recommander`)
+Sur « À quoi on joue » (`/groupe` y redirige) : un membre décrit 1 à 8 invités, chacun par 1 à 6 jeux repères aimés, par un membre de la plateforme (qui a donné un nom affiché dans son compte et n'a pas refusé d'être proposé) ou sans rien (goûts inconnus). Il obtient les jeux qui conviennent au groupe, dans sa ludothèque, celle de l'association ou le catalogue, en jeux de base ou en extensions. Hors de sa ludothèque, ses jeux écartés ou déjà joués sont exclus. Rien n'est enregistré.
 
 ### Mes goûts (questionnaire)
 - Jusqu'à six genres (les huit genres grand public : Enfants, Coopératif, Duo, Enquête, Ambiance, Rapide, Familial, Stratégie), à remplir sur l'accueil (démarrage à froid) ou dans **Mon compte → Mes goûts**, où on peut aussi tout effacer.
@@ -71,7 +71,7 @@ Depuis l'accueil ou « Ce soir » : un membre décrit 1 à 8 invités, chacun pa
 - **Compte BGG** : dans « Mon compte », entrée « Compte BGG » (lier son pseudo, importer, délier). Une fois lié, « Synchroniser avec BGG » de « Ma ludothèque » reprend la collection.
 - **Ludothèque MyLudo** : bouton « Importer depuis MyLudo » de « Ma ludothèque » (`/ludotheque?import=myludo`). On dépose l'export CSV de sa ludothèque. MyLudo ne donne pas d'identifiant BGG : le fichier est rapproché du catalogue par le titre (avec ou sans sous-titre, sans accents ni ponctuation) et l'année d'édition. Une interface permet ensuite de **départager les homonymes**, de **chercher les jeux introuvables** ou de les laisser de côté. Les codes-barres de la colonne `EAN`, quand elle existe, sont conservés avec les jeux confirmés (voir `app/CLAUDE.md`, « Codes-barres »). Rien n'est ajouté avant la confirmation ; le fichier n'est pas conservé ; la note personnelle est reprise sans effacer une note existante.
 - **Parties MyLudo** : bouton « Importer mes parties MyLudo » de « Mes parties » (`/parties?import=myludo`). On dépose l'export CSV des parties ; les jeux sont rapprochés du catalogue (comme la collection), puis seules les parties des jeux confirmés entrent dans « Mes parties » (date, nombre de joueurs, lieu, commentaire ; l'avis découle de la note du jeu). Le même fichier peut être rejoué sans créer de doublon, ce qui permet de traiter les jeux douteux après coup.
-- **Ludothèque de l'association** : dans le panneau d'import de « Ma ludothèque », un administrateur choisit « La ludothèque de l'association » comme destination, puis importe un export MyLudo ou le compte BGG de l'association (pseudo obligatoire, jamais celui de l'administrateur). La liste est consultable et un jeu mal importé se retire. Elle alimente l'accueil et l'onglet « À l'association » de « À quoi on joue ».
+- **Ludothèque de l'association** : dans l'administration (`/admin/association`, « Ludothèque de l'asso »), un administrateur voit la liste, retire un jeu mal importé, ajoute un jeu à la main, importe un export MyLudo ou le compte BGG de l'association (pseudo obligatoire, jamais celui de l'administrateur). Elle alimente l'accueil et l'onglet « À l'association » de « À quoi on joue ».
 - L'ancienne adresse `/importer?onglet=bgg|myludo|parties` redirige vers ces emplacements.
 
 ### Recommandations personnalisées (page « À quoi on joue »)
@@ -138,6 +138,7 @@ Explications sur le fonctionnement du site, des filtres de « À quoi on joue »
 - L'image ne quitte pas le navigateur ; lecture par `barcode-detector` (WebAssembly servi par le site, aucun CDN). API : `GET /api/barcodes/{code}` et `POST /api/barcodes/{code}/proposals {gameId}`, membres connectés, aucun appel à BGG.
 - Essai sur téléphone : HTTPS local à la demande, voir `README.docker.md`.
 - **Scanner mes boîtes** (F28, « Construire ma ludothèque ») : la caméra reste ouverte d'une boîte à l'autre ; chaque jeu lu s'ajoute seulement par « Je l'ai », un jeu possédé est signalé, une boîte inconnue se choisit sur place (même proposition que ci-dessus).
+- **Notes des jeux** (F29 et F30 : bloc « Ma note » de la fiche, dix étoiles sur deux rangées, demi-points, suppression ; une note saisie sur un jeu joué alimente aussi le retour automatique « j'ai aimé » / « bof ») : `PUT` et `DELETE /api/games/{id}/rating` (1 à 10 par demi-point, 120 écritures par heure et par membre) ; la note saisie prime sur la note importée (vue `user_game_rating_effective`), la fiche rend `myRating` et `myRatingSource`, et les goûts, recommandations, filtre « déjà joué » et export la prennent en compte. F31 : le formulaire de partie (fiche et « Mes parties ») propose « Note du jeu » pour un jeu non noté ; `POST /api/sessions` accepte `gameRating` (1 à 10 par demi-point, 422 sinon), écrit dans la même transaction que la partie et ignoré sans erreur si le jeu a déjà une note effective.
 
 ### Administration
 - Gestion des mappings mécaniques BGG → verbes d'action, attribut (solo, campagne) ou neutre ; les mécaniques « à classer » sont en tête et n'écartent rien
@@ -156,7 +157,7 @@ Explications sur le fonctionnement du site, des filtres de « À quoi on joue »
 
 ## Tâches planifiées
 
-Le service `worker` (planificateur Symfony, `app/src/Scheduler/MainSchedule.php`) exécute quatre tâches BGG et la revérification des adhésions chaque nuit, et une tâche de traduction toutes les dix minutes, heure de Paris.
+Le service `worker` (planificateur Symfony, `app/src/Scheduler/MainSchedule.php`) exécute quatre tâches BGG, la revérification des adhésions et la purge des recommandations chaque nuit, la synchronisation des vidéos chaque lundi et une tâche de traduction toutes les dix minutes, heure de Paris.
 Les horaires se changent par les variables `BGG_*_CRON` (voir « Variables d'environnement ») : la préproduction décale les siens,
 car elle partage le jeton BGG avec la production.
 Aucun appel BGG n'est fait pendant la requête d'un joueur, hormis trois exceptions bornées : l'import de sa collection, le premier enrichissement d'une fiche encore vide (un essai par jour et par jeu) et le repli de la recherche textuelle (mis en cache 24 h).
@@ -169,6 +170,8 @@ Une tâche qui échoue écrit sur le canal `messenger` ; en préproduction et en
 4h00  app:bgg:import-csv                    →  Import ZIP BGG si disponible
 */10  app:translate:descriptions            →  Traduction des descriptions (60 jeux au plus, 3 min au plus)
 0h30  app:membership:reverify               →  Revérification des adhésions auprès d'edj (F12)
+3h15  app:recommendations:purge             →  Purge des recommandations signées périmées
+lun 6h app:videos:sync                       →  Vidéos LudoChrono (F16, `VIDEOS_SYNC_CRON`)
 ```
 
 **Revérification des adhésions (F12, `app:membership:reverify`, 0 h 30, mode `adhesion` seulement)** : pour chaque compte `member` rattaché (hors administrateurs et dispensés) dont la fin de saison est passée ou tombe dans les 7 jours, appel `statut` d'edj avec le numéro seul. Adhésion à jour : la date de fin est repoussée. Sinon, le compte est marqué « adhésion expirée » quand la fin de saison est dépassée de plus de 7 jours (le temps du renouvellement côté association) ; avant, il reste actif. edj injoignable : l'exécution s'arrête, aucun compte n'est modifié, et la 3ᵉ nuit consécutive une alerte part à `ALERT_EMAIL`. Le passage est inscrit dans le journal des tâches (`job_run`, onglet Tâches de `/admin`) avec des compteurs seulement (vérifiés, prolongés, expirés, tolérés, en erreur), jamais un numéro ni une adresse. Aucun appel BGG : pas de `BggJobLock`. Après toute modification de `MainSchedule` : `docker compose restart worker`. À la main : `docker compose exec php php bin/console app:membership:reverify`.
@@ -397,6 +400,7 @@ Commité, sans secret. En préproduction et production, il est **remplacé** (pa
 | `PUBLIC_URL` | Adresse publique du site, pour les liens des e-mails (jamais déduite de l'en-tête Host) | `http://localhost:5173` | `https://<domaine>` |
 | `REGISTRATION_MODE` | Inscription : `adhesion` (numéro d'adhérent vérifié auprès d'edj, code en seconde voie), `code` (code obligatoire) ou `libre`. Vide refusé, valeur inconnue = `adhesion` | `libre` | `adhesion` |
 | `EDJ_URL` | Adresse du site d'edj (`https://<domaine>`), pour la vérification d'adhésion | *(vide)* | adresse d'edj |
+| `ALTCHA_HMAC_SECRET` | Secret de signature des défis anti-robot ALTCHA (connexion, inscription, mot de passe oublié). Vide hors production = désactivé ; **vide en production = tout est refusé** ; à tirer par environnement (`openssl rand -hex 32`) | défini par `compose.dev.yml` | `.env.prod.local` (obligatoire) |
 | `AQOJ_PARTAGE_SECRET` | Secret partagé avec edj (même valeur que côté edj), jamais committé ; absent ou `EDJ_URL` vide : vérification « momentanément impossible » | *(vide)* | `.env.prod.local` |
 | `BGG_*_CRON` | Horaires des quatre tâches BGG (heure de Paris) | 1 h, 2 h, 3 h, 4 h | décalés en préproduction |
 | `TRANSLATE_CRON` | Horaire de la traduction des descriptions | toutes les 10 min | idem |
@@ -425,7 +429,7 @@ L'image de production embarque le build statique du front (`frontend/dist` → `
 COMPOSE_FILE=compose.yml TARGET=prod docker compose build php
 ```
 
-Déploiement : `README.docker.md` (infrastructure) et `outils/` (déploiement, secrets). Les jobs de déploiement du workflow `.github/workflows/qualite.yml` ne s'activent qu'une fois posées les variables de dépôt `DEPLOIEMENT_PROD` (pour `main`) et `DEPLOIEMENT_STAGING` (pour `develop`), à `oui`. Le détail de ce qui se configure dans GitHub : `GITHUB.md`.
+**Mise en service : suivre la liste de `README.docker.md` (« Liste de mise en service »)**, dans l'ordre : variables obligatoires dont `ALTCHA_HMAC_SECRET`, Traefik, clone et secrets, premier déploiement, comptes, sauvegarde. Déploiement : `README.docker.md` (infrastructure) et `outils/` (déploiement, secrets). Les jobs de déploiement du workflow `.github/workflows/qualite.yml` ne s'activent qu'une fois posées les variables de dépôt `DEPLOIEMENT_PROD` (pour `main`) et `DEPLOIEMENT_STAGING` (pour `develop`), à `oui`. Le détail de ce qui se configure dans GitHub : `GITHUB.md`.
 
 ---
 
@@ -437,6 +441,4 @@ Qualité : `make qualite` (PHPStan, PHPUnit, ESLint, Vitest) ; la même chaîne 
 
 Les données de jeux viennent de [BoardGameGeek](https://boardgamegeek.com).
 
-Pages légales : l'éditeur, le contact et l'hébergeur s'affichent depuis `frontend/src/legal.js`, lu dans les variables de build
-`VITE_PUBLISHER_NAME`, `VITE_PUBLISHER_FORM`, `VITE_PUBLISHER_ADDRESS`, `VITE_PUBLISHER_ID` (RNA/SIRET), `VITE_PUBLICATION_DIRECTOR`, `VITE_CONTACT_EMAIL`, `VITE_HOST_NAME` et `VITE_HOST_ADDRESS` (valeurs par défaut : l'association Envie de Jouer, d'après enviedejouer89.fr/mentions-legales ; hébergeur Hostinger ; e-mails Brevo). Tant qu'elles manquent, les pages affichent
-« [à renseigner avant la mise en ligne] ». Par défaut : l'association, son hébergeur et son contact sont ceux de enviedejouer89.fr. Les journaux Docker sont plafonnés (`x-journaux` dans `compose.yml`, voir `README.docker.md`) ; la politique de confidentialité le décrit, à tenir à jour avec toute modification.
+Pages légales : l'éditeur, le contact et l'hébergeur s'affichent depuis `frontend/src/legal.js` (association Envie de Jouer, d'après enviedejouer89.fr/mentions-legales ; hébergeur Hostinger ; e-mails Brevo). Le fichier lit des variables de build `VITE_PUBLISHER_*`, `VITE_PUBLICATION_DIRECTOR`, `VITE_CONTACT_EMAIL`, `VITE_HOST_*` et `VITE_EDJ_SITE_URL`, mais **le `Dockerfile` de production ne les transmet pas** (aucun `ARG`) : l'image embarque les valeurs par défaut du fichier. Pour les changer, modifier `legal.js`, ou ajouter les `ARG`/`ENV` à l'étape `frontend_builder` puis les passer en `build.args`. À relire avant la mise en ligne. Les journaux Docker sont plafonnés (`x-journaux` dans `compose.yml`, voir `README.docker.md`) ; la politique de confidentialité le décrit, à tenir à jour avec toute modification.

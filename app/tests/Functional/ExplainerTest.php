@@ -25,7 +25,8 @@ final class ExplainerTest extends ApiTestCase
         $jeu = $this->jeu('Zzex S01');
         $this->posseder('expl-s01-a@example.test', $jeu);
 
-        $this->call($client, 'PUT', "/api/games/$jeu/explain", ['displayName' => '  Alice   D. '], $alice);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => '  Alice   D. '], $alice);
+        $this->call($client, 'PUT', "/api/games/$jeu/explain", null, $alice);
 
         self::assertResponseStatusCodeSame(201);
         $fiche = $this->call($client, 'GET', '/api/games/'.$jeu, null, $bob);
@@ -60,7 +61,8 @@ final class ExplainerTest extends ApiTestCase
 
         $fiche = $this->call($client, 'GET', '/api/games/'.$jeu, null, $token);
         self::assertNull($fiche['explain']);
-        $this->call($client, 'PUT', "/api/games/$jeu/explain", ['displayName' => 'Charlie'], $token);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Charlie'], $token);
+        $this->call($client, 'PUT', "/api/games/$jeu/explain", null, $token);
 
         self::assertResponseStatusCodeSame(403);
         self::assertSame(0, $this->lignes($jeu));
@@ -75,13 +77,15 @@ final class ExplainerTest extends ApiTestCase
         $jeu = $this->jeu('Zzex S04');
         $this->posseder('expl-s04-a@example.test', $jeu);
 
-        $this->call($client, 'PUT', "/api/games/$jeu/explain", ['displayName' => 'Alice'], $alice);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Alice'], $alice);
+        $this->call($client, 'PUT', "/api/games/$jeu/explain", null, $alice);
         $this->call($client, 'DELETE', "/api/games/$jeu/explain", null, $alice);
         self::assertResponseStatusCodeSame(204);
         self::assertSame([], $this->call($client, 'GET', '/api/games/'.$jeu, null, $bob)['explainers']['names']);
 
         // F18-S04
-        $this->call($client, 'PUT', "/api/games/$jeu/explain", ['displayName' => 'Alice'], $alice);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Alice'], $alice);
+        $this->call($client, 'PUT', "/api/games/$jeu/explain", null, $alice);
         self::assertSame(1, $this->lignes($jeu));
         $this->call($client, 'DELETE', '/api/library/'.$jeu, null, $alice);
         self::assertSame(0, $this->lignes($jeu));
@@ -97,8 +101,10 @@ final class ExplainerTest extends ApiTestCase
         $manuel = $this->jeu('Zzex S04b manuel');
         $this->posseder('expl-s04b@example.test', $importe, 'bgg');
         $this->posseder('expl-s04b@example.test', $manuel, 'manual');
-        $this->call($client, 'PUT', "/api/games/$importe/explain", ['displayName' => 'Alice'], $alice);
-        $this->call($client, 'PUT', "/api/games/$manuel/explain", ['displayName' => 'Alice'], $alice);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Alice'], $alice);
+        $this->call($client, 'PUT', "/api/games/$importe/explain", null, $alice);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Alice'], $alice);
+        $this->call($client, 'PUT', "/api/games/$manuel/explain", null, $alice);
 
         $user = static::getContainer()->get(\App\Repository\UserRepository::class)->findByEmail('expl-s04b@example.test');
         static::getContainer()->get(\App\Repository\UserGameRepository::class)->clearForUser($user);
@@ -118,8 +124,10 @@ final class ExplainerTest extends ApiTestCase
         foreach (['expl-s05-exp@example.test' => 'Expiré', 'expl-s05-act@example.test' => 'Actif'] as $email => $nom) {
             $this->posseder($email, $jeu);
         }
-        $this->call($client, 'PUT', "/api/games/$jeu/explain", ['displayName' => 'Expiré'], $expire);
-        $this->call($client, 'PUT', "/api/games/$jeu/explain", ['displayName' => 'Actif'], $actif);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Expiré'], $expire);
+        $this->call($client, 'PUT', "/api/games/$jeu/explain", null, $expire);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Actif'], $actif);
+        $this->call($client, 'PUT', "/api/games/$jeu/explain", null, $actif);
 
         $conn = static::getContainer()->get(Connection::class);
         $conn->executeStatement("UPDATE app_user SET membership_number = 'EDJ-0001', membership_expired = TRUE WHERE email = 'expl-s05-exp@example.test'");
@@ -142,9 +150,11 @@ final class ExplainerTest extends ApiTestCase
         $jeu = $this->jeu('Zzex S06');
         $this->posseder('expl-s06@example.test', $jeu);
 
-        $this->call($client, 'PUT', "/api/games/$jeu/explain", ['displayName' => 'Alice'], $alice);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Alice'], $alice);
+        $this->call($client, 'PUT', "/api/games/$jeu/explain", null, $alice);
         self::assertResponseStatusCodeSame(201);
-        $this->call($client, 'PUT', "/api/games/$jeu/explain", ['displayName' => 'Alice B.'], $alice);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Alice B.'], $alice);
+        $this->call($client, 'PUT', "/api/games/$jeu/explain", null, $alice);
         self::assertResponseStatusCodeSame(200);
 
         self::assertSame(1, $this->lignes($jeu));
@@ -198,7 +208,8 @@ final class ExplainerTest extends ApiTestCase
         $bob = $this->register($client, 'expl-s08-b@example.test');
         $jeu = $this->jeu('Zzex S08');
         $this->posseder('expl-s08-a@example.test', $jeu);
-        $this->call($client, 'PUT', "/api/games/$jeu/explain", ['displayName' => 'Alice'], $alice);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Alice'], $alice);
+        $this->call($client, 'PUT', "/api/games/$jeu/explain", null, $alice);
 
         $this->call($client, 'GET', '/api/games/'.$jeu, null, $bob);
         $corps = $client->getResponse()->getContent();
@@ -224,7 +235,8 @@ final class ExplainerTest extends ApiTestCase
             $this->call($client, 0 === $i % 2 ? 'DELETE' : 'PUT', "/api/games/$jeu/explain", ['displayName' => 'Dana'], $token);
             self::assertLessThan(300, $client->getResponse()->getStatusCode(), "appel $i");
         }
-        $this->call($client, 'PUT', "/api/games/$jeu/explain", ['displayName' => 'Dana'], $token);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Dana'], $token);
+        $this->call($client, 'PUT', "/api/games/$jeu/explain", null, $token);
 
         self::assertResponseStatusCodeSame(429);
         self::assertNotEmpty($client->getResponse()->headers->get('Retry-After'));
@@ -243,10 +255,10 @@ final class ExplainerTest extends ApiTestCase
         for ($i = 25; $i >= 1; --$i) {
             // Comptes posés en SQL : l'inscription est plafonnée par adresse IP.
             $email = \sprintf('expl-s10-%02d@example.test', $i);
-            $conn->executeStatement("INSERT INTO app_user (email, password_hash, created_at) VALUES (?, 'x', NOW())", [$email]);
+            $conn->executeStatement("INSERT INTO app_user (email, password_hash, display_name, created_at) VALUES (?, 'x', ?, NOW())", [$email, \sprintf('Membre %02d', $i)]);
             $conn->executeStatement(
-                'INSERT INTO explainer (user_id, game_id, display_name) VALUES ((SELECT id FROM app_user WHERE email = ?), ?, ?)',
-                [$email, $jeu, \sprintf('Membre %02d', $i)],
+                'INSERT INTO explainer (user_id, game_id) VALUES ((SELECT id FROM app_user WHERE email = ?), ?)',
+                [$email, $jeu],
             );
         }
 
@@ -279,15 +291,17 @@ final class ExplainerTest extends ApiTestCase
             'pas du texte' => 12,
         ];
         foreach ($refuses as $cas => $nom) {
-            $this->call($client, 'PUT', "/api/games/$jeu/explain", ['displayName' => $nom], $token);
+            $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => $nom], $token);
             self::assertResponseStatusCodeSame(422, $cas);
         }
         self::assertSame(0, $this->lignes($jeu));
 
         // Bornes acceptées ; les caractères de contrôle et les espaces multiples sont nettoyés.
-        $this->call($client, 'PUT', "/api/games/$jeu/explain", ['displayName' => str_repeat('é', 30)], $token);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => str_repeat('é', 30)], $token);
+        $this->call($client, 'PUT', "/api/games/$jeu/explain", null, $token);
         self::assertResponseStatusCodeSame(201);
-        $this->call($client, 'PUT', "/api/games/$jeu/explain", ['displayName' => "Al\t\n  ice\u{7}"], $token);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => "Al\t\n  ice\u{7}"], $token);
+        $this->call($client, 'PUT', "/api/games/$jeu/explain", null, $token);
         self::assertSame('Al ice', $this->call($client, 'GET', '/api/games/'.$jeu, null, $token)['explain']['displayName']);
     }
 
@@ -300,7 +314,8 @@ final class ExplainerTest extends ApiTestCase
         $deux = $this->jeu('Zzex pré 2');
         $this->posseder('expl-pre@example.test', $un);
         $this->posseder('expl-pre@example.test', $deux);
-        $this->call($client, 'PUT', "/api/games/$un/explain", ['displayName' => 'Pat'], $token);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Pat'], $token);
+        $this->call($client, 'PUT', "/api/games/$un/explain", null, $token);
 
         $fiche = $this->call($client, 'GET', '/api/games/'.$deux, null, $token);
 

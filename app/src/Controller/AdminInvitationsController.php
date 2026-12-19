@@ -61,6 +61,8 @@ final class AdminInvitationsController extends AbstractController
 
         $code = new InvitationCode($invitations->generateCode(), $label, $role, $maxUses, $expiresAt, $security->getUser() instanceof \App\Entity\User ? $security->getUser() : null);
         $code->setDispenseAdhesion($dispense);
+        // Animateur : case cochée par l'administrateur, jamais par défaut ; ne donne pas l'accès à l'administration.
+        $code->setGrantsAnimator(true === ($data['grantsAnimator'] ?? false));
         $em->persist($code);
         $em->flush();
 
@@ -89,6 +91,7 @@ final class AdminInvitationsController extends AbstractController
             'label' => $code->getLabel(),
             'role' => $code->getRole()->value,
             'dispenseAdhesion' => $code->isDispenseAdhesion(),
+            'grantsAnimator' => $code->isGrantsAnimator(),
             'maxUses' => $code->getMaxUses(),
             'usedCount' => $code->getUsedCount(),
             'expiresAt' => $code->getExpiresAt()?->format('c'),

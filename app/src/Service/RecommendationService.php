@@ -35,17 +35,6 @@ class RecommendationService
         'heavy' => [3.0, null],
     ];
 
-    /**
-     * Ambiances de l'assistant « Ce soir » (F21) : clé envoyée en `mood` => familles grand public (au moins une).
-     * Liste vide = aucun filtre de famille. La correspondance vit ici, jamais dans React.
-     */
-    public const MOODS = [
-        'calme' => ['strategie', 'enquete'],
-        'rires' => ['ambiance', 'rapide', 'familial'],
-        'ensemble' => ['cooperatif'],
-        'peu_importe' => [],
-    ];
-
     /** Un jeu n'est « joué par les autres membres » qu'à partir de ce nombre de joueurs distincts : jamais le choix d'une seule personne. */
     private const POPULAR_MIN_PLAYERS = 2;
 
@@ -53,7 +42,7 @@ class RecommendationService
     private const AVOIDED_MIN_GAMES = 3;
 
     /** Retours qui écartent un jeu des propositions (un jeu qu'on veut essayer, lui, reste proposé). */
-    private const EXCLUDING_VERDICTS = "'not_interested', 'played_meh'";
+    private const EXCLUDING_VERDICTS = "'not_interested'";
 
     /** Retours qui comptent comme un goût : les mécaniques du jeu entrent dans le profil et dans « parce que vous avez aimé ». */
     private const POSITIVE_VERDICTS = "'played_liked', 'want_to_play'";
@@ -62,11 +51,22 @@ class RecommendationService
     private const EXPLAIN_LIKED_GAMES = 12;
     private const EXPLAIN_MIN_SIMILARITY = 25;
 
+    /** Époques de l'accueil, dans l'ordre des onglets : [année min, année max]. Les `HOME_DECADES_EAGER` premières partent avec la page. */
+    private const HOME_DECADES = [
+        '2020s' => [2020, null],
+        '2010s' => [2010, 2019],
+        '2000s' => [2000, 2009],
+        '1990s' => [1990, 1999],
+        'Classiques' => [null, 1989],
+    ];
+    private const HOME_DECADES_EAGER = 3;
+
     public function __construct(
         private readonly GameRepository $gameRepository,
         private readonly GameSessionRepository $sessionRepository,
         private readonly UserGameRepository $userGameRepository,
         private readonly Connection $conn,
+        private readonly ProfileCache $profileCache,
     ) {
     }
 
@@ -159,7 +159,8 @@ class RecommendationService
         $categories = (array) ($criteria['categories'] ?? []);
 
         $currentYear = (int) date('Y');
-        $excludeIds = $this->getFeedbackGameIds($user);
+        // `showHidden` : l'option « afficher les masqués » de la liste (« pas intéressé » seulement).
+        $excludeIds = !empty($criteria['showHidden']) ? [] : $this->getFeedbackGameIds($user);
 
         // Triée par note brute, la réserve générale ne contient presque que des classiques : on y ajoute
         // un second lot de jeux récents, sinon aucune nouveauté n'atteindrait jamais le classement.
@@ -238,43 +239,84 @@ class RecommendationService
      */
     public function recommendHomeDiscover(User $user, bool $library = false): array
     {
-        // 1. Profil mécanique — jeux notés en priorité, sinon toute la collection
-        $declared = $this->getDeclaredFamilies($user);
-        $topFamilies = $this->getUserTopFamilies($user, $declared);
-        $currentYear = (int) date('Y');
-
-        // 2. Jeux à exclure (détestés)
-        $excludeIds = $this->getDislikedGameIds($user);
+        // 1. Profil (gardé une heure par `ProfileCache`) : goûts déclarés, puis jeux notés ou toute la collection
+        $profile = $this->profile($user);
+        $declared = $profile['declared'];
+        $topFamilies = $profile['top'];
+        // Rééditions de jeux possédés : un seul calcul pour les nouveautés et toutes les époques.
+        $reeditions = $this->gameRepository->findReeditionIdsOfOwned($user);
 
         if (empty($topFamilies)) {
             return [
                 'families' => [],
-                'recent' => $this->newReleases($user),
+                'recent' => $this->newReleases($user, $reeditions),
                 'byDecade' => [],
+                'lazyDecades' => [],
                 'coldStart' => true,
                 'declared' => $declared,
                 'hasHistory' => $this->hasHistory($user),
             ];
         }
 
-        // 3. Nouveautés BGG, hors ludothèque du joueur
-        $recent = $this->newReleases($user);
+        // 2. Nouveautés BGG, hors ludothèque du joueur
+        $recent = $this->newReleases($user, $reeditions);
 
-        // 4. Par décennie
-        $decades = [
-            '2020s' => [2020, null],
-            '2010s' => [2010, 2019],
-            '2000s' => [2000, 2009],
-            '1990s' => [1990, 1999],
-            'Classiques' => [null, 1989],
+        // 3. Les époques les plus visibles tout de suite ; les autres se chargent à la demande (`recommendHomeDecades`).
+        $eager = \array_slice(array_keys(self::HOME_DECADES), 0, self::HOME_DECADES_EAGER);
+        $lazy = \array_slice(array_keys(self::HOME_DECADES), self::HOME_DECADES_EAGER);
+
+        return [
+            'families' => $topFamilies,
+            'recent' => $recent,
+            'byDecade' => $this->decadeLists($user, $topFamilies, $eager, $library, $reeditions),
+            'lazyDecades' => $lazy,
+            'coldStart' => false,
+            'declared' => $declared,
+            'hasHistory' => $this->hasHistory($user),
         ];
+    }
+
+    /**
+     * Époques demandées après coup (celles que `recommendHomeDiscover` laisse en `lazyDecades`).
+     *
+     * @param list<string> $labels
+     *
+     * @return array<string, array<array{game: Game, score: float, reason: string}>>
+     */
+    public function recommendHomeDecades(User $user, array $labels, bool $library = false): array
+    {
+        $topFamilies = $this->profile($user)['top'];
+        if (empty($topFamilies)) {
+            return [];
+        }
+
+        return $this->decadeLists($user, $topFamilies, array_values(array_intersect(array_keys(self::HOME_DECADES), $labels)), $library, $this->gameRepository->findReeditionIdsOfOwned($user));
+    }
+
+    /**
+     * Dix jeux au hasard parmi les 30 mieux classés de chaque époque demandée.
+     *
+     * @param list<string> $topFamilies
+     * @param list<string> $labels
+     * @param list<int>    $reeditions  rééditions de jeux possédés, déjà calculées
+     *
+     * @return array<string, array<array{game: Game, score: float, reason: string}>>
+     */
+    private function decadeLists(User $user, array $topFamilies, array $labels, bool $library, array $reeditions): array
+    {
+        if ([] === $labels) {
+            return [];
+        }
+
+        // Jeux à exclure : détestés, et rééditions de jeux possédés (calculées une fois pour toutes les époques).
+        $excludeIds = array_values(array_unique([
+            ...$this->getDislikedGameIds($user),
+            ...($library ? [] : $reeditions),
+        ]));
 
         $byDecade = [];
-        foreach ($decades as $label => [$min, $max]) {
-            // On saute la décennie 2020 si $min > $max (cas où la fenêtre des récents couvre déjà tout le début des années 2020)
-            if (null !== $max && null !== $min && $min > $max) {
-                continue;
-            }
+        foreach ($labels as $label) {
+            [$min, $max] = self::HOME_DECADES[$label];
 
             $games = $this->gameRepository->findDiscoverForRecommendation(
                 $user,
@@ -287,6 +329,7 @@ class RecommendationService
                 excludeIds: $excludeIds,
                 baseGamesOnly: true,
                 library: $library,
+                reeditionsExcluded: true,
             );
 
             if (empty($games)) {
@@ -299,14 +342,7 @@ class RecommendationService
             }
         }
 
-        return [
-            'families' => $topFamilies,
-            'recent' => $recent,
-            'byDecade' => $byDecade,
-            'coldStart' => false,
-            'declared' => $declared,
-            'hasHistory' => $this->hasHistory($user),
-        ];
+        return $byDecade;
     }
 
     /** Le joueur a-t-il au moins un jeu en ludothèque ou une partie enregistrée ? Sinon l'accueil l'invite à en fournir. */
@@ -348,14 +384,14 @@ class RecommendationService
      *
      * @return array<array{game: Game, score: float, reason: string}>
      */
-    private function newReleases(User $user): array
+    private function newReleases(User $user, ?array $reeditions = null): array
     {
         $currentYear = (int) date('Y');
         $fromYear = (int) date('n') <= 6 ? $currentYear - 1 : $currentYear;
         // Les 30 plus suivies, dont 10 au hasard : d'autres nouveautés à chaque chargement.
         $excluded = array_flip($this->getFeedbackGameIds($user));
         $pool = array_filter(
-            $this->gameRepository->findNewReleases($user, $fromYear, $currentYear + 1, 30),
+            $this->gameRepository->findNewReleases($user, $fromYear, $currentYear + 1, 30, $reeditions),
             static fn (Game $game): bool => !isset($excluded[$game->getId()]),
         );
         $games = $this->pickRandom($pool, 30, 10);
@@ -505,9 +541,31 @@ class RecommendationService
      *
      * @return list<string>
      */
+    /**
+     * Profil du membre, gardé une heure (`ProfileCache`, effacé à chaque écriture qui le change) : goûts déclarés, les
+     * quatre clés du profil, et les jeux aimés de « Pourquoi ce jeu ? ».
+     *
+     * @return array{declared: list<string>, top: list<string>, liked: list<int>}
+     */
+    private function profile(User $user): array
+    {
+        /** @var array{declared: list<string>, top: list<string>, liked: list<int>} $profile */
+        $profile = $this->profileCache->get((int) $user->getId(), function () use ($user): array {
+            $declared = $this->getDeclaredFamilies($user);
+
+            return [
+                'declared' => $declared,
+                'top' => $this->getUserTopFamilies($user, $declared),
+                'liked' => $this->likedGameIds($user),
+            ];
+        });
+
+        return $profile;
+    }
+
     public function memberProfile(User $user): array
     {
-        return $this->getUserTopFamilies($user, $this->getDeclaredFamilies($user));
+        return $this->profile($user)['top'];
     }
 
     /**
@@ -540,10 +598,10 @@ class RecommendationService
             "SELECT family_key, COUNT(*) AS cnt
              FROM (
                  SELECT jsonb_array_elements_text(g.action_verbs::jsonb || g.audience_families::jsonb) AS family_key
-                 FROM user_game ug
-                 JOIN game g ON g.id = ug.game_id
-                 WHERE ug.user_id = ?
-                   AND ug.bgg_user_rating >= 6
+                 FROM user_game_rating_effective r
+                 JOIN game g ON g.id = r.game_id
+                 WHERE r.user_id = ?
+                   AND r.rating >= 6
                    AND (g.action_verbs::text != '[]' OR g.audience_families::text != '[]')
                  UNION ALL
                  ".$positiveFamilies.'
@@ -594,8 +652,9 @@ class RecommendationService
                      SELECT jsonb_array_elements_text(g.action_verbs::jsonb || g.audience_families::jsonb) AS family_key
                      FROM user_game ug
                      JOIN game g ON g.id = ug.game_id
+                     LEFT JOIN user_game_rating_effective r ON r.user_id = ug.user_id AND r.game_id = ug.game_id
                      WHERE ug.user_id = ?
-                       AND (ug.bgg_user_rating IS NULL OR ug.bgg_user_rating >= 5)
+                       AND (r.rating IS NULL OR r.rating >= 5)
                        AND (g.action_verbs::text != '[]' OR g.audience_families::text != '[]')
                  ) sub
                  GROUP BY family_key
@@ -614,8 +673,8 @@ class RecommendationService
     {
         $rows = $this->conn->fetchFirstColumn(
             "SELECT DISTINCT game_id FROM (
-                 SELECT ug.game_id FROM user_game ug
-                 WHERE ug.user_id = ? AND ug.bgg_user_rating < 5
+                 SELECT r.game_id FROM user_game_rating_effective r
+                 WHERE r.user_id = ? AND r.rating < 5
                  UNION
                  SELECT gs.game_id FROM game_session gs
                  WHERE gs.user_id = ? AND gs.rating = 1
@@ -629,7 +688,7 @@ class RecommendationService
         return array_map('intval', $rows);
     }
 
-    /** Jeux que le joueur a écartés (« pas intéressé », « bof », « j'ai joué, et j'aime ») : plus jamais proposés. */
+    /** Jeux que le joueur a écartés (« pas intéressé ») : plus proposés, sauf si la liste demande les masqués. */
     private function getFeedbackGameIds(User $user): array
     {
         return array_map('intval', $this->conn->fetchFirstColumn(
@@ -686,27 +745,9 @@ class RecommendationService
      */
     public function explainer(User $user): \Closure
     {
-        $profile = $this->getUserTopFamilies($user, $this->getDeclaredFamilies($user));
-
-        $ids = $this->conn->fetchFirstColumn(
-            "SELECT game_id FROM (
-                 SELECT ug.game_id, ug.bgg_user_rating AS score
-                 FROM user_game ug JOIN game g ON g.id = ug.game_id
-                 WHERE ug.user_id = ? AND ug.bgg_user_rating >= 7 AND g.is_expansion = false
-                 UNION ALL
-                 SELECT gs.game_id, 10 AS score
-                 FROM game_session gs JOIN game g ON g.id = gs.game_id
-                 WHERE gs.user_id = ? AND gs.rating = 5 AND g.is_expansion = false
-                 UNION ALL
-                 SELECT f.game_id, 10 AS score
-                 FROM game_feedback f JOIN game g ON g.id = f.game_id
-                 WHERE f.user_id = ? AND f.source = 'user' AND f.verdict IN (".self::POSITIVE_VERDICTS.') AND g.is_expansion = false
-             ) sub
-             GROUP BY game_id
-             ORDER BY MAX(score) DESC, game_id
-             LIMIT '.self::EXPLAIN_LIKED_GAMES,
-            [$user->getId(), $user->getId(), $user->getId()]
-        );
+        $cached = $this->profile($user);
+        $profile = $cached['top'];
+        $ids = $cached['liked'];
         $liked = [] === $ids ? [] : $this->gameRepository->findBy(['id' => array_map('intval', $ids)]);
 
         return function (Game $game) use ($profile, $liked): ?array {
@@ -735,6 +776,32 @@ class RecommendationService
                 'labels' => array_map(static fn (string $key): string => self::taxonomyLabel($key), $families),
             ];
         };
+    }
+
+    /** @return list<int> */
+    private function likedGameIds(User $user): array
+    {
+        $ids = $this->conn->fetchFirstColumn(
+            "SELECT game_id FROM (
+                 SELECT r.game_id, r.rating AS score
+                 FROM user_game_rating_effective r JOIN game g ON g.id = r.game_id
+                 WHERE r.user_id = ? AND r.rating >= 7 AND g.is_expansion = false
+                 UNION ALL
+                 SELECT gs.game_id, 10 AS score
+                 FROM game_session gs JOIN game g ON g.id = gs.game_id
+                 WHERE gs.user_id = ? AND gs.rating = 5 AND g.is_expansion = false
+                 UNION ALL
+                 SELECT f.game_id, 10 AS score
+                 FROM game_feedback f JOIN game g ON g.id = f.game_id
+                 WHERE f.user_id = ? AND f.source = 'user' AND f.verdict IN (".self::POSITIVE_VERDICTS.') AND g.is_expansion = false
+             ) sub
+             GROUP BY game_id
+             ORDER BY MAX(score) DESC, game_id
+             LIMIT '.self::EXPLAIN_LIKED_GAMES,
+            [$user->getId(), $user->getId(), $user->getId()]
+        );
+
+        return array_map('intval', $ids);
     }
 
     /**
@@ -859,14 +926,15 @@ class RecommendationService
      */
     public function findSimilar(Game $ref, int $limit = 5): array
     {
-        $candidates = $this->gameRepository->findSimilarCandidates($ref, max(120, $limit * 12));
+        $candidates = $this->gameRepository->findSimilarCandidates($ref, max(400, $limit * 40));
 
         $scored = array_map(function (Game $candidate) use ($ref): array {
             $sim = $this->computeSimilarity($ref, $candidate);
             $rating = $this->bayesianRating($candidate->getRatingBgg(), $candidate->getUsersRated());
 
-            // Boost note pour départager les ex-aequo
-            $score = $sim * 100 + $rating * 0.5;
+            // La similarité décide, mais à proximité égale un jeu connu (log des votes) et bien noté passe devant : sans cela,
+            // des fiches de 100 votes aux mécaniques identiques éclipsent les jeux que le joueur reconnaîtra.
+            $score = $sim + 3 * log10(max(1, $candidate->getUsersRated() ?? 1)) + $rating * 0.5;
 
             $reason = $this->buildSimilarReason($ref, $candidate, $sim);
 
@@ -1133,7 +1201,7 @@ class RecommendationService
         $parts = [];
 
         if (null !== $bggUserRating) {
-            $parts[] = "vous avez noté {$bggUserRating}/10 sur BGG";
+            $parts[] = "vous avez noté {$bggUserRating}/10";
         } elseif (null === $stats) {
             $parts[] = 'jamais joué — à découvrir';
         } elseif (($stats['worstRating'] ?? null) !== 1) {

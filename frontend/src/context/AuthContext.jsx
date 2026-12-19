@@ -55,13 +55,16 @@ export function AuthProvider({ children }) {
     setUser(userData)
   }
 
+  // Met à jour des champs du profil déjà chargé (ex. le nom affiché), sans nouvelle session.
+  const updateUser = (patch) => setUser(current => (current ? { ...current, ...patch } : current))
+
   const logout = () => {
     localStorage.removeItem('aqoj_token')
     setUser(null)
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, logout, updateUser, loading }}>
       {children}
     </AuthContext.Provider>
   )

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
+import { CloseIcon } from './icons'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
@@ -21,6 +22,9 @@ export default function ActionDialog({ open, title, onClose, wide = false, child
     first?.focus()
 
     const onKey = (e) => {
+      // Avec deux fenêtres imbriquées, Échap ne ferme que la plus haute.
+      const open = document.querySelectorAll('[role="dialog"]')
+      if (open.length > 0 && open[open.length - 1] !== panel) return
       if (e.key === 'Escape') {
         e.stopPropagation()
         onCloseRef.current()
@@ -55,8 +59,8 @@ export default function ActionDialog({ open, title, onClose, wide = false, child
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id={titleId} className="m-0 font-display text-2xl leading-tight">{title}</h2>
-          <button type="button" onClick={() => onClose()} className="-mr-2 -mt-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center font-bold text-brand-blue underline underline-offset-4">
-            Fermer
+          <button type="button" onClick={() => onClose()} aria-label="Fermer" title="Fermer" className="-mr-2 -mt-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-brand-blue">
+            <CloseIcon />
           </button>
         </div>
         {children}

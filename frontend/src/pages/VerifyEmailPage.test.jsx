@@ -11,7 +11,7 @@ import { verifyEmail } from '../api'
 const renderAt = (url) => render(
   <MemoryRouter initialEntries={[url]}>
     <Routes>
-      <Route path="/" element={<p>accueil</p>} />
+      <Route path="/bienvenue" element={<p>accueil</p>} />
       <Route path="/verifier-adresse" element={<VerifyEmailPage />} />
     </Routes>
   </MemoryRouter>,

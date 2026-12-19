@@ -6,6 +6,7 @@ import AppShell from './AppShell'
 
 let currentUser = null
 const logout = vi.fn()
+vi.mock('../api', () => ({ searchGames: vi.fn().mockResolvedValue([]) }))
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: currentUser, logout }) }))
 
 function Where() {
@@ -79,7 +80,7 @@ describe('AppShell', () => {
   it('lance la recherche depuis la barre du haut', async () => {
     renderShell()
 
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Chercher un jeu' }), 'catan{Enter}')
+    await userEvent.type(screen.getByRole('combobox', { name: 'Chercher un jeu' }), 'catan{Enter}')
 
     expect(screen.getByText('route : /rechercher?q=catan')).toBeInTheDocument()
   })

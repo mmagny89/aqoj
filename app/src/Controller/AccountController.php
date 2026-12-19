@@ -30,10 +30,25 @@ class AccountController extends AbstractController
         $response = $this->json([
             'exportedAt' => (new \DateTimeImmutable())->format('c'),
             'account' => $user,
+            'groupProfile' => $connection->fetchAssociative(
+                'SELECT display_name AS "displayName", group_listing_refused AS "refused" FROM app_user WHERE id = ?',
+                [$id],
+            ) ?: null,
+            'wishSharing' => $connection->fetchAssociative(
+                'SELECT u.display_name AS "displayName", ws.created_at AS "createdAt" FROM wish_sharing ws JOIN app_user u ON u.id = ws.user_id WHERE ws.user_id = ?',
+                [$id],
+            ) ?: null,
             'collection' => $connection->fetchAllAssociative(
-                'SELECT g.bgg_id AS "bggId", g.name, ug.bgg_user_rating AS "rating"
+                'SELECT g.bgg_id AS "bggId", g.name, r.rating::float AS "rating"
                  FROM user_game ug JOIN game g ON g.id = ug.game_id
+                 LEFT JOIN user_game_rating_effective r ON r.user_id = ug.user_id AND r.game_id = ug.game_id
                  WHERE ug.user_id = ? ORDER BY g.name',
+                [$id],
+            ),
+            'ratings' => $connection->fetchAllAssociative(
+                'SELECT g.bgg_id AS "bggId", g.name, gr.rating::float AS "rating", gr.created_at AS "createdAt", gr.updated_at AS "updatedAt"
+                 FROM game_rating gr JOIN game g ON g.id = gr.game_id
+                 WHERE gr.user_id = ? ORDER BY g.name',
                 [$id],
             ),
             'sessions' => $connection->fetchAllAssociative(
@@ -95,6 +110,24 @@ class AccountController extends AbstractController
         });
 
         return $this->json(['deleted' => true]);
+    }
+
+    /**
+     * Fin de l'accueil de première connexion. Le nom affiché est le seul réglage obligatoire : les autres étapes
+     * (visibilité, envies, goûts) ont leurs propres routes et des valeurs prudentes par défaut.
+     */
+    #[Route('/api/user/onboarding', name: 'api_user_onboarding', methods: ['POST'])]
+    public function completeOnboarding(EntityManagerInterface $em): JsonResponse
+    {
+        $user = $this->currentUser();
+        if (null === $user->getDisplayName()) {
+            return $this->json(['error' => 'Choisissez d’abord un nom affiché.'], 422);
+        }
+
+        $user->markOnboarded();
+        $em->flush();
+
+        return $this->json(['user' => $user]);
     }
 
     /**

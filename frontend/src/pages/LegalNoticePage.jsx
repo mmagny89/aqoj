@@ -1,3 +1,4 @@
+import { ExternalIcon } from '../components/icons'
 import LegalPage, { LegalSection } from '../components/LegalPage'
 import { publisher, host } from '../legal'
 
@@ -19,6 +20,7 @@ export default function LegalNoticePage() {
           Le site est hébergé par {host.name}, {host.address} —{' '}
           <a href="https://www.hostinger.fr" className="text-amber-700 underline" target="_blank" rel="noopener noreferrer">
             hostinger.fr
+            <ExternalIcon aria-hidden="true" width={14} height={14} className="ml-1 inline align-[-2px]" />
           </a>
           . Les données sont hébergées en Europe.
         </p>
@@ -29,6 +31,7 @@ export default function LegalNoticePage() {
           Les fiches de jeux, les notes et les images proviennent de{' '}
           <a href="https://boardgamegeek.com" className="text-amber-700 underline" target="_blank" rel="noopener noreferrer">
             BoardGameGeek
+            <ExternalIcon aria-hidden="true" width={14} height={14} className="ml-1 inline align-[-2px]" />
           </a>{' '}
           et restent la propriété de leurs auteurs et de BoardGameGeek. Ce site n'est ni affilié à BoardGameGeek ni
           soutenu par lui. Les vidéos de règles sont celles de la chaîne YouTube LudoChrono, qui en reste titulaire : elles

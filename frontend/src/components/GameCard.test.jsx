@@ -3,19 +3,33 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { menuAction } from '../test/menu'
+import { MyGamesProvider } from '../context/MyGamesContext'
 import GameCard, { initials, weightDots } from './GameCard'
 
 const game = { id: 616, name: 'Catan', minPlayers: 3, maxPlayers: 4, playingTime: 90, complexity: 2.3, ratingBgg: 7.1, yearPublished: 1995 }
 const renderCard = (props) => render(<MemoryRouter><GameCard game={game} {...props} /></MemoryRouter>)
 
+vi.mock('../api', async (orig) => ({
+  ...(await orig()),
+  getGameStates: vi.fn().mockResolvedValue({ owned: [], verdicts: {}, recommended: [], ratings: { 616: 9.5 }, platform: { 616: { average: 8, count: 3 } } }),
+}))
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 1 } }) }))
+
 describe('GameCard', () => {
+  it('montre la note de l’asso et ma note quand elles existent', async () => {
+    render(<MemoryRouter><MyGamesProvider><GameCard game={game} /></MyGamesProvider></MemoryRouter>)
+
+    expect(await screen.findByText('Note de l’asso : 8,0 sur 10')).toBeInTheDocument()
+    expect(screen.getByText('Ma note : 9,5 sur 10')).toBeInTheDocument()
+  })
+
   it('est un vrai lien vers la fiche, avec les faits clés', () => {
     renderCard()
 
     expect(screen.getByRole('link', { name: 'Catan' })).toHaveAttribute('href', '/games/616')
     expect(screen.getByText('3–4 joueurs')).toBeInTheDocument()
     expect(screen.getByText('90 min')).toBeInTheDocument()
-    expect(screen.getByText('★ 7.1')).toBeInTheDocument()
+    expect(screen.getByText('★ BGG 7,1')).toBeInTheDocument()
   })
 
   // F03-S01 : la carte affiche les familles grand public, jamais un verbe d'action ni une clé Engelstein
@@ -35,13 +49,12 @@ describe('GameCard', () => {
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })
 
-  it('dit « idéal à N » et ce qu’on ignore du jeu quand des filtres de contexte sont actifs', () => {
+  it('dit « idéal à N » quand des filtres de contexte sont actifs, sans rien afficher pour une donnée manquante', () => {
     const filters = { players: 4, fit: null, maxTime: 60, weight: 'light', coop: null, age: null, played: null }
     renderCard({ context: filters, game: { ...game, bestPlayers: [4], recommendedPlayers: [3, 4], playingTime: 0, complexity: 0 } })
 
     expect(screen.getByText('Idéal à 4')).toBeInTheDocument()
-    expect(screen.getByText('Durée inconnue')).toBeInTheDocument()
-    expect(screen.getByText('Difficulté inconnue')).toBeInTheDocument()
+    expect(screen.queryByText(/inconnue/)).not.toBeInTheDocument()
   })
 
   it('n’ajoute aucune étiquette de contexte sans filtre', () => {
@@ -75,9 +88,10 @@ describe('GameCard', () => {
     expect(screen.queryByRole('button', { name: /Pas intéressé/ })).not.toBeInTheDocument()
 
     const plus = screen.getByRole('button', { name: 'Plus d’actions : Catan' })
-    const envie = await menuAction('Catan', 'J’aimerais jouer')
-    expect(plus).toHaveAttribute('aria-expanded', 'true')
+    const envie = screen.getByRole('button', { name: 'J’aimerais jouer : Catan' })
     expect(envie).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(plus)
+    expect(plus).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('button', { name: 'Pas intéressé : Catan' })).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByRole('link', { name: 'Voir la fiche' })).toHaveAttribute('href', '/games/616')
 
@@ -85,9 +99,8 @@ describe('GameCard', () => {
     expect(screen.queryByRole('button', { name: /Pas intéressé/ })).not.toBeInTheDocument()
     expect(plus).toHaveFocus()
 
-    await userEvent.click(await menuAction('Catan', 'J’aimerais jouer'))
+    await userEvent.click(envie)
     expect(onFeedback).toHaveBeenCalledWith(game, null, 'want_to_play')
-    expect(screen.queryByRole('button', { name: /Pas intéressé/ })).not.toBeInTheDocument()
 
     await userEvent.click(aime)
     expect(onFeedback).toHaveBeenLastCalledWith(game, 'played_liked', 'want_to_play')

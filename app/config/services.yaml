@@ -6,6 +6,9 @@ parameters:
     # répond « momentanément impossible » et rien n'est créé.
     env(REGISTRATION_MODE): 'adhesion'
     env(EDJ_URL): ''
+    # ALTCHA (anti-robot de la connexion, de l'inscription et du mot de passe oublié) : sans secret, vérification
+    # désactivée hors production, et refus de tout en production (un oubli ne doit rien ouvrir).
+    env(ALTCHA_HMAC_SECRET): ''
     env(AQOJ_PARTAGE_SECRET): ''
     # Vidéos LudoChrono (F16) : sans clé ni playlist, la synchronisation s'arrête proprement, rien n'est appelé.
     env(YOUTUBE_API_KEY): ''

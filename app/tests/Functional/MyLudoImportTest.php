@@ -46,12 +46,12 @@ final class MyLudoImportTest extends ApiTestCase
         self::assertSame([2017, 2014], array_column($par(2)['candidates'], 'yearPublished'));
         self::assertSame('unmatched', $par(3)['status']);
         self::assertSame('unmatched', $par(4)['status']);
-        self::assertSame('unmatched', $par(5)['status']);
+        self::assertSame('ambiguous', $par(5)['status']); // repli : seule une extension porte ce nom, proposée à trancher
         self::assertSame('matched', $par(6)['status']);
         self::assertTrue($par(6)['game']['isExpansion']);
         self::assertSame('matched', $par(7)['status']);
         self::assertSame('Zzml Sous-titre Les Jardins', $par(7)['game']['name']);
-        self::assertSame(['total' => 8, 'matched' => 4, 'ambiguous' => 1, 'unmatched' => 3], $analyse['summary']);
+        self::assertSame(['total' => 8, 'matched' => 4, 'ambiguous' => 2, 'unmatched' => 2], $analyse['summary']);
     }
 
     public function testLAnalyseNeTouchePasALaLudotheque(): void

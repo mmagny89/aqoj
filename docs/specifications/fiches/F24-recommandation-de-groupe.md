@@ -15,7 +15,7 @@ En tant que membre, je veux décrire les personnes présentes par quelques jeux 
 - **Bonus** : jeux de la ludothèque de l'asso d'abord, puis de la ludothèque du membre ; jamais d'autres membres, jamais leurs noms.
 - **Contexte** : `players` par défaut = 1 + nombre d'invités (jouable), `maxTime` facultatif, mêmes règles que `ContextFilters` ; `scope` par défaut `library`.
 - Réponse : 20 jeux au plus, chaque carte avec `fit` (« Idéal à N ») et l'étiquette « Plaît à tout le monde » quand le minimum atteint 50 (relevé de 25 à 50 en recette) ; aucun score ni détail par invité n'est rendu.
-- Interface : bouton « On joue à plusieurs ? » sur l'accueil et sur `/ce-soir`. Retour sur les jeux disponible. « Recommencer » vide l'état. Aucune persistance, pas même `localStorage`.
+- Interface : bouton « On joue à plusieurs ? » de `/recommander` (`/groupe` y redirige), dans une fenêtre « Valider » / « Annuler ». Retour sur les jeux disponible. « Recommencer » vide l'état. Aucune persistance, pas même `localStorage`.
 - `PrivacyPage.jsx` : une phrase (invités éphémères, rien conservé), date `updated`.
 
 ## Critères d'acceptation
