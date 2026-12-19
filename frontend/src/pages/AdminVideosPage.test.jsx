@@ -19,7 +19,7 @@ const file = () => ({
 describe('AdminVideosPage (F17)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    getAdminVideos.mockImplementation(async (q, tab) => ({ ...file(), pending: tab === 'pending' ? file().pending : [], auto: tab === 'auto' ? file().auto : [] }))
+    getAdminVideos.mockImplementation(async (q, tab) => ({ ...file(), pending: tab === 'pending' ? file().pending : [], manualTotal: 0, auto: tab === 'auto' ? file().auto : [] }))
     attachRuleVideo.mockResolvedValue({ ok: true })
     ignoreRuleVideo.mockResolvedValue({ ok: true })
     detachRuleVideo.mockResolvedValue({ ok: true })
@@ -90,5 +90,26 @@ describe('AdminVideosPage (F17)', () => {
     expect(attachRuleVideo).toHaveBeenCalledWith(5, 40, false)
     expect(confirmer.mock.calls[0][0]).toContain('Ancienne')
     confirmer.mockRestore()
+  })
+
+  it('onglet « à la main » : une vidéo qui sert deux jeux, retrait d\u2019un seul et ajout d\u2019un autre', async () => {
+    const azul = { id: 1, name: 'Azul', bggId: '1', imageUrl: null, year: 2017, publisher: null }
+    const duel = { id: 40, name: 'Azul Duel', bggId: '2', imageUrl: null, year: 2018, publisher: null }
+    const manuelle = { id: 7, youtubeId: 'zz', title: 'Azul et Azul Duel', games: [azul, duel] }
+    getAdminVideos.mockImplementation(async (q, tab) => ({
+      pending: [], pendingTotal: 0, auto: [], autoTotal: 0, manual: tab === 'manual' ? [manuelle] : [], manualTotal: 1,
+    }))
+    detachRuleVideo.mockResolvedValue({ ok: true })
+    searchGames.mockResolvedValue([{ id: 50, name: 'Azul Summer' }])
+    render(<AdminVideosPage />)
+
+    await userEvent.click(await screen.findByRole('tab', { name: /Rattachées à la main/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /Retirer ce jeu\s*: Azul Duel/ }))
+    expect(detachRuleVideo).toHaveBeenCalledWith(7, 40)
+
+    await userEvent.click(screen.getByText(/^Ajouter un jeu/))
+    await userEvent.type(screen.getByRole('searchbox', { name: /Jeu à ajouter/ }), 'summer')
+    await userEvent.click(await screen.findByRole('button', { name: /^Azul Summer/ }))
+    await waitFor(() => expect(attachRuleVideo).toHaveBeenCalledWith(7, 50, false))
   })
 })

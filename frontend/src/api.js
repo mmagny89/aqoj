@@ -148,7 +148,9 @@ export const getAdminVideos = (q = '', tab = 'pending', offset = 0) =>
 export const attachRuleVideo = (id, gameId, replace = false) =>
   request(`/admin/videos/${id}/attach`, { method: 'POST', body: JSON.stringify({ gameId, replace }) })
 export const ignoreRuleVideo = (id) => request(`/admin/videos/${id}/ignore`, { method: 'POST' })
-export const detachRuleVideo = (id) => request(`/admin/videos/${id}/detach`, { method: 'POST' })
+// `gameId` : ne retirer que ce jeu à une vidéo qui en sert plusieurs.
+export const detachRuleVideo = (id, gameId) =>
+  request(`/admin/videos/${id}/detach`, { method: 'POST', body: gameId ? JSON.stringify({ gameId }) : undefined })
 
 // F27 : modération des codes-barres (admin). `replace` confirme le remplacement d'un lien existant.
 export const getBarcodeProposals = (offset = 0) => request(`/admin/barcodes?offset=${offset}`)
