@@ -53,6 +53,9 @@ services:
       traefik.http.services.aqoj-staging.loadbalancer.server.port: "80"
 
   worker:
+    # Serveur à 1 vCPU : le planificateur ne doit jamais prendre le CPU de « php » (le site).
+    cpus: ${WORKER_CPUS:-0.5}
+    mem_limit: ${WORKER_MEM:-384m}
     build:
       target: staging
     image: aqoj-php:staging
@@ -62,6 +65,10 @@ services:
       BGG_TOKEN: ${BGG_TOKEN:?BGG_TOKEN est requis en staging (jeton de l'API BGG) — fournir via --env-file .env.staging.local}
 
   libretranslate:
+    # Plafond de ressources : la traduction ralentit plutôt que d'écraser le site. Un dépassement mémoire
+    # tue le conteneur (restart: unless-stopped) ; les descriptions restent alors en anglais, rien d'autre.
+    cpus: ${LIBRETRANSLATE_CPUS:-0.5}
+    mem_limit: ${LIBRETRANSLATE_MEM:-1536m}
     # Aucune capability n'est nécessaire : le service écoute le port 5000 sous un utilisateur sans privilège.
     # Vérifié : démarrage et contrôle de santé sous cap_drop: ALL (CapEff nul).
     cap_drop:

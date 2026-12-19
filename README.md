@@ -196,7 +196,7 @@ Priorité par rang BGG croissant (jeux populaires d'abord).
 Importe le catalogue complet depuis un fichier ZIP déposé dans `app/var/imports/bgg/`.  
 Ne fait rien si aucun fichier n'est présent.
 
-#### Toutes les 10 minutes — Traduction des descriptions
+#### Toutes les 10 minutes, de 2 h à 6 h — Traduction des descriptions
 Traduit en français, avec le service local `libretranslate`, les descriptions que BGG ne fournit qu'en anglais.
 Ordre : jeux de la ludothèque de l'association, jeux possédés par des membres, puis les mieux classés. Un jeu n'est traduit
 qu'une fois (sauf si BGG change sa description), et un échec n'est retenté qu'au bout d'un jour. Le passage s'interrompt
@@ -403,7 +403,7 @@ Commité, sans secret. En préproduction et production, il est **remplacé** (pa
 | `ALTCHA_HMAC_SECRET` | Secret de signature des défis anti-robot ALTCHA (connexion, inscription, mot de passe oublié). Vide hors production = désactivé ; **vide en production = tout est refusé** ; à tirer par environnement (`openssl rand -hex 32`) | défini par `compose.dev.yml` | `.env.prod.local` (obligatoire) |
 | `AQOJ_PARTAGE_SECRET` | Secret partagé avec edj (même valeur que côté edj), jamais committé ; absent ou `EDJ_URL` vide : vérification « momentanément impossible » | *(vide)* | `.env.prod.local` |
 | `BGG_*_CRON` | Horaires des quatre tâches BGG (heure de Paris) | 1 h, 2 h, 3 h, 4 h | décalés en préproduction |
-| `TRANSLATE_CRON` | Horaire de la traduction des descriptions | toutes les 10 min | idem |
+| `TRANSLATE_CRON` | Horaire de la traduction des descriptions | toutes les 10 min, de 2 h à 6 h | idem |
 | `VIDEOS_SYNC_CRON` | Horaire de la synchronisation des vidéos LudoChrono (F16) | lundi 6 h | idem |
 | `YOUTUBE_API_KEY`, `LUDOCHRONO_PLAYLIST_ID` | Clé YouTube Data API et playlist LudoChrono, jamais committées ; vides, `app:videos:sync` s'arrête sans appel | *(vides)* | `.env.prod.local` |
 | `LIBRETRANSLATE_VERSION` | Version de l'image LibreTranslate | `1.9.6` | idem |
