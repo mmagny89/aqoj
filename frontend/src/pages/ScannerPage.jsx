@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { lookupBarcode, proposeBarcode } from '../api'
 import BarcodeCapture from '../components/BarcodeCapture'
+import GameCard from '../components/GameCard'
 import GamePicker from '../components/GamePicker'
 import { ErrorMessage } from '../components/forms'
 
@@ -16,6 +17,7 @@ export default function ScannerPage() {
   const [error, setError] = useState(null)
   const [unknown, setUnknown] = useState(null) // code lu sans lien
   const [validated, setValidated] = useState(null) // jeu lié entre la lecture et la proposition
+  const [several, setSeveral] = useState(null) // jeux d'un code partagé (Behind et Behind: Purple)
 
   // Page quittée : la réponse en attente ne redirige plus.
   useEffect(() => () => { requestRef.current += 1 }, [])
@@ -27,10 +29,17 @@ export default function ScannerPage() {
     setError(null)
     setUnknown(null)
     setValidated(null)
+    setSeveral(null)
     setStatus(`Code ${code} : recherche…`)
     try {
-      const { game } = await lookupBarcode(code)
-      if (request === requestRef.current) navigate(`/games/${game.id}`)
+      const { game, games } = await lookupBarcode(code)
+      if (request !== requestRef.current) return
+      if (games?.length > 1) {
+        setSeveral(games)
+        setStatus(`Code ${code} : ${games.length} jeux portent ce code, choisissez le vôtre.`)
+      } else {
+        navigate(`/games/${game.id}`)
+      }
     } catch (err) {
       if (request !== requestRef.current) return
       if (err.status === 404) {
@@ -96,6 +105,17 @@ export default function ScannerPage() {
             proposition sera vérifiée par un administrateur.
           </p>
           <GamePicker value={null} onChange={choose} label="Quel est ce jeu ?" />
+        </section>
+      )}
+
+      {several && (
+        <section aria-labelledby="titre-plusieurs" className="panel flex flex-col gap-3 p-5">
+          <h2 id="titre-plusieurs" className="text-2xl">Plusieurs jeux pour ce code</h2>
+          <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+            {several.map((game) => (
+              <li key={game.id}><GameCard game={game} /></li>
+            ))}
+          </ul>
         </section>
       )}
 

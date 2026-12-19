@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { attachRuleVideo, detachRuleVideo, getAdminVideos, ignoreRuleVideo } from '../api'
 import { PageHeader, Section, Spinner } from '../components/AdminUi'
 import { ErrorMessage, Field } from '../components/forms'
+import GamePicker from '../components/GamePicker'
 
 const TABS = [
   { id: 'pending', label: 'À arbitrer' },
   { id: 'auto', label: 'Rattachées automatiquement' },
+  { id: 'manual', label: 'Rattachées à la main' },
 ]
 
 const gameUrl = (id) => `/games/${id}`
@@ -67,8 +69,8 @@ export default function AdminVideosPage() {
     try {
       const data = await getAdminVideos(query, tab, offset)
       if (id !== request.current) return
-      setTotals({ pending: data.pendingTotal, auto: data.autoTotal })
-      const list = tab === 'auto' ? data.auto : data.pending
+      setTotals({ pending: data.pendingTotal, auto: data.autoTotal, manual: data.manualTotal })
+      const list = data[tab]
       setBox((prev) => ({ tab, items: offset === 0 || prev.tab !== tab ? list : [...prev.items, ...list] }))
     } catch (e) {
       if (id === request.current) setError(e.message)
@@ -112,7 +114,7 @@ export default function AdminVideosPage() {
       await fn()
       setBox((prev) => ({ ...prev, items: prev.items.filter((v) => v.id !== id) }))
       const data = await getAdminVideos(query, 'totals')
-      setTotals({ pending: data.pendingTotal, auto: data.autoTotal })
+      setTotals({ pending: data.pendingTotal, auto: data.autoTotal, manual: data.manualTotal })
     } catch (e) {
       setError(e.message)
     } finally {
@@ -125,6 +127,44 @@ export default function AdminVideosPage() {
     if (replace && !confirm(`« ${game.name} » a déjà une vidéo (${game.currentVideo}). La remplacer ? L’ancienne sera détachée.`)) return
     act(() => attachRuleVideo(video.id, game.id, replace), video.id)
   }
+
+  // Jeu cherché dans tout le catalogue : le serveur dit si le jeu a déjà une vidéo, le remplacement se confirme alors.
+  // Un geste sur les jeux d'une vidéo déjà rattachée : la ligne reste, on relit la liste depuis le début.
+  const actOnGames = async (fn) => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await fn()
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      await fetchPage(0)
+      setBusy(false)
+    }
+  }
+
+  const addGame = (video, game) => actOnGames(async () => {
+    try {
+      await attachRuleVideo(video.id, game.id, false)
+    } catch (e) {
+      if (e.status !== 409) throw e
+      const current = e.data?.current?.title ? ` (${e.data.current.title})` : ''
+      if (!confirm(`« ${game.name} » a déjà une vidéo${current}. La remplacer ? L’ancienne perdra ce jeu.`)) throw e
+      await attachRuleVideo(video.id, game.id, true)
+    }
+  })
+
+  const attachChosen = (video, game) => act(async () => {
+    try {
+      await attachRuleVideo(video.id, game.id, false)
+    } catch (e) {
+      if (e.status !== 409) throw e
+      const current = e.data?.current?.title ? ` (${e.data.current.title})` : ''
+      if (!confirm(`« ${game.name} » a déjà une vidéo${current}. La remplacer ? L’ancienne sera détachée.`)) throw e
+      await attachRuleVideo(video.id, game.id, true)
+    }
+  }, video.id)
 
   if (!totals && !error) return <Spinner />
 
@@ -146,8 +186,10 @@ export default function AdminVideosPage() {
           <div id="videos-panneau" role="tabpanel" aria-labelledby={`onglet-${tab}`}>
             <Section
               id={`videos-${tab}`}
-              title={tab === 'pending' ? 'À arbitrer' : 'Rattachées automatiquement'}
-              intro={tab === 'auto' ? 'Détacher une vidéo la retire de la fiche ; la synchronisation ne la reprendra pas.' : undefined}
+              title={TABS.find((t) => t.id === tab).label}
+              intro={tab === 'manual'
+                ? 'Une vidéo peut expliquer plusieurs jeux : ajoutez-en, ou retirez-en un seul.'
+                : tab === 'auto' ? 'Détacher une vidéo la retire de la fiche ; la synchronisation ne la reprendra pas.' : undefined}
             >
               <Field
                 label="Rechercher"
@@ -178,6 +220,12 @@ export default function AdminVideosPage() {
                         </li>
                       ))}
                     </ul>
+                    <details className="max-w-xl">
+                      <summary className="inline-flex min-h-11 cursor-pointer items-center font-bold underline underline-offset-4">
+                        Chercher un autre jeu<span className="sr-only"> : {video.title}</span>
+                      </summary>
+                      <GamePicker value={null} onChange={(game) => game && attachChosen(video, game)} label={`Jeu de la vidéo « ${video.title} »`} />
+                    </details>
                     <div>
                       <button type="button" disabled={busy} onClick={() => act(() => ignoreRuleVideo(video.id), video.id)} className="btn bg-paper">
                         Ignorer<span className="sr-only"> : {video.title}</span>
@@ -196,6 +244,31 @@ export default function AdminVideosPage() {
                     <button type="button" disabled={busy} onClick={() => act(() => detachRuleVideo(video.id), video.id)} className="btn bg-paper">
                       Détacher<span className="sr-only"> : {video.title}</span>
                     </button>
+                  </li>
+                ))}
+                {tab === 'manual' && items.map((video) => (
+                  <li key={video.id} className="flex flex-col gap-2 border-b-2 border-stone-200 pb-4 last:border-0">
+                    <p className="m-0 break-words font-bold">
+                      <a href={watchUrl(video.youtubeId)} target="_blank" rel="noopener noreferrer" className="underline">
+                        {video.title}<span className="sr-only"> (s’ouvre sur YouTube, nouvel onglet)</span>
+                      </a>
+                    </p>
+                    <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                      {video.games.map((game) => (
+                        <li key={game.id} className="flex flex-wrap items-center gap-3">
+                          <GameInfo game={game} />
+                          <button type="button" disabled={busy} onClick={() => actOnGames(() => detachRuleVideo(video.id, game.id))} className="btn bg-paper">
+                            Retirer ce jeu<span className="sr-only"> : {game.name}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    <details className="max-w-xl">
+                      <summary className="inline-flex min-h-11 cursor-pointer items-center font-bold underline underline-offset-4">
+                        Ajouter un jeu<span className="sr-only"> : {video.title}</span>
+                      </summary>
+                      <GamePicker value={null} onChange={(game) => game && addGame(video, game)} label={`Jeu à ajouter à « ${video.title} »`} />
+                    </details>
                   </li>
                 ))}
               </ul>

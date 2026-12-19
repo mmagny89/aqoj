@@ -150,6 +150,31 @@ final class AdminBarcodesTest extends ApiTestCase
         self::assertSame([], $this->propositions());
     }
 
+    /** Behind et Behind: Purple : valider en « ajoutant » garde le premier jeu, et chaque lien se retire seul. */
+    public function testAjouterUnJeuAUnCodeDejaLieEtRetirerUnSeulLien(): void
+    {
+        $a = $this->jeu('Zzmod Behind');
+        $b = $this->jeu('Zzmod Purple');
+        $this->lier($a);
+        $id = $this->proposer(self::CODE, $b);
+
+        $this->api('POST', "/proposals/$id/approve", ['add' => true]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([$a, $b], array_map('intval', $this->db()->fetchFirstColumn('SELECT game_id FROM game_barcode WHERE code = ? ORDER BY game_id', [self::CODE])));
+        self::assertSame([], $this->propositions());
+
+        $this->api('DELETE', '/links/'.self::CODE.'?gameId='.$b);
+
+        self::assertResponseStatusCodeSame(204);
+        self::assertSame($a, $this->lien()['game_id']);
+
+        $this->api('PUT', '/links/'.self::CODE, ['gameId' => $b, 'from' => $a]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame($b, $this->lien()['game_id']);
+    }
+
     /** Critère : un lien validé peut être retrouvé, corrigé ou retiré. */
     public function testUnLienValideSeCorrigeOuSeRetire(): void
     {

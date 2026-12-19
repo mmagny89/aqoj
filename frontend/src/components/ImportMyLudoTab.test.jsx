@@ -37,7 +37,7 @@ describe('ImportMyLudoTab', () => {
     await upload()
 
     expect(await screen.findByRole('heading', { name: 'À vérifier (2)' })).toBeInTheDocument()
-    expect(analyzeMyLudo).toHaveBeenCalledWith('ID;Titre\n1;Lama')
+    expect(analyzeMyLudo).toHaveBeenCalledWith('ID;Titre\n1;Lama', 'me')
     expect(screen.getByText(/4 jeux/)).toBeInTheDocument()
     expect(screen.getByText('Reconnus (2)')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Importer 2 jeux' })).toBeEnabled()

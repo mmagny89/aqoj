@@ -8,7 +8,7 @@ use App\Barcode\Barcode;
 use Doctrine\DBAL\Connection;
 
 /**
- * Liens validés (`game_barcode`, un code → un jeu) et propositions à modérer (`barcode_proposal`),
+ * Liens validés (`game_barcode`, un code → un ou plusieurs jeux : Behind et Behind: Purple portent le même) et propositions à modérer (`barcode_proposal`),
  * hors mapping Doctrine comme `association_game`.
  */
 class BarcodeRepository
@@ -30,7 +30,7 @@ class BarcodeRepository
     /**
      * @param list<string> $codes
      *
-     * @return array<int|string, int> code => jeu lié (PHP change en entier une clé sans zéro en tête)
+     * @return array<int|string, list<int>> code => jeux liés, le plus ancien lien d'abord (PHP change en entier une clé sans zéro en tête)
      */
     public function linkedGames(array $codes): array
     {
@@ -40,22 +40,20 @@ class BarcodeRepository
 
         $placeholders = implode(',', array_fill(0, \count($codes), '?'));
         $links = [];
-        foreach ($this->conn->fetchAllAssociative("SELECT code, game_id FROM game_barcode WHERE code IN ($placeholders)", $codes) as $row) {
-            $links[(string) $row['code']] = (int) $row['game_id'];
+        foreach ($this->conn->fetchAllAssociative("SELECT code, game_id FROM game_barcode WHERE code IN ($placeholders) ORDER BY created_at, game_id", $codes) as $row) {
+            $links[(string) $row['code']][] = (int) $row['game_id'];
         }
 
         return $links;
     }
 
-    /** Crée le lien si le code est libre, sans jamais en remplacer un. Rend le jeu lié au code après l'opération. */
-    public function link(string $code, int $gameId, string $source): int
+    /** Ajoute le lien code ↔ jeu, sans toucher aux autres jeux du code ni à la source d'un lien existant. */
+    public function link(string $code, int $gameId, string $source): void
     {
         $this->conn->executeStatement(
-            'INSERT INTO game_barcode (code, game_id, source) VALUES (?, ?, ?) ON CONFLICT (code) DO NOTHING',
+            'INSERT INTO game_barcode (code, game_id, source) VALUES (?, ?, ?) ON CONFLICT (code, game_id) DO NOTHING',
             [$code, $gameId, $source],
         );
-
-        return (int) $this->conn->fetchOne('SELECT game_id FROM game_barcode WHERE code = ?', [$code]);
     }
 
     public function hasProposal(string $code, int $gameId): bool
@@ -78,7 +76,7 @@ class BarcodeRepository
 
     /**
      * File de modération, la plus ancienne proposition d'abord. `author` nul = import (association ou compte supprimé),
-     * `current*` = jeu actuellement lié au code.
+     * `current*` = un autre jeu déjà lié au code (le plus ancien lien).
      *
      * @return list<array<string, mixed>>
      */
@@ -91,8 +89,12 @@ class BarcodeRepository
                FROM barcode_proposal p
                JOIN game g ON g.id = p.game_id
                LEFT JOIN app_user u ON u.id = p.user_id
-               LEFT JOIN game_barcode b ON b.code = p.code
-               LEFT JOIN game c ON c.id = b.game_id
+               LEFT JOIN LATERAL (
+                    SELECT c2.id, c2.name, c2.year_published
+                      FROM game_barcode b JOIN game c2 ON c2.id = b.game_id
+                     WHERE b.code = p.code AND b.game_id <> p.game_id
+                     ORDER BY b.created_at, b.game_id LIMIT 1
+               ) c ON TRUE
               ORDER BY p.created_at, p.id
               LIMIT ? OFFSET ?',
             [self::PAGE_SIZE, $offset],
@@ -101,13 +103,14 @@ class BarcodeRepository
 
     /**
      * Valide une proposition : le lien passe à la source `admin` et toutes les propositions du code disparaissent,
-     * auteurs compris. Un lien vers un autre jeu n'est remplacé qu'avec `$replace`.
+     * auteurs compris. Si le code porte déjà un autre jeu, il faut choisir : `$add` garde les autres jeux (un même code
+     * sur deux boîtes), `$replace` les retire ; sans l'un ni l'autre, c'est un conflit.
      *
      * @return self::APPROVED|self::CONFLICT|self::GONE
      */
-    public function approve(int $proposalId, bool $replace): string
+    public function approve(int $proposalId, bool $replace, bool $add = false): string
     {
-        return $this->conn->transactional(function () use ($proposalId, $replace): string {
+        return $this->conn->transactional(function () use ($proposalId, $replace, $add): string {
             // Toutes les lignes du code, verrouillées dans le même ordre : deux validations concurrentes
             // s'attendent au lieu de s'interbloquer, et la seconde ne trouve plus rien.
             $rows = $this->conn->fetchAllAssociative(
@@ -122,10 +125,14 @@ class BarcodeRepository
 
             $code = (string) $proposal['code'];
             $gameId = (int) $proposal['game_id'];
-            if ($this->link($code, $gameId, self::SOURCE_ADMIN) !== $gameId && !$replace) {
+            $others = $this->conn->fetchOne('SELECT 1 FROM game_barcode WHERE code = ? AND game_id <> ? LIMIT 1', [$code, $gameId]);
+            if (false !== $others && !$replace && !$add) {
                 return self::CONFLICT;
             }
-            $this->relink($code, $gameId);
+            if ($replace) {
+                $this->conn->executeStatement('DELETE FROM game_barcode WHERE code = ? AND game_id <> ?', [$code, $gameId]);
+            }
+            $this->put($code, $gameId);
             $this->conn->executeStatement('DELETE FROM barcode_proposal WHERE code = ?', [$code]);
 
             return self::APPROVED;
@@ -166,17 +173,39 @@ class BarcodeRepository
         ];
     }
 
-    /** Fait pointer un lien existant vers un jeu, avec la source `admin` ; faux si le code n'est pas lié. */
-    public function relink(string $code, int $gameId): bool
+    /**
+     * Remplace le lien du code vers `$from` par un lien vers `$gameId` (source `admin`) ; sans `$from`, tous les jeux du code
+     * sont remplacés. Faux si le code (ou ce jeu) n'est pas lié.
+     */
+    public function relink(string $code, int $gameId, ?int $from = null): bool
     {
-        return 0 < $this->conn->executeStatement(
-            'UPDATE game_barcode SET game_id = ?, source = ? WHERE code = ?',
-            [$gameId, self::SOURCE_ADMIN, $code],
-        );
+        return $this->conn->transactional(function () use ($code, $gameId, $from): bool {
+            $removed = null === $from
+                ? $this->conn->executeStatement('DELETE FROM game_barcode WHERE code = ?', [$code])
+                : $this->conn->executeStatement('DELETE FROM game_barcode WHERE code = ? AND game_id = ?', [$code, $from]);
+            if (0 === $removed) {
+                return false;
+            }
+            $this->put($code, $gameId);
+
+            return true;
+        });
     }
 
-    public function unlink(string $code): bool
+    /** Retire le lien du code vers `$gameId`, ou tous ses liens sans `$gameId`. */
+    public function unlink(string $code, ?int $gameId = null): bool
     {
-        return 0 < $this->conn->executeStatement('DELETE FROM game_barcode WHERE code = ?', [$code]);
+        return 0 < (null === $gameId
+            ? $this->conn->executeStatement('DELETE FROM game_barcode WHERE code = ?', [$code])
+            : $this->conn->executeStatement('DELETE FROM game_barcode WHERE code = ? AND game_id = ?', [$code, $gameId]));
+    }
+
+    /** Pose le lien avec la source `admin`, même s'il existait déjà. */
+    private function put(string $code, int $gameId): void
+    {
+        $this->conn->executeStatement(
+            'INSERT INTO game_barcode (code, game_id, source) VALUES (?, ?, ?) ON CONFLICT (code, game_id) DO UPDATE SET source = EXCLUDED.source',
+            [$code, $gameId, self::SOURCE_ADMIN],
+        );
     }
 }

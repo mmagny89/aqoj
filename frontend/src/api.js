@@ -148,18 +148,24 @@ export const getAdminVideos = (q = '', tab = 'pending', offset = 0) =>
 export const attachRuleVideo = (id, gameId, replace = false) =>
   request(`/admin/videos/${id}/attach`, { method: 'POST', body: JSON.stringify({ gameId, replace }) })
 export const ignoreRuleVideo = (id) => request(`/admin/videos/${id}/ignore`, { method: 'POST' })
-export const detachRuleVideo = (id) => request(`/admin/videos/${id}/detach`, { method: 'POST' })
+// `gameId` : ne retirer que ce jeu à une vidéo qui en sert plusieurs.
+export const detachRuleVideo = (id, gameId) =>
+  request(`/admin/videos/${id}/detach`, { method: 'POST', body: gameId ? JSON.stringify({ gameId }) : undefined })
 
 // F27 : modération des codes-barres (admin). `replace` confirme le remplacement d'un lien existant.
 export const getBarcodeProposals = (offset = 0) => request(`/admin/barcodes?offset=${offset}`)
-export const approveBarcodeProposal = (id, replace = false) =>
-  request(`/admin/barcodes/proposals/${id}/approve`, { method: 'POST', body: JSON.stringify({ replace }) })
+// `mode` : 'replace' retire les autres jeux du code, 'add' les garde (deux boîtes, un même code).
+export const approveBarcodeProposal = (id, mode = null) =>
+  request(`/admin/barcodes/proposals/${id}/approve`, {
+    method: 'POST',
+    body: JSON.stringify({ replace: mode === 'replace', add: mode === 'add' }),
+  })
 export const rejectBarcodeProposal = (id) => request(`/admin/barcodes/proposals/${id}`, { method: 'DELETE' })
 export const getBarcodeLinks = (q, offset = 0) =>
   request(`/admin/barcodes/links?${new URLSearchParams({ q, offset: String(offset) })}`)
-export const updateBarcodeLink = (code, gameId) =>
-  request(`/admin/barcodes/links/${code}`, { method: 'PUT', body: JSON.stringify({ gameId }) })
-export const deleteBarcodeLink = (code) => request(`/admin/barcodes/links/${code}`, { method: 'DELETE' })
+export const updateBarcodeLink = (code, gameId, from) =>
+  request(`/admin/barcodes/links/${code}`, { method: 'PUT', body: JSON.stringify({ gameId, from }) })
+export const deleteBarcodeLink = (code, gameId) => request(`/admin/barcodes/links/${code}?gameId=${gameId}`, { method: 'DELETE' })
 
 // F26 : lecture d'un code-barres (404 = boîte inconnue) et proposition d'un jeu pour un code inconnu.
 export const lookupBarcode = (code) => request(`/barcodes/${encodeURIComponent(code)}`)
@@ -222,7 +228,7 @@ export const getSimilarGames = (id, limit = 5) => request(`/games/${id}/similar?
 
 // Préférences utilisateur
 export const getUserPreferences = () => request('/user/preferences')
-export const analyzeMyLudo = (csv) => request('/myludo/analyze', { method: 'POST', body: JSON.stringify({ csv }) })
+export const analyzeMyLudo = (csv, target = 'me') => request('/myludo/analyze', { method: 'POST', body: JSON.stringify({ csv, target }) })
 export const analyzeMyLudoPlays = (csv) => request('/myludo/plays/analyze', { method: 'POST', body: JSON.stringify({ csv }) })
 export const importMyLudoPlays = (csv, mapping) => request('/myludo/plays/import', { method: 'POST', body: JSON.stringify({ csv, mapping }) })
 export const importMyLudo = (items, target = 'me') => request('/myludo/import', { method: 'POST', body: JSON.stringify({ items, target }) })

@@ -128,9 +128,16 @@ function Proposals({ version, onChange }) {
   const run = async (fn, done) => setStatus(await act(fn, done) ?? '')
 
   const approve = (item) => {
-    const replace = Boolean(item.current) && item.current.id !== item.game.id
-    if (replace && !confirm(`Le code ${item.code} est lié à « ${item.current.name} ». Le remplacer par « ${item.game.name} » ?`)) return
-    run(() => approveBarcodeProposal(item.id, replace), `Code ${item.code} validé pour ${item.game.name}.`)
+    let mode = null
+    if (item.current && item.current.id !== item.game.id) {
+      // Deux boîtes peuvent porter le même code (Behind et Behind: Purple) : on ajoute, ou on remplace.
+      if (confirm(`Le code ${item.code} est lié à « ${item.current.name} ». OK : l’ajouter aussi pour « ${item.game.name} » (deux jeux, un même code). Annuler : voir le remplacement.`)) {
+        mode = 'add'
+      } else if (confirm(`Remplacer « ${item.current.name} » par « ${item.game.name} » pour le code ${item.code} ?`)) {
+        mode = 'replace'
+      } else return
+    }
+    run(() => approveBarcodeProposal(item.id, mode), `Code ${item.code} validé pour ${item.game.name}.`)
   }
 
   return (
@@ -197,9 +204,9 @@ function Links({ version, onChange }) {
         {query && page.data?.items.length === 0 && <p className="m-0 font-bold">Aucun lien ne correspond.</p>}
         <ul className="m-0 flex list-none flex-col gap-4 p-0">
           {query && page.data?.items.map((link) => (
-            <LinkRow key={link.code} link={link} busy={busy}
-              onSave={(game) => run(() => updateBarcodeLink(link.code, game.id), `Code ${link.code} lié à ${game.name}.`)}
-              onRemove={() => run(() => deleteBarcodeLink(link.code), `Lien du code ${link.code} retiré.`)} />
+            <LinkRow key={`${link.code}-${link.game.id}`} link={link} busy={busy}
+              onSave={(game) => run(() => updateBarcodeLink(link.code, game.id, link.game.id), `Code ${link.code} lié à ${game.name}.`)}
+              onRemove={() => run(() => deleteBarcodeLink(link.code, link.game.id), `Lien du code ${link.code} retiré pour ${link.game.name}.`)} />
           ))}
         </ul>
       </div>

@@ -8,7 +8,8 @@ use Doctrine\DBAL\Connection;
 
 /**
  * Mémoire des rapprochements MyLudo → catalogue d'un joueur : un jeu associé une fois l'est aux imports suivants
- * (collection et parties partagent l'identifiant MyLudo du jeu). Le choix du joueur prime sur le rapprochement
+ * (collection et parties partagent l'identifiant MyLudo du jeu). La ludothèque de l'association a la sienne
+ * (`$userId` nul, table `myludo_link_association`), partagée entre administrateurs et distincte de celle de chacun. Le choix du joueur prime sur le rapprochement
  * automatique ; il se corrige à l'import suivant, qui le réécrit. Rien ne sort de la base, aucun appel externe.
  */
 final readonly class LinkMemory
@@ -24,16 +25,16 @@ final readonly class LinkMemory
      *
      * @return list<array<string, mixed>>
      */
-    public function apply(array $rows, int $userId): array
+    public function apply(array $rows, ?int $userId): array
     {
         $ids = array_values(array_unique(array_filter(array_map(static fn (array $r): string => (string) ($r['id'] ?? ''), $rows))));
         if ([] === $ids) {
             return $rows;
         }
-        $links = $this->conn->fetchAllKeyValue(
-            'SELECT myludo_id, game_id FROM myludo_link WHERE user_id = ? AND myludo_id IN ('.implode(',', array_fill(0, \count($ids), '?')).')',
-            [$userId, ...$ids],
-        );
+        $in = implode(',', array_fill(0, \count($ids), '?'));
+        $links = null === $userId
+            ? $this->conn->fetchAllKeyValue("SELECT myludo_id, game_id FROM myludo_link_association WHERE myludo_id IN ($in)", $ids)
+            : $this->conn->fetchAllKeyValue("SELECT myludo_id, game_id FROM myludo_link WHERE user_id = ? AND myludo_id IN ($in)", [$userId, ...$ids]);
         if ([] === $links) {
             return $rows;
         }
@@ -53,11 +54,19 @@ final readonly class LinkMemory
     /**
      * @param array<string, int> $links identifiant MyLudo => identifiant du jeu du catalogue (déjà vérifié)
      */
-    public function remember(int $userId, array $links): void
+    public function remember(?int $userId, array $links): void
     {
         foreach ($links as $myludoId => $gameId) {
             $myludoId = (string) $myludoId;
             if ('' === $myludoId || \strlen($myludoId) > 40) {
+                continue;
+            }
+            if (null === $userId) {
+                $this->conn->executeStatement(
+                    'INSERT INTO myludo_link_association (myludo_id, game_id) VALUES (?, ?)
+                     ON CONFLICT (myludo_id) DO UPDATE SET game_id = EXCLUDED.game_id, updated_at = NOW()',
+                    [$myludoId, $gameId],
+                );
                 continue;
             }
             $this->conn->executeStatement(

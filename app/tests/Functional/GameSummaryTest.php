@@ -27,6 +27,23 @@ final class GameSummaryTest extends ApiTestCase
         self::assertStringEndsWith('Ça plaira si vous avez aimé Zzres Aime.', $fiche['summary']['text']);
     }
 
+    // Behind : un jeu aimé sans verbe en commun, seulement proche par les chiffres, n'est pas cité
+    public function testUnJeuAimeSansRienEnCommunNEstPasCite(): void
+    {
+        $client = static::createClient();
+        $token = $this->register($client, 'resume-chiffres@example.test');
+        $aime = $this->jeu('Zzres Etranger', ['moteur'], 3000, mecanique: 'Auction');
+        $courant = $this->jeu('Zzres Voisin', ['bluff'], 4000);
+        static::getContainer()->get(Connection::class)->executeStatement(
+            'INSERT INTO user_game (user_id, game_id, bgg_user_rating) VALUES ((SELECT id FROM app_user WHERE email = ?), ?, 9)',
+            ['resume-chiffres@example.test', $aime],
+        );
+
+        $fiche = $this->call($client, 'GET', '/api/games/'.$courant, token: $token);
+
+        self::assertStringNotContainsString('Zzres Etranger', $fiche['summary']['text'] ?? '');
+    }
+
     // F14-S06 : sans jeu aimé, le voisin le mieux classé ; sans voisin, phrase omise
     public function testRepliSurLeVoisinConnuPuisPhraseOmise(): void
     {

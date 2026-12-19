@@ -56,9 +56,12 @@ class AdminVideosController extends AbstractController
     }
 
     #[Route('/{id}/detach', name: 'admin_videos_detach', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function detach(int $id): JsonResponse
+    public function detach(int $id, Request $request): JsonResponse
     {
-        return $this->detachResponse($this->curation->detach($id, true));
+        // `gameId` : ne retirer que ce jeu à une vidéo qui en sert plusieurs ; sans lui, la vidéo est détachée de tous.
+        $gameId = '' === $request->getContent() ? null : ($request->toArray()['gameId'] ?? null);
+
+        return $this->detachResponse($this->curation->detach($id, true, \is_int($gameId) && $gameId > 0 ? $gameId : null));
     }
 
     private function detachResponse(string $status): JsonResponse

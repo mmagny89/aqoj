@@ -131,8 +131,8 @@ final class BarcodeImportTest extends ApiTestCase
         self::assertSame([['game_id' => $b, 'auteur' => null]], $this->propositions());
     }
 
-    /** Règle : le même code sur deux jeux d'un même envoi ne valide rien. */
-    public function testUnCodeSurDeuxJeuxDUnMemeEnvoiNeValideRien(): void
+    /** Behind et Behind: Purple : l'association lie d'emblée un même code à deux jeux de l'envoi. */
+    public function testLAssociationLieUnCodeASesDeuxJeux(): void
     {
         $client = static::createClient();
         $token = $this->admin($client, 'cb-double@example.test');
@@ -141,12 +141,26 @@ final class BarcodeImportTest extends ApiTestCase
 
         $this->importer($client, $token, [$this->ligne($a, 'Zzcb Double A'), $this->ligne($b, 'Zzcb Double B')], 'association');
 
+        self::assertSame(2, $this->compter('game_barcode'));
+        self::assertSame([], $this->propositions());
+    }
+
+    /** Un membre ne valide rien quand son envoi porte le même code sur deux jeux. */
+    public function testUnCodeSurDeuxJeuxDUnEnvoiDeMembreNeValideRien(): void
+    {
+        $client = static::createClient();
+        $token = $this->register($client, 'cb-double-membre@example.test');
+        $a = $this->jeu('Zzcb Double MA');
+        $b = $this->jeu('Zzcb Double MB');
+
+        $this->importer($client, $token, [$this->ligne($a, 'Zzcb Double MA'), $this->ligne($b, 'Zzcb Double MB')], 'me');
+
         self::assertSame(0, $this->compter('game_barcode'));
         self::assertSame([$a, $b], array_column($this->propositions(), 'game_id'));
     }
 
-    /** F25-S07 */
-    public function testLaBaseNeGardeQuUnLienParCode(): void
+    /** F25-S07 : un code porte plusieurs jeux, mais jamais deux fois le même. */
+    public function testLaBasePermetPlusieursJeuxParCodeMaisPasDeDoublon(): void
     {
         static::createClient();
         $a = $this->jeu('Zzcb Unique A');
@@ -154,6 +168,7 @@ final class BarcodeImportTest extends ApiTestCase
         $conn = static::getContainer()->get(Connection::class);
         $sql = "INSERT INTO game_barcode (code, game_id, source) VALUES (?, ?, 'admin')";
         $conn->executeStatement($sql, [self::CODE, $a]);
+        $conn->executeStatement($sql, [self::CODE, $b]);
 
         $this->expectException(UniqueConstraintViolationException::class);
         $conn->executeStatement($sql, [self::CODE, $b]);

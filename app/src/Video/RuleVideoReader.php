@@ -21,9 +21,9 @@ final class RuleVideoReader
     public function forGame(int $gameId): ?array
     {
         $row = $this->connection->fetchAssociative(
-            "SELECT youtube_id, title FROM rule_video
-             WHERE game_id = ? AND available AND match_status IN ('auto', 'manual')
-             ORDER BY published_at DESC, id DESC LIMIT 1",
+            "SELECT v.youtube_id, v.title FROM rule_video v JOIN rule_video_link l ON l.video_id = v.id
+             WHERE l.game_id = ? AND v.available AND v.match_status IN ('auto', 'manual')
+             ORDER BY v.published_at DESC, v.id DESC LIMIT 1",
             [$gameId],
         );
 

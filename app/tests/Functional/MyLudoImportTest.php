@@ -65,6 +65,42 @@ final class MyLudoImportTest extends ApiTestCase
         self::assertSame(0, $this->possedes('analyse@example.test'));
     }
 
+    /** La ludothèque de l'asso a sa propre mémoire de rapprochements : partagée entre administrateurs, étanche à celle de chacun. */
+    public function testLAssociationGardeSesRapprochementsEntreAdministrateurs(): void
+    {
+        $client = static::createClient();
+        $admin1 = $this->admin($client, 'asso-ml1@example.test');
+        $admin2 = $this->admin($client, 'asso-ml2@example.test');
+        $jeu = $this->jeu('Zzml Asso Memoire', null, 2020);
+        $csv = self::HEADER."77;Zzml Asso Titre Different;;2020;basegame;0\n";
+
+        $avant = $this->call($client, 'POST', '/api/myludo/analyze', ['csv' => $csv, 'target' => 'association'], $admin1);
+        self::assertNotSame('matched', $avant['rows'][0]['status']);
+
+        $this->call($client, 'POST', '/api/myludo/import', ['items' => [['gameId' => $jeu, 'myludoId' => '77']], 'target' => 'association'], $admin1);
+        self::assertResponseIsSuccessful();
+
+        // Un autre administrateur retrouve le rapprochement de l'asso…
+        $apres = $this->call($client, 'POST', '/api/myludo/analyze', ['csv' => $csv, 'target' => 'association'], $admin2);
+        self::assertSame('matched', $apres['rows'][0]['status']);
+        self::assertTrue($apres['rows'][0]['remembered']);
+        self::assertSame($jeu, $apres['rows'][0]['game']['id']);
+
+        // …mais ni lui ni le premier ne l'ont dans leur ludothèque personnelle.
+        $perso = $this->call($client, 'POST', '/api/myludo/analyze', ['csv' => $csv], $admin1);
+        self::assertNotSame('matched', $perso['rows'][0]['status']);
+    }
+
+    public function testLAnalysePourLAssociationEstReserveeAuxAdministrateurs(): void
+    {
+        $client = static::createClient();
+        $token = $this->register($client, 'asso-ml-membre@example.test');
+
+        $this->call($client, 'POST', '/api/myludo/analyze', ['csv' => self::HEADER."1;Lama;;2020;basegame;0\n", 'target' => 'association'], $token);
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
     public function testLImportAjouteLesJeuxConfirmesEtGardeLesNotesExistantes(): void
     {
         $client = static::createClient();
@@ -137,6 +173,14 @@ final class MyLudoImportTest extends ApiTestCase
         $trouves = $this->call($client, 'GET', '/api/games/search?q=Zzrech Lama&local=1', token: $token);
 
         self::assertSame(['Zzrech Lama', 'Zzrech Lama Trek', 'Un Zzrech Lama Autre'], array_column(array_values($trouves), 'name'));
+    }
+
+    private function admin(\Symfony\Bundle\FrameworkBundle\KernelBrowser $client, string $email): string
+    {
+        $token = $this->register($client, $email);
+        static::getContainer()->get(Connection::class)->executeStatement('UPDATE app_user SET is_admin = true WHERE email = ?', [$email]);
+
+        return $token;
     }
 
     private function jeu(string $nom, ?string $original, int $annee, int $votes = 500, bool $extension = false): int

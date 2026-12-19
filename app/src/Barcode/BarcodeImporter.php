@@ -12,7 +12,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 /**
  * Ce qu'un import MyLudo apprend des codes-barres. Les couples code ↔ jeu viennent du navigateur, donc
  * falsifiables : un membre n'obtient un lien validé que si le serveur retrouve seul le même jeu, sinon sa
- * ligne ne laisse qu'une proposition. Un lien validé n'est jamais remplacé.
+ * ligne ne laisse qu'une proposition. Un lien validé n'est jamais remplacé, et un code déjà lié à un autre jeu ne se complète que par modération.
  */
 final class BarcodeImporter
 {
@@ -53,11 +53,15 @@ final class BarcodeImporter
 
         foreach ($games as $code => $candidates) {
             $code = (string) $code;
+            // Un code libre se lie d'emblée à tous les jeux de l'envoi de l'association (deux boîtes, un même code) ; pour un
+            // membre, un seul jeu reconnu suffit, deux ne valident rien. Un code déjà lié à un autre jeu passe par la modération.
+            $free = [] === ($links[$code] ?? []);
             foreach ($candidates as $gameId => $trusted) {
-                if (!isset($links[$code]) && $trusted && 1 === \count($candidates)) {
-                    $links[$code] = $this->barcodes->link($code, $gameId, $source);
+                if ($free && $trusted && ($forAssociation || 1 === \count($candidates))) {
+                    $this->barcodes->link($code, $gameId, $source);
+                    $links[$code][] = $gameId;
                 }
-                if (($links[$code] ?? null) === $gameId || $exhausted || $this->barcodes->hasProposal($code, $gameId)) {
+                if (\in_array($gameId, $links[$code] ?? [], true) || $exhausted || $this->barcodes->hasProposal($code, $gameId)) {
                     continue;
                 }
                 if (null !== $limiter && !$limiter->consume()->isAccepted()) {
