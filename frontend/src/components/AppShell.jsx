@@ -3,7 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Footer from './Footer'
 import {
-  CollapseIcon, DiceIcon, HelpIcon, HomeIcon, LogoutIcon, ScanIcon, SearchIcon, ShelfIcon, SparkIcon, ToolIcon, UserIcon,
+  BagIcon, CollapseIcon, DiceIcon, HelpIcon, HomeIcon, LogoutIcon, ScanIcon, SearchIcon, ShelfIcon, SparkIcon, ToolIcon, UserIcon,
 } from './icons'
 
 /* Liens du rail (bureau). Le « À quoi on joue » est la page de recommandation. */
@@ -12,6 +12,7 @@ const MAIN_LINKS = [
   { to: '/recommander', label: 'À quoi on joue', Icon: SparkIcon },
   { to: '/rechercher', label: 'Explorer', Icon: SearchIcon },
   { to: '/ludotheque', label: 'Ma ludothèque', Icon: ShelfIcon },
+  { to: '/a-emmener', label: 'À emmener', Icon: BagIcon },
   { to: '/parties', label: 'Mes parties', Icon: DiceIcon },
 ]
 

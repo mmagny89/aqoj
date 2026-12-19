@@ -8,7 +8,7 @@ import { useThemeMappings } from '../hooks/useThemeMappings'
 import IconButton from '../components/IconButton'
 import LibraryImportPanel from '../components/LibraryImportPanel'
 import { ErrorMessage } from '../components/forms'
-import { CloseIcon, PlusIcon, ScanIcon, SyncIcon, UploadIcon } from '../components/icons'
+import { BagIcon, CloseIcon, PlusIcon, ScanIcon, SyncIcon, UploadIcon } from '../components/icons'
 
 /* ── Hook pour un onglet paginé ────────────────────────────────────────── */
 // isExpansion: true = extensions seulement, false = base seulement, null = tous
@@ -294,6 +294,7 @@ export default function LibraryPage() {
               aria-expanded={importOpen}
               aria-controls="import-myludo"
             />
+            <IconButton label="À emmener" help="Les jeux de votre ludothèque que d’autres membres aimeraient jouer." Icon={BagIcon} to="/a-emmener" />
             <IconButton label="Scanner une boîte" help="Lisez le code-barres d’une boîte pour retrouver le jeu." Icon={ScanIcon} to="/scanner" />
             <IconButton label="Ajouter des jeux" help="Cochez vos jeux un à un, ou scannez vos boîtes en série." Icon={PlusIcon} to="/ludotheque/construire" align="end" className="btn btn-secondary" />
           </div>

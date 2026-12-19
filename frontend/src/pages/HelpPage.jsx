@@ -174,7 +174,7 @@ export default function HelpPage() {
         <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
           <li><strong>Pas intéressé</strong> : le jeu n'est plus proposé (cochez « Afficher les jeux masqués » dans « À quoi on joue » pour le revoir).</li>
           <li><strong>Déjà joué, bof</strong> : le jeu reste proposé, il compte seulement comme joué.</li>
-          <li><strong>J'aimerais jouer</strong> : le jeu rejoint « Mes envies de jeu » sur l'accueil, jusqu'à ce que vous enregistriez une partie.</li>
+          <li><strong>J'aimerais jouer</strong> : le jeu rejoint « Mes envies de jeu » sur l'accueil, jusqu'à ce que vous enregistriez une partie. Si d'autres membres partagent leurs envies, la page « <Link to="/a-emmener" className="font-bold text-brand-blue underline underline-offset-4">À emmener</Link> » (menu, sous Ma ludothèque) montre ceux de vos jeux qu'ils aimeraient jouer.</li>
           <li><strong>J'ai joué, et j'aime</strong> : le jeu pèse davantage dans vos goûts.</li>
         </ul>
         <p>

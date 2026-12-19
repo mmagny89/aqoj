@@ -4,7 +4,7 @@ import { ErrorMessage, Field } from './forms'
 
 /* Réglage de « Mes envies de jeu » (F32) : montrer mes envies aux autres membres sous un nom saisi. Décoché par défaut ;
    décocher retire la visibilité sans toucher aux envies. Jamais l'adresse e-mail. */
-export default function WishSharing() {
+export default function WishSharing({ onChange }) {
   const [loaded, setLoaded] = useState(false)
   const [enabled, setEnabled] = useState(false)
   const [name, setName] = useState('')
@@ -16,10 +16,12 @@ export default function WishSharing() {
   useEffect(() => {
     let cancelled = false
     getWishSharing()
-      .then(s => { if (!cancelled) { setEnabled(Boolean(s?.enabled)); setName(s?.displayName ?? '') } })
+      .then(s => { if (!cancelled) { setEnabled(Boolean(s?.enabled)); setName(s?.displayName ?? ''); onChange?.(Boolean(s?.enabled)) } })
       .catch(e => { if (!cancelled) setError(e.message) })
       .finally(() => { if (!cancelled) setLoaded(true) })
     return () => { cancelled = true }
+    // Chargé une seule fois : `onChange` ne sert qu'à prévenir la page du réglage courant.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const run = async (action, done) => {
@@ -38,12 +40,12 @@ export default function WishSharing() {
 
   const toggle = (checked) => {
     if (checked) { setEnabled(true); return }
-    run(() => deleteWishSharing(), () => { setEnabled(false); setMessage('Vos envies ne sont plus visibles des autres membres.') })
+    run(() => deleteWishSharing(), () => { setEnabled(false); onChange?.(false); setMessage('Vos envies ne sont plus visibles des autres membres.') })
   }
 
   const save = (e) => {
     e.preventDefault()
-    run(async () => { const s = await putWishSharing(name.trim()); setName(s.displayName) }, () => setMessage('Partage enregistré.'))
+    run(async () => { const s = await putWishSharing(name.trim()); setName(s.displayName); onChange?.(true) }, () => setMessage('Partage enregistré.'))
   }
 
   if (!loaded) return null

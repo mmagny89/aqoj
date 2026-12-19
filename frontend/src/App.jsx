@@ -9,6 +9,7 @@ import { useAuth } from './context/AuthContext'
 import RecommendationPage from './pages/RecommendationPage'
 import LibraryPage from './pages/LibraryPage'
 import BuildLibraryPage from './pages/BuildLibraryPage'
+import ToBringPage from './pages/ToBringPage'
 import SessionsPage from './pages/SessionsPage'
 import SearchPage from './pages/SearchPage'
 import ScannerPage from './pages/ScannerPage'
@@ -71,6 +72,7 @@ export default function App() {
             <Route path="/games/:id" element={<Members><GameDetailPage /></Members>} />
             <Route path="/ludotheque" element={<Members><LibraryPage /></Members>} />
             <Route path="/ludotheque/construire" element={<Members><BuildLibraryPage /></Members>} />
+            <Route path="/a-emmener" element={<Members><ToBringPage /></Members>} />
             <Route path="/aide" element={<Members><HelpPage /></Members>} />
             <Route path="/mentions-legales" element={<LegalNoticePage />} />
             <Route path="/confidentialite" element={<PrivacyPage />} />

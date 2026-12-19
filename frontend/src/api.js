@@ -202,6 +202,7 @@ export const setGameFeedback = (id, verdict) => request(`/games/${id}/feedback`,
 // Jeux que le joueur aimerait jouer ([{ game, why, feedback }]) ; une partie enregistrée sur un jeu le retire.
 export const getWishlist = () => request('/user/wishlist')
 // Partage de mes envies (F32) : { enabled, displayName } ; PUT { displayName } active ou renomme, DELETE (204) coupe.
+export const getToBring = () => request('/user/to-bring')
 export const getWishSharing = () => request('/user/wish-sharing')
 export const putWishSharing = (displayName) => request('/user/wish-sharing', { method: 'PUT', body: JSON.stringify({ displayName }) })
 export const deleteWishSharing = () => request('/user/wish-sharing', { method: 'DELETE' })

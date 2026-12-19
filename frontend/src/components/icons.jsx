@@ -26,6 +26,9 @@ export const ScanIcon = (props) => (
 export const ShelfIcon = (props) => (
   <svg {...base} {...props}><rect x="3" y="3" width="7" height="18" rx="1" /><rect x="12" y="3" width="4" height="18" rx="1" /><path d="M18 5l3 .8-3.6 15.2-3-.8z" /></svg>
 )
+export const BagIcon = (props) => (
+  <svg {...base} {...props}><path d="M5 8h14l-1 12H6z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
+)
 export const DiceIcon = (props) => (
   <svg {...base} {...props}><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8.5" cy="8.5" r="1" /><circle cx="15.5" cy="15.5" r="1" /><circle cx="12" cy="12" r="1" /></svg>
 )

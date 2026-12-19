@@ -26,16 +26,16 @@ En tant que membre, je veux voir, parmi les jeux de ma ludothèque, ceux que d'a
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F33-S01 | Nominal | A partage, souhaite X ; B possède X · GET · X avec « A » | F | |
-| F33-S02 | Droits | B ne possède pas X · GET · absent | F | |
-| F33-S03 | Droits | A n'a pas activé le partage · GET · absent | F | |
-| F33-S04 | États | A désactive, ou retire l'envie, ou enregistre une partie · GET · disparu | F | |
-| F33-S05 | États | A expiré en mode `adhesion` · GET · absent | F | |
-| F33-S06 | Droits | ma propre envie sur mon jeu · GET · absente | F | |
-| F33-S07 | Limites | 0 souhaiteur · page vide ; 25 · 20 noms + « et 5 autres » | F/UI | |
-| F33-S08 | Droits | anonyme · 401 | F | |
-| F33-S09 | Données | réponse sans e-mail ni id d'utilisateur | F | |
-| F33-S10 | Interface | 390 px et bureau, clavier, état vide | UI | |
+| F33-S01 | Nominal | A partage, souhaite X ; B possède X · GET · X avec « A » | F | ToBringTest::testLeJeuDeMaLudotheque… |
+| F33-S02 | Droits | B ne possède pas X · GET · absent | F | ToBringTest::testUnJeuNonPossedeEstAbsent |
+| F33-S03 | Droits | A n'a pas activé le partage · GET · absent | F | ToBringTest::testUnMembreQuiNePartagePasNApparaitPas |
+| F33-S04 | États | A désactive, ou retire l'envie, ou enregistre une partie · GET · disparu | F | ToBringTest::testLeJeuDisparait… |
+| F33-S05 | États | A expiré en mode `adhesion` · GET · absent | F | ToBringTest::testUnCompteExpire… |
+| F33-S06 | Droits | ma propre envie sur mon jeu · GET · absente | F | ToBringTest::testMesPropresEnviesNApparaissentPas |
+| F33-S07 | Limites | 0 souhaiteur · page vide ; 25 · 20 noms + « et 5 autres » | F/UI | ToBringTest::testVingtNomsAuPlus… ; ToBringPage.test.jsx |
+| F33-S08 | Droits | anonyme · 401 | F | ToBringTest::testUnAnonymeRecoitUn401 |
+| F33-S09 | Données | réponse sans e-mail ni id d'utilisateur | F | ToBringTest::testLaReponseNeContientNiEmail… |
+| F33-S10 | Interface | 390 px et bureau, clavier, état vide | UI | ToBringPage.test.jsx (état vide, invitation) ; 390 px et clavier : à vérifier à la main |
 
 ## Hors périmètre
 - Réserver un jeu (« j'emmène »), notifier le souhaiteur, contacter un membre.
