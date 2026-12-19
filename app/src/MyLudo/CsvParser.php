@@ -36,6 +36,11 @@ final class CsvParser
             throw new \InvalidArgumentException('Ce fichier ne ressemble pas à un export MyLudo : la colonne « Titre » manque.');
         }
 
+        // L'export des parties a aussi « Titre » : sans ce refus, ses jeux entreraient dans la ludothèque (ils sont joués, pas forcément possédés).
+        if (isset($columns['Date'], $columns['Joueurs'])) {
+            throw new \InvalidArgumentException('Ce fichier est un export de parties, pas de ludothèque : importez-le dans l\'onglet « Parties ».');
+        }
+
         $cell = static fn (array $record, string $name): string => isset($columns[$name]) ? trim((string) ($record[$columns[$name]] ?? '')) : '';
 
         $rows = [];
