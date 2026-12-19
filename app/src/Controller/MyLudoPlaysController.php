@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\MyLudo\LinkMemory;
 use App\MyLudo\Matcher;
 use App\MyLudo\PlaysParser;
 use App\Service\UserPreferenceService;
@@ -27,7 +28,7 @@ class MyLudoPlaysController extends AbstractController
     private const CHUNK = 500;
 
     #[Route('/api/myludo/plays/analyze', name: 'api_myludo_plays_analyze', methods: ['POST'])]
-    public function analyze(Request $request, PlaysParser $parser, Matcher $matcher, Connection $conn): JsonResponse
+    public function analyze(Request $request, PlaysParser $parser, Matcher $matcher, Connection $conn, LinkMemory $memory): JsonResponse
     {
         $plays = $this->readPlays($request, $parser, $error);
         if (null === $plays) {
@@ -58,7 +59,7 @@ class MyLudoPlaysController extends AbstractController
 
         $rows = array_map(
             static fn (array $row) => $row + ['already' => $alreadyByGame[$row['id']] ?? 0],
-            $matcher->match(array_values($games)),
+            $memory->apply($matcher->match(array_values($games)), (int) $user->getId()),
         );
         $count = static fn (string $status) => \count(array_filter($rows, static fn (array $r) => $r['status'] === $status));
 
@@ -78,7 +79,7 @@ class MyLudoPlaysController extends AbstractController
 
     /** `{csv, mapping: {<id MyLudo du jeu>: <id du jeu du catalogue>}}` : les parties des jeux absents du mapping restent de côté. */
     #[Route('/api/myludo/plays/import', name: 'api_myludo_plays_import', methods: ['POST'])]
-    public function import(Request $request, PlaysParser $parser, Connection $conn, UserPreferenceService $prefService): JsonResponse
+    public function import(Request $request, PlaysParser $parser, Connection $conn, UserPreferenceService $prefService, LinkMemory $memory): JsonResponse
     {
         $plays = $this->readPlays($request, $parser, $error);
         if (null === $plays) {
@@ -104,6 +105,8 @@ class MyLudoPlaysController extends AbstractController
         if (\count($known) !== \count($gameIds)) {
             return $this->json(['error' => 'Un des jeux n\'existe pas dans le catalogue.'], 422);
         }
+
+        $memory->remember((int) $user->getId(), array_map('intval', $mapping));
 
         $rows = [];
         $left = $excluded = $invalid = 0;

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { analyzeMyLudo, importMyLudo } from '../api'
 import { ErrorMessage } from './forms'
@@ -7,6 +7,9 @@ import { MatchedRow, ReconcileRow } from './MyLudoReconcile'
 export default function ImportMyLudoTab({ target = 'me', onImported }) {
   const forAssociation = target === 'association'
   const fileId = useId()
+  const top = useRef(null)
+  // Le sélecteur de fichier n'est pas contrôlé : changer sa clé le vide.
+  const [formKey, setFormKey] = useState(0)
   const [file, setFile]           = useState(null)
   const [analyzing, setAnalyzing] = useState(false)
   const [error, setError]         = useState(null)
@@ -44,6 +47,7 @@ export default function ImportMyLudoTab({ target = 'me', onImported }) {
     try {
       const bilan = await importMyLudo(selected.map(r => ({
         gameId: choices[r.index].id,
+        myludoId: r.id,
         rating: r.rating,
         // Le titre et l'année permettent au serveur de revérifier le rapprochement avant de lier un code-barres.
         ...(r.codes?.length ? { codes: r.codes, title: r.title, subtitle: r.subtitle, year: r.year, isExpansion: r.isExpansion } : {}),
@@ -51,7 +55,9 @@ export default function ImportMyLudoTab({ target = 'me', onImported }) {
       setReport({ ...bilan, left: analysis.rows.length - selected.length })
       onImported?.()
       setAnalysis(null)
+      setChoices({})
       setFile(null)
+      setFormKey(k => k + 1)
     } catch (err) {
       setError(err.message || 'L’import a échoué.')
     } finally {
@@ -59,17 +65,22 @@ export default function ImportMyLudoTab({ target = 'me', onImported }) {
     }
   }
 
+  // Import fait : on revient en haut, où le bilan s'affiche, devant un formulaire vide.
+  useEffect(() => {
+    if (report) top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [report])
+
   const toCheck = analysis?.rows.filter(r => r.status !== 'matched') ?? []
   const matched = analysis?.rows.filter(r => r.status === 'matched') ?? []
 
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={top} className="flex scroll-mt-4 flex-col gap-6">
       <p className="text-lg text-stone-600">
         {forAssociation ? 'Exportez la ludothèque de l’association depuis MyLudo' : 'Exportez votre ludothèque depuis MyLudo'} au format CSV,
         puis déposez le fichier ici : nous le rapprochons du catalogue, et vous tranchez pour les jeux douteux avant que rien ne soit ajouté.
       </p>
 
-      <form onSubmit={analyze} className="panel flex flex-col gap-4 p-5 sm:p-6">
+      <form key={formKey} onSubmit={analyze} className="panel flex flex-col gap-4 p-5 sm:p-6">
         <div>
           <label htmlFor={fileId} className="mb-1 block font-bold">Fichier CSV de MyLudo</label>
           <input id={fileId} type="file" accept=".csv,text/csv"

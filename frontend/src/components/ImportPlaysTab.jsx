@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { analyzeMyLudoPlays, importMyLudoPlays } from '../api'
 import { ErrorMessage } from './forms'
@@ -9,6 +9,9 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n > 1 ? many : one}`
 /** Import des parties depuis l'export CSV de MyLudo : on rapproche les JEUX du fichier, puis on importe leurs parties. */
 export default function ImportPlaysTab({ onImported }) {
   const fileId = useId()
+  const top = useRef(null)
+  // Le sélecteur de fichier n'est pas contrôlé : changer sa clé le vide.
+  const [formKey, setFormKey] = useState(0)
   const [file, setFile]           = useState(null)
   const [csv, setCsv]             = useState('')
   const [analyzing, setAnalyzing] = useState(false)
@@ -52,7 +55,9 @@ export default function ImportPlaysTab({ onImported }) {
       setReport(await importMyLudoPlays(csv, mapping))
       onImported?.()
       setAnalysis(null)
+      setChoices({})
       setFile(null)
+      setFormKey(k => k + 1)
       setCsv('')
     } catch (err) {
       setError(err.message || 'L’import a échoué.')
@@ -61,17 +66,22 @@ export default function ImportPlaysTab({ onImported }) {
     }
   }
 
+  // Import fait : on revient en haut, où le bilan s'affiche, devant un formulaire vide.
+  useEffect(() => {
+    if (report) top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [report])
+
   const toCheck = analysis?.rows.filter(r => r.status !== 'matched') ?? []
   const matched = analysis?.rows.filter(r => r.status === 'matched') ?? []
 
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={top} className="flex scroll-mt-4 flex-col gap-6">
       <p className="text-lg text-stone-600">
         Exportez vos parties depuis MyLudo au format CSV, puis déposez le fichier ici : nous rapprochons chaque jeu du catalogue,
         et vous tranchez pour les jeux douteux avant que rien ne soit ajouté à « Mes parties ». Rejouer le même fichier n’ajoute aucun doublon.
       </p>
 
-      <form onSubmit={analyze} className="panel flex flex-col gap-4 p-5 sm:p-6">
+      <form key={formKey} onSubmit={analyze} className="panel flex flex-col gap-4 p-5 sm:p-6">
         <div>
           <label htmlFor={fileId} className="mb-1 block font-bold">Fichier CSV des parties</label>
           <input id={fileId} type="file" accept=".csv,text/csv"
