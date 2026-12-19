@@ -34,8 +34,7 @@ final class GameSummary
     public function __construct(
         private readonly RecommendationService $recommendations,
         private readonly GameRepository $games,
-    )
-    {
+    ) {
     }
 
     /**
