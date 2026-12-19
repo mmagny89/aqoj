@@ -108,7 +108,7 @@ Chaque mécanique BGG reçoit un verbe, un attribut (solo, campagne) ou reste ne
 ### Fiches de jeux
 - Genres et univers, étiquettes « Jouable en solo » / « Campagne », et les mécaniques BGG précises dans un bloc replié
 - Description, complexité (1–5), joueurs, durée, note communauté + note personnelle
-- **Description en français** : BGG n'en fournit qu'une, en anglais ; elle est traduite automatiquement sur place (LibreTranslate, aucun texte envoyé à un tiers), signalée « Traduction automatique », avec un accès à l'original. La première ouverture d'une fiche par un membre déclenche la traduction ; le planificateur traduit le reste, jeux de l'association en premier
+- **Description en français** : BGG n'en fournit qu'une, en anglais ; elle est traduite automatiquement sur place (LibreTranslate, aucun texte envoyé à un tiers), signalée « Traduction automatique », avec un accès à l'original. L'ouverture d'une fiche par un membre ne traduit pas sur le moment : elle demande la traduction, faite au prochain passage de nuit (ces jeux en premier) ; le planificateur traduit le reste, jeux de l'association en premier
 - **Édition d'origine** (éditeur et année) et **édition française** quand BGG en connaît une : titre, éditeur, année, et **image de la boîte française** à la place de l'image d'origine (description, elle, reste en anglais : BGG n'en a qu'une)
 - Lien direct vers la fiche BoardGameGeek (URL adaptée : `/boardgame/` ou `/boardgameexpansion/`)
 - **Section Extensions** : liste des extensions connues avec indicateur de possession
@@ -198,7 +198,7 @@ Ne fait rien si aucun fichier n'est présent.
 
 #### Toutes les 10 minutes, de 2 h à 6 h — Traduction des descriptions
 Traduit en français, avec le service local `libretranslate`, les descriptions que BGG ne fournit qu'en anglais.
-Ordre : jeux de la ludothèque de l'association, jeux possédés par des membres, puis les mieux classés. Un jeu n'est traduit
+Ordre : jeux dont un membre a ouvert la fiche (plus anciennes demandes d’abord), jeux de la ludothèque de l’association, jeux possédés par des membres, puis les mieux classés. Un jeu n'est traduit
 qu'une fois (sauf si BGG change sa description), et un échec n'est retenté qu'au bout d'un jour. Le passage s'interrompt
 après trois échecs sans succès (service arrêté). Aucun appel BGG, donc l'horaire (`TRANSLATE_CRON`) est le même partout.
 

@@ -19,7 +19,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * Traduit en français les descriptions qui attendent : un petit lot à chaque passage du planificateur,
  * dans une limite de temps, pour ne jamais retenir le worker qui porte aussi les tâches BGG de la nuit.
- * Ordre : les jeux de l'association, puis les jeux possédés par des membres, puis les mieux classés.
+ * Ordre : les jeux dont un membre a ouvert la fiche (les plus anciennes demandes d'abord), puis les jeux de
+ * l'association, puis les jeux possédés par des membres, puis les mieux classés.
  */
 #[AsCommand(name: 'app:translate:descriptions', description: 'Traduit en français les descriptions de jeux qui attendent')]
 final class TranslateDescriptionsCommand extends Command
@@ -53,7 +54,8 @@ final class TranslateDescriptionsCommand extends Command
              WHERE g.description IS NOT NULL AND g.description <> ''
                AND g.description_fr_hash IS DISTINCT FROM md5(g.description)
                AND (g.description_fr_attempt_at IS NULL OR g.description_fr_attempt_at <= NOW() - INTERVAL '1 day')
-             ORDER BY EXISTS (SELECT 1 FROM association_game ag WHERE ag.game_id = g.id) DESC,
+             ORDER BY (g.description_fr_requested_at IS NOT NULL) DESC, g.description_fr_requested_at ASC,
+                      EXISTS (SELECT 1 FROM association_game ag WHERE ag.game_id = g.id) DESC,
                       EXISTS (SELECT 1 FROM user_game ug WHERE ug.game_id = g.id) DESC,
                       g.bgg_rank ASC NULLS LAST, g.users_rated DESC NULLS LAST, g.id
              LIMIT ?",
@@ -84,6 +86,7 @@ final class TranslateDescriptionsCommand extends Command
             }
             if ($this->translator->translate($game)) {
                 ++$done;
+                $this->conn->executeStatement('UPDATE game SET description_fr_requested_at = NULL WHERE id = ?', [(int) $id]);
             } else {
                 ++$failed;
                 // Service en panne : inutile d'enchaîner cinquante essais qui échoueront de la même façon.
