@@ -47,7 +47,7 @@ test('F31-S06 : fiche d’un jeu non noté, le champ est proposé et la note par
   expect(envois).toHaveLength(1);
   expect(envois[0].gameRating).toBe(8);
   // La fiche relue porte la nouvelle note.
-  await expect(page.getByRole('status').filter({ hasText: 'Ma note : 8 sur 10' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ma note : 8 sur 10. Modifier' })).toBeVisible();
 });
 
 test('F31-S07 : « Mes parties », le champ suit le jeu choisi', async ({ page }) => {

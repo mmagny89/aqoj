@@ -1,4 +1,4 @@
-// F30-S01, S02, S07, S08 : « Ma note » sur la fiche d'un jeu (API simulée), 390 px comme au bureau.
+// F30-S01, S02, S07, S08 : « Ma note » (fenêtre ouverte depuis la fiche d'un jeu) (API simulée), 390 px comme au bureau.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -38,16 +38,23 @@ async function preparer(page: Page, depart: Etat, { echec = 0 } = {}) {
 }
 
 const etoile = (page: Page, n: number) => page.getByRole('radio', { name: `${n} sur 10`, exact: true });
+// « Ma note » s'ouvre dans une fenêtre depuis le bouton de la fiche (« Noter ce jeu » ou « Ma note : … Modifier »).
+const ouvrir = async (page: Page) => {
+  await page.getByRole('button', { name: /^(Noter ce jeu|Ma note : .* Modifier)$/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Ma note' })).toBeVisible();
+};
 const annonce = (page: Page) => page.getByRole('status').filter({ hasText: /Ma note|Pas encore noté/ });
 
 test('F30-S01, S02 : on pose, on change, on retrouve après rechargement', async ({ page }) => {
   await preparer(page, { rating: null, source: null, imported: null });
   await page.goto('/games/7');
+  await ouvrir(page);
   await expect(annonce(page)).toHaveText('Pas encore noté');
 
   await etoile(page, 7).click();
   await expect(annonce(page)).toHaveText('Ma note : 7 sur 10');
   await page.reload();
+  await ouvrir(page);
   await expect(annonce(page)).toHaveText('Ma note : 7 sur 10');
 
   await etoile(page, 4).click();
@@ -59,6 +66,7 @@ test('F30-S01, S02 : on pose, on change, on retrouve après rechargement', async
 test('F30-S08 : supprimer la note saisie rend la note importée, sinon « Pas encore noté »', async ({ page }) => {
   await preparer(page, { rating: 4, source: 'member', imported: 7.5 });
   await page.goto('/games/7');
+  await ouvrir(page);
   await expect(annonce(page)).toHaveText('Ma note : 4 sur 10');
   await page.getByRole('button', { name: 'Supprimer ma note' }).click();
   await expect(annonce(page)).toHaveText('Ma note : 7,5 sur 10');
@@ -69,6 +77,7 @@ test('F30-S08 : supprimer la note saisie rend la note importée, sinon « Pas en
 test('F30-S08 : sans import, la suppression ramène à « Pas encore noté »', async ({ page }) => {
   await preparer(page, { rating: 6, source: 'member', imported: null });
   await page.goto('/games/7');
+  await ouvrir(page);
   await page.getByRole('button', { name: 'Supprimer ma note' }).click();
   await expect(annonce(page)).toHaveText('Pas encore noté');
 });
@@ -76,6 +85,7 @@ test('F30-S08 : sans import, la suppression ramène à « Pas encore noté »', 
 test('F30-S04 : un refus rend l’ancienne valeur et le dit', async ({ page }) => {
   await preparer(page, { rating: 7, source: 'member', imported: null }, { echec: 429 });
   await page.goto('/games/7');
+  await ouvrir(page);
   await etoile(page, 3).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Trop de notes' })).toBeVisible();
   await expect(annonce(page)).toHaveText('Ma note : 7 sur 10');
@@ -84,6 +94,7 @@ test('F30-S04 : un refus rend l’ancienne valeur et le dit', async ({ page }) =
 test('F30-S07 : clavier, cibles de 44 px, aucun débordement, aucune violation axe', async ({ page }) => {
   await preparer(page, { rating: null, source: null, imported: null });
   await page.goto('/games/7');
+  await ouvrir(page);
   await expect(annonce(page)).toHaveText('Pas encore noté');
 
   const boites = await page.getByRole('radio').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
@@ -107,6 +118,9 @@ test('F30-S07 : clavier, cibles de 44 px, aucun débordement, aucune violation a
   await page.keyboard.press('Home');
   await expect(annonce(page)).toHaveText('Ma note : 1 sur 10');
 
-  const res = await new AxeBuilder({ page }).include('section[aria-labelledby^="ma-note"]').analyze();
-  expect(res.violations).toEqual([]);
+  // Axe relit tant que les transitions de couleur (focus, survol) ne sont pas finies : un fondu en cours fausse le contraste.
+  await expect(async () => {
+    const res = await new AxeBuilder({ page }).include('[role="dialog"]').analyze();
+    expect(res.violations).toEqual([]);
+  }).toPass({ timeout: 5000 });
 });
