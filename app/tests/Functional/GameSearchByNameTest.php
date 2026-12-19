@@ -66,7 +66,7 @@ final class GameSearchByNameTest extends KernelTestCase
         $conn = static::getContainer()->get(Connection::class);
         $conn->executeStatement(
             "INSERT INTO game (bgg_id, name, name_original, alt_names, categories, mechanics, action_verbs, audience_families, created_at) VALUES (?, ?, ?, ?::jsonb, '[]', '[]', '[]', '[]', NOW())",
-            ['zzsr'.md5($nom), $nom, $original, json_encode($alt, JSON_UNESCAPED_UNICODE)],
+            ['zzsr'.md5($nom), $nom, $original, json_encode($alt, \JSON_UNESCAPED_UNICODE)],
         );
 
         return (int) $conn->lastInsertId();
