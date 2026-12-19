@@ -161,6 +161,8 @@ final class GroupRecommendationTest extends ApiTestCase
     {
         // En test, `debug` est coupé : on l'active pour que le journal SQL de Doctrine existe, comme en développement.
         $client = static::createClient(['debug' => true]);
+        // Le noyau en mode debug a ses propres compteurs de limitation : le setUp ne vide pas ceux-là.
+        static::getContainer()->get('cache.rate_limiter')->clear();
         $token = $this->register($client, 'g3@example.test');
         $aime = $this->jeu(['cooperatif']);
         $second = $this->jeu(['duo']);
