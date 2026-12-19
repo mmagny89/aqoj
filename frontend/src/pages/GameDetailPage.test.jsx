@@ -52,7 +52,7 @@ describe('GameDetailPage : description et éditions', () => {
     renderPage({ descriptionFrPending: true })
 
     expect(await screen.findByText(EN)).toHaveAttribute('lang', 'en')
-    expect(screen.getByRole('status')).toHaveTextContent('traduction française est en préparation')
+    expect(screen.getByRole('status')).toHaveTextContent('traduction française sera ajoutée lors d’un prochain passage de nuit')
     expect(screen.queryByRole('button', { name: /original|traduction française/ })).not.toBeInTheDocument()
   })
 

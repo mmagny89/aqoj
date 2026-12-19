@@ -21,6 +21,7 @@ use App\Service\RecommendationService;
 use App\Service\UniverseResolver;
 use App\Translation\DescriptionTranslator;
 use App\Video\RuleVideoReader;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -361,6 +362,7 @@ class GameController extends AbstractController
         RuleVideoReader $ruleVideos,
         ExplainerRepository $explainers,
         AssociationRecommendationRepository $recommendations,
+        Connection $db,
     ): JsonResponse {
         $game = $repository->find($id);
 
@@ -373,11 +375,17 @@ class GameController extends AbstractController
 
         $user = $this->appUser();
 
-        // Un membre qui ouvre la fiche d'un jeu non encore traduit déclenche sa traduction (service local, quelques
-        // secondes au plus) ; un visiteur anonyme ne le peut pas, pour qu'aucune exploration du catalogue ne sollicite
-        // le service. Un échec laisse la description en anglais : le worker reprend le jeu plus tard.
-        if (null !== $user && $translator->needsTranslation($game) && $translator->mayAttempt($game)) {
-            $translator->translate($game, 8.0);
+        // Un membre qui ouvre la fiche d'un jeu non encore traduit le note « demandé » et reçoit l'anglais tout de
+        // suite : la traduction passe par le worker (de nuit, ces jeux en premier), jamais pendant la requête, pour
+        // ne pas retenir un worker FrankenPHP (2 à 4 sur un petit VPS). Un visiteur anonyme ne note rien.
+        // Colonne lue et écrite en DBAL, hors de l'entité : le déploiement démarre le nouveau code avant les
+        // migrations, et une colonne mappée ferait échouer toutes les requêtes Doctrine sur Game entre les deux.
+        // Une seule écriture par jeu en attente (la date de la première demande est gardée).
+        if (null !== $user && $translator->needsTranslation($game)) {
+            $db->executeStatement(
+                'UPDATE game SET description_fr_requested_at = NOW() WHERE id = ? AND description_fr_requested_at IS NULL',
+                [$game->getId()],
+            );
         }
         $bggUserRating = null;
         $myRating = ['rating' => null, 'source' => null];

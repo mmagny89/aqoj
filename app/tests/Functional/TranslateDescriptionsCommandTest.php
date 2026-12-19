@@ -57,6 +57,39 @@ final class TranslateDescriptionsCommandTest extends KernelTestCase
         self::assertStringContainsString('traduit(s)', $tester->getDisplay());
     }
 
+    public function testLesJeuxDemandesPassentEnTetePlusAncienneDemandeDAbordPuisLaDemandeEstEffacee(): void
+    {
+        $conn = static::getContainer()->get(Connection::class);
+        $asso = $this->jeu('Zzdem Asso', rang: 1);
+        $conn->executeStatement('INSERT INTO association_game (game_id) VALUES (?)', [$asso]);
+        $recent = $this->jeu('Zzdem Recent', rang: 50000);
+        $ancien = $this->jeu('Zzdem Ancien', rang: 60000);
+        $conn->executeStatement("UPDATE game SET description_fr_requested_at = NOW() - INTERVAL '1 hour' WHERE id = ?", [$recent]);
+        $conn->executeStatement("UPDATE game SET description_fr_requested_at = NOW() - INTERVAL '2 days' WHERE id = ?", [$ancien]);
+
+        $this->tester()->execute(['--limit' => '10']);
+
+        self::assertSame(
+            ['Description of Zzdem Ancien', 'Description of Zzdem Recent', 'Description of Zzdem Asso'],
+            array_values(array_filter($this->sent, static fn ($s) => str_contains($s, 'Zzdem'))),
+        );
+        foreach ([$recent, $ancien] as $id) {
+            self::assertNull($conn->fetchOne('SELECT description_fr_requested_at FROM game WHERE id = ?', [$id]));
+            self::assertNotNull($conn->fetchOne('SELECT description_fr_hash FROM game WHERE id = ?', [$id]));
+        }
+    }
+
+    public function testUneDemandeNonAboutieResteNotee(): void
+    {
+        $conn = static::getContainer()->get(Connection::class);
+        $id = $this->jeu('Zzdem Echec', rang: 1);
+        $conn->executeStatement('UPDATE game SET description_fr_requested_at = NOW() WHERE id = ?', [$id]);
+
+        $this->tester(static fn () => new MockResponse('', ['http_code' => 503]))->execute(['--limit' => '1']);
+
+        self::assertNotNull($conn->fetchOne('SELECT description_fr_requested_at FROM game WHERE id = ?', [$id]));
+    }
+
     public function testLaLimiteEtLesJeuxDejaTraitesSontRespectes(): void
     {
         $conn = static::getContainer()->get(Connection::class);

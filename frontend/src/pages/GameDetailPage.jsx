@@ -517,7 +517,7 @@ function GameDetail({ id }) {
             )}
           </div>
           {!game.descriptionFr && game.descriptionFrPending && (
-            <p role="status" className="m-0 mt-1 text-xs text-stone-500">Description en anglais : sa traduction française est en préparation.</p>
+            <p role="status" className="m-0 mt-1 text-xs text-stone-500">Description en anglais : la traduction française sera ajoutée lors d’un prochain passage de nuit.</p>
           )}
         </div>
       )}

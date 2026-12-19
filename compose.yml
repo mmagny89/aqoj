@@ -128,6 +128,9 @@ services:
     logging: *journaux
     container_name: aqoj-${ENV:?ENV est requis — suffixe des noms de conteneurs, reseau et volumes. Le declarer dans le fichier de secrets (ENV=prod) ou le .env racine (ENV=dev)}-database
     image: postgres:${POSTGRES_VERSION}-alpine
+    # jit=off : avec 1 vCPU, la compilation JIT coûte plus qu'elle ne rapporte (190 ms perdues sur une
+    # requête de 810 ms) ; nos requêtes sont courtes et indexées.
+    command: ["postgres", "-c", "jit=off"]
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true

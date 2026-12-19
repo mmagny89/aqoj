@@ -28,6 +28,9 @@ services:
       # "healthy", docker-healthcheck sondant le port 443 en l'absence
       # de SERVER_NAME : la panne ne se voit qu'au navigateur.
       SERVER_NAME: ":80"
+      # Workers FrankenPHP : 2 par defaut sur 1 vCPU, trop peu (deux requetes lentes figent le site).
+      # Remplace la valeur "" du Dockerfile ; ajustable ici (ex. "num 2" pour revenir en arriere).
+      FRANKENPHP_WORKER_CONFIG: "num 4"
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET est requis en staging (secret des jetons de session) — fournir via --env-file .env.staging.local}
       BGG_TOKEN: ${BGG_TOKEN:?BGG_TOKEN est requis en staging (jeton de l'API BGG) — fournir via --env-file .env.staging.local}
       EDJ_URL: ${EDJ_URL:?EDJ_URL est requis en staging (adresse du site d'edj, verification d'adhesion) — fournir via --env-file .env.staging.local}
@@ -67,8 +70,9 @@ services:
   libretranslate:
     # Plafond de ressources : la traduction ralentit plutôt que d'écraser le site. Un dépassement mémoire
     # tue le conteneur (restart: unless-stopped) ; les descriptions restent alors en anglais, rien d'autre.
+    # 512 Mo : pic mesuré à 352 Mo (démarrage + texte de 2 000 caractères, LT_THREADS=1), sans OOM.
     cpus: ${LIBRETRANSLATE_CPUS:-0.5}
-    mem_limit: ${LIBRETRANSLATE_MEM:-1536m}
+    mem_limit: ${LIBRETRANSLATE_MEM:-512m}
     # Aucune capability n'est nécessaire : le service écoute le port 5000 sous un utilisateur sans privilège.
     # Vérifié : démarrage et contrôle de santé sous cap_drop: ALL (CapEff nul).
     cap_drop:

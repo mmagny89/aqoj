@@ -7,13 +7,12 @@ namespace App\Tests\Functional;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\HttpClient\MockHttpClient;
-use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class DescriptionTranslationTest extends ApiTestCase
 {
     private const EN = "Build a palace.\n\nScore points with your tiles.";
 
-    /** @param list<MockResponse>|callable $responses */
+    /** @param list<mixed>|callable $responses */
     private function mockTranslator(KernelBrowser $client, array|callable $responses): MockHttpClient
     {
         // Le conteneur de test doit survivre aux requêtes : sans cela, il redémarre et perd le faux client.
@@ -24,36 +23,32 @@ final class DescriptionTranslationTest extends ApiTestCase
         return $http;
     }
 
-    private function ok(string ...$texts): MockResponse
-    {
-        return new MockResponse(json_encode(['translatedText' => array_values($texts)]));
-    }
-
-    public function testUnMembreQuiOuvreLaFicheDeclencheLaTraductionEtLaGarde(): void
+    public function testUnMembreQuiOuvreLaFicheNeTraduitPasMaisNoteLaDemandeUneSeuleFois(): void
     {
         $client = static::createClient();
         $token = $this->register($client, 'traduit@example.test');
         $id = $this->jeu('Zztr Palais', self::EN);
-        $sent = [];
-        $http = $this->mockTranslator($client, function (string $m, string $u, array $o) use (&$sent): MockResponse {
-            $sent[] = json_decode($o['body'], true)['q'];
-
-            return $this->ok('Construisez un palais.', 'Marquez des points avec vos tuiles.');
-        });
+        $http = $this->mockTranslator($client, []);
 
         $fiche = $this->call($client, 'GET', "/api/games/$id", token: $token);
 
         self::assertResponseIsSuccessful();
-        // Les paragraphes partent séparément et les sauts de ligne d'origine reviennent.
-        self::assertSame([['Build a palace.', 'Score points with your tiles.']], $sent);
-        self::assertSame("Construisez un palais.\n\nMarquez des points avec vos tuiles.", $fiche['descriptionFr']);
-        self::assertFalse($fiche['descriptionFrPending']);
+        self::assertSame(0, $http->getRequestsCount());
+        self::assertNull($fiche['descriptionFr']);
+        self::assertTrue($fiche['descriptionFrPending']);
         self::assertSame(self::EN, $fiche['description']);
+        $conn = static::getContainer()->get(Connection::class);
+        $demande = $conn->fetchOne('SELECT description_fr_requested_at FROM game WHERE id = ?', [$id]);
+        self::assertNotFalse($demande);
+        self::assertNotNull($demande);
+        // Ni tentative ni traduction : le délai d'un jour du worker n'est pas entamé.
+        self::assertNull($conn->fetchOne('SELECT description_fr_attempt_at FROM game WHERE id = ?', [$id]));
 
-        // Deuxième consultation : la traduction est en base, le service n'est plus appelé.
-        $encore = $this->call($client, 'GET', "/api/games/$id", token: $token);
-        self::assertSame($fiche['descriptionFr'], $encore['descriptionFr']);
-        self::assertSame(1, $http->getRequestsCount());
+        // La date de la première demande est gardée.
+        $conn->executeStatement("UPDATE game SET description_fr_requested_at = '2020-01-01 00:00:00' WHERE id = ?", [$id]);
+        $this->call($client, 'GET', "/api/games/$id", token: $token);
+        self::assertStringStartsWith('2020-01-01', (string) $conn->fetchOne('SELECT description_fr_requested_at FROM game WHERE id = ?', [$id]));
+        self::assertSame(0, $http->getRequestsCount());
     }
 
     public function testUnVisiteurAnonymeEstRefuseEtNeDeclenchePasLaTraduction(): void
@@ -66,27 +61,10 @@ final class DescriptionTranslationTest extends ApiTestCase
 
         self::assertResponseStatusCodeSame(401);
         self::assertSame(0, $http->getRequestsCount());
+        self::assertNull(static::getContainer()->get(Connection::class)->fetchOne('SELECT description_fr_requested_at FROM game WHERE id = ?', [$id]));
     }
 
-    public function testUnServiceEnPanneLaisseLAnglaisEtNeEstRappeleQuUneFoisParJour(): void
-    {
-        $client = static::createClient();
-        $token = $this->register($client, 'panne@example.test');
-        $id = $this->jeu('Zztr Panne', self::EN);
-        $http = $this->mockTranslator($client, [new MockResponse('', ['http_code' => 503])]);
-
-        $fiche = $this->call($client, 'GET', "/api/games/$id", token: $token);
-
-        self::assertResponseIsSuccessful();
-        self::assertNull($fiche['descriptionFr']);
-        self::assertTrue($fiche['descriptionFrPending']);
-        self::assertSame(self::EN, $fiche['description']);
-
-        $this->call($client, 'GET', "/api/games/$id", token: $token);
-        self::assertSame(1, $http->getRequestsCount());
-    }
-
-    public function testUneDescriptionDejaFrancaiseNEstPasEnvoyeeAuService(): void
+    public function testUneDescriptionFrancaiseNEstPasTraiteeALOuvertureNonPlus(): void
     {
         $client = static::createClient();
         $token = $this->register($client, 'francais@example.test');
@@ -96,8 +74,10 @@ final class DescriptionTranslationTest extends ApiTestCase
 
         $fiche = $this->call($client, 'GET', "/api/games/$id", token: $token);
 
+        // Rien ne se traduit à l'ouverture, même une description déjà française : c'est le travail du worker.
         self::assertSame(0, $http->getRequestsCount());
-        self::assertSame($fr, $fiche['descriptionFr']);
+        self::assertNull($fiche['descriptionFr']);
+        self::assertTrue($fiche['descriptionFrPending']);
     }
 
     public function testUneDescriptionChangeeParBggPerdSaTraduction(): void
@@ -105,11 +85,12 @@ final class DescriptionTranslationTest extends ApiTestCase
         $client = static::createClient();
         $token = $this->register($client, 'change@example.test');
         $id = $this->jeu('Zztr Change', self::EN);
-        $this->mockTranslator($client, [$this->ok('Construisez un palais.', 'Marquez des points avec vos tuiles.')]);
-        $this->call($client, 'GET', "/api/games/$id", token: $token);
+        $conn = static::getContainer()->get(Connection::class);
+        $conn->executeStatement("UPDATE game SET description_fr = 'Construisez un palais.', description_fr_hash = md5(description), description_fr_at = NOW() WHERE id = ?", [$id]);
+        self::assertFalse($this->call($client, 'GET', "/api/games/$id", token: $token)['descriptionFrPending']);
 
-        // BGG change la description au passage du resync ; l'essai du jour est déjà consommé.
-        static::getContainer()->get(Connection::class)->executeStatement("UPDATE game SET description = 'A brand new text.' WHERE id = ?", [$id]);
+        // BGG change la description au passage du resync : la traduction est périmée et masquée.
+        $conn->executeStatement("UPDATE game SET description = 'A brand new text.' WHERE id = ?", [$id]);
         $fiche = $this->call($client, 'GET', "/api/games/$id", token: $token);
 
         self::assertNull($fiche['descriptionFr']);
@@ -121,8 +102,7 @@ final class DescriptionTranslationTest extends ApiTestCase
         $client = static::createClient();
         $token = $this->register($client, 'catalogue-tr@example.test');
         $id = $this->jeu('Zztr Catalogue', self::EN);
-        $this->mockTranslator($client, [$this->ok('Construisez un palais.', 'Marquez des points avec vos tuiles.')]);
-        $this->call($client, 'GET', "/api/games/$id", token: $token);
+        static::getContainer()->get(Connection::class)->executeStatement("UPDATE game SET description_fr = 'Construisez un palais.', description_fr_hash = md5(description), description_fr_at = NOW() WHERE id = ?", [$id]);
         $client->setServerParameter('HTTP_ACCEPT', 'application/json');
 
         $fiche = $this->call($client, 'GET', '/api/catalogue/games/zztr'.md5('Zztr Catalogue'));
