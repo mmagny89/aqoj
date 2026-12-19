@@ -15,6 +15,17 @@ final class ToBringTest extends ApiTestCase
         parent::tearDown();
     }
 
+    /**
+     * @return list<array{game: array<string, mixed>, wishers: array{names: list<string>, others: int}}>
+     */
+    private function liste(\Symfony\Bundle\FrameworkBundle\KernelBrowser $client, string $token): array
+    {
+        /** @var list<array{game: array<string, mixed>, wishers: array{names: list<string>, others: int}}> $liste */
+        $liste = $this->call($client, 'GET', '/api/user/to-bring', null, $token);
+
+        return $liste;
+    }
+
     /** F33-S01 */
     public function testLeJeuDeMaLudothequeSouhaiteParUnMembreQuiPartageApparaitAvecSonNom(): void
     {
@@ -25,7 +36,7 @@ final class ToBringTest extends ApiTestCase
         $this->posseder('tb-s01-b@example.test', $x);
         $this->souhaite('tb-s01-a@example.test', $x, 'Alice');
 
-        $liste = $this->call($client, 'GET', '/api/user/to-bring', null, $b);
+        $liste = $this->liste($client, $b);
 
         self::assertResponseIsSuccessful();
         self::assertCount(1, $liste);
@@ -42,7 +53,7 @@ final class ToBringTest extends ApiTestCase
         $x = $this->jeu('Zztb S02');
         $this->souhaite('tb-s02-a@example.test', $x, 'Alice');
 
-        self::assertSame([], $this->call($client, 'GET', '/api/user/to-bring', null, $b));
+        self::assertSame([], $this->liste($client, $b));
     }
 
     /** F33-S03 */
@@ -55,7 +66,7 @@ final class ToBringTest extends ApiTestCase
         $this->posseder('tb-s03-b@example.test', $x);
         $this->souhaite('tb-s03-a@example.test', $x, null);
 
-        self::assertSame([], $this->call($client, 'GET', '/api/user/to-bring', null, $b));
+        self::assertSame([], $this->liste($client, $b));
     }
 
     /** F33-S04 : partage coupé, envie retirée ou partie enregistrée : le jeu disparaît ; jeu retiré de ma ludothèque aussi. */
@@ -70,26 +81,26 @@ final class ToBringTest extends ApiTestCase
 
         $this->souhaite('tb-s04-a@example.test', $x, 'Alice');
         $this->call($client, 'DELETE', '/api/user/wish-sharing', null, $a);
-        self::assertSame([], $this->call($client, 'GET', '/api/user/to-bring', null, $b), 'partage coupé');
+        self::assertSame([], $this->liste($client, $b), 'partage coupé');
 
         $this->call($client, 'PUT', '/api/user/wish-sharing', ['displayName' => 'Alice'], $a);
-        self::assertCount(1, $this->call($client, 'GET', '/api/user/to-bring', null, $b), 'partage rétabli');
+        self::assertCount(1, $this->liste($client, $b), 'partage rétabli');
         $this->call($client, 'DELETE', "/api/games/$x/feedback", null, $a);
-        self::assertSame([], $this->call($client, 'GET', '/api/user/to-bring', null, $b), 'envie retirée');
+        self::assertSame([], $this->liste($client, $b), 'envie retirée');
 
         $this->call($client, 'PUT', "/api/games/$x/feedback", ['verdict' => 'want_to_play'], $a);
-        self::assertCount(1, $this->call($client, 'GET', '/api/user/to-bring', null, $b));
+        self::assertCount(1, $this->liste($client, $b));
         $conn->executeStatement(
             "INSERT INTO game_session (user_id, game_id, players_count, played_at, import_key) VALUES ((SELECT id FROM app_user WHERE email = 'tb-s04-a@example.test'), ?, 3, NOW(), 'zztb-s04')",
             [$x],
         );
-        self::assertSame([], $this->call($client, 'GET', '/api/user/to-bring', null, $b), 'partie enregistrée');
+        self::assertSame([], $this->liste($client, $b), 'partie enregistrée');
 
         $conn->executeStatement('DELETE FROM game_session WHERE import_key = ?', ['zztb-s04']);
         $this->souhaite('tb-s04-a@example.test', $x, 'Alice');
-        self::assertCount(1, $this->call($client, 'GET', '/api/user/to-bring', null, $b));
+        self::assertCount(1, $this->liste($client, $b));
         $conn->executeStatement('DELETE FROM user_game WHERE game_id = ?', [$x]);
-        self::assertSame([], $this->call($client, 'GET', '/api/user/to-bring', null, $b), 'jeu retiré de ma ludothèque');
+        self::assertSame([], $this->liste($client, $b), 'jeu retiré de ma ludothèque');
     }
 
     /** F33-S05 */
@@ -106,10 +117,10 @@ final class ToBringTest extends ApiTestCase
         $conn->executeStatement("UPDATE app_user SET membership_exempt = TRUE WHERE email = 'tb-s05-vue@example.test'");
         $vue = $this->call($client, 'POST', '/api/auth/login', ['email' => 'tb-s05-vue@example.test', 'password' => 'mot-de-passe-solide'])['token'];
 
-        self::assertCount(1, $this->call($client, 'GET', '/api/user/to-bring', null, $vue), 'hors adhésion');
+        self::assertCount(1, $this->liste($client, $vue), 'hors adhésion');
 
         $_SERVER['REGISTRATION_MODE'] = $_ENV['REGISTRATION_MODE'] = 'adhesion';
-        self::assertSame([], $this->call($client, 'GET', '/api/user/to-bring', null, $vue));
+        self::assertSame([], $this->liste($client, $vue));
     }
 
     /** F33-S06 */
@@ -121,7 +132,7 @@ final class ToBringTest extends ApiTestCase
         $this->posseder('tb-s06@example.test', $x);
         $this->souhaite('tb-s06@example.test', $x, 'Moi');
 
-        self::assertSame([], $this->call($client, 'GET', '/api/user/to-bring', null, $b));
+        self::assertSame([], $this->liste($client, $b));
     }
 
     /** F33-S07 : 25 souhaiteurs = 20 noms puis 5 autres ; aucun souhaiteur = liste vide. */
@@ -131,7 +142,7 @@ final class ToBringTest extends ApiTestCase
         $b = $this->register($client, 'tb-s07-b@example.test');
         $x = $this->jeu('Zztb S07');
         $this->posseder('tb-s07-b@example.test', $x);
-        self::assertSame([], $this->call($client, 'GET', '/api/user/to-bring', null, $b));
+        self::assertSame([], $this->liste($client, $b));
 
         for ($i = 1; $i <= 25; ++$i) {
             $email = sprintf('tb-s07-%02d@example.test', $i);
@@ -140,7 +151,7 @@ final class ToBringTest extends ApiTestCase
             $this->register($client, $email);
             $this->souhaite($email, $x, sprintf('Membre %02d', $i));
         }
-        $liste = $this->call($client, 'GET', '/api/user/to-bring', null, $b);
+        $liste = $this->liste($client, $b);
 
         self::assertCount(20, $liste[0]['wishers']['names']);
         self::assertSame(5, $liste[0]['wishers']['others']);
@@ -172,7 +183,7 @@ final class ToBringTest extends ApiTestCase
         $this->souhaite('tb-s09-a@example.test', $deux, 'Alice');
         $this->souhaite('tb-s09-c@example.test', $deux, 'Carl');
 
-        $liste = $this->call($client, 'GET', '/api/user/to-bring', null, $b);
+        $liste = $this->liste($client, $b);
         $corps = $client->getResponse()->getContent();
 
         self::assertSame([$deux, $un], array_column(array_column($liste, 'game'), 'id'));
