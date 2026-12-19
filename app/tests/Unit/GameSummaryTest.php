@@ -38,6 +38,14 @@ final class GameSummaryTest extends TestCase
         self::assertSame('Familial. On y pose des tuiles.', GameSummary::text($jeu, withFacts: false));
     }
 
+    // Behind : un jeu d'enquête en équipe ne fait pas bluffer, il fait déduire
+    public function testUnJeuCooperatifNeBluffePas(): void
+    {
+        $jeu = (new Game())->setAudienceFamilies(['cooperatif', 'enquete'])->setActionVerbs(['bluff', 'equipe']);
+
+        self::assertSame('Coopératif, Enquête. On y déduit et on joue ensemble.', GameSummary::text($jeu, withFacts: false));
+    }
+
     // Revue : les joueurs 1/1 par défaut d'une fiche jamais enrichie ne s'affichent pas
     public function testLesJoueursParDefautNeSAffichentPas(): void
     {

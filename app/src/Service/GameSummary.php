@@ -84,11 +84,17 @@ final class GameSummary
         }
 
         $clauses = [];
+        $keys = [];
         foreach (ActionVerbs::summary($game->getActionVerbs()) as $label) {
             $key = array_search($label, ActionVerbs::LABELS, true);
             if (\is_string($key) && isset(self::CLAUSES[$key])) {
-                $clauses[] = self::CLAUSES[$key];
+                $keys[] = $key;
             }
+        }
+        // « bluff » regroupe déduction et information cachée : dans un jeu d'équipe, personne n'y bluffe (Behind).
+        $cooperative = \in_array('equipe', $keys, true) || \in_array('cooperatif', $game->getAudienceFamilies(), true);
+        foreach ($keys as $key) {
+            $clauses[] = 'bluff' === $key && $cooperative ? 'déduit' : self::CLAUSES[$key];
         }
         if ([] !== $clauses) {
             $parts[] = 'On y '.implode(' et on ', $clauses).'.';
