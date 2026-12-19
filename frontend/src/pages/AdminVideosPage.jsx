@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { attachRuleVideo, detachRuleVideo, getAdminVideos, ignoreRuleVideo } from '../api'
 import { PageHeader, Section, Spinner } from '../components/AdminUi'
 import { ErrorMessage, Field } from '../components/forms'
+import GamePicker from '../components/GamePicker'
 
 const TABS = [
   { id: 'pending', label: 'À arbitrer' },
@@ -126,6 +127,18 @@ export default function AdminVideosPage() {
     act(() => attachRuleVideo(video.id, game.id, replace), video.id)
   }
 
+  // Jeu cherché dans tout le catalogue : le serveur dit si le jeu a déjà une vidéo, le remplacement se confirme alors.
+  const attachChosen = (video, game) => act(async () => {
+    try {
+      await attachRuleVideo(video.id, game.id, false)
+    } catch (e) {
+      if (e.status !== 409) throw e
+      const current = e.data?.current?.title ? ` (${e.data.current.title})` : ''
+      if (!confirm(`« ${game.name} » a déjà une vidéo${current}. La remplacer ? L’ancienne sera détachée.`)) throw e
+      await attachRuleVideo(video.id, game.id, true)
+    }
+  }, video.id)
+
   if (!totals && !error) return <Spinner />
 
   const empty = !loading && items.length === 0
@@ -178,6 +191,12 @@ export default function AdminVideosPage() {
                         </li>
                       ))}
                     </ul>
+                    <details className="max-w-xl">
+                      <summary className="inline-flex min-h-11 cursor-pointer items-center font-bold underline underline-offset-4">
+                        Chercher un autre jeu<span className="sr-only"> : {video.title}</span>
+                      </summary>
+                      <GamePicker value={null} onChange={(game) => game && attachChosen(video, game)} label={`Jeu de la vidéo « ${video.title} »`} />
+                    </details>
                     <div>
                       <button type="button" disabled={busy} onClick={() => act(() => ignoreRuleVideo(video.id), video.id)} className="btn bg-paper">
                         Ignorer<span className="sr-only"> : {video.title}</span>

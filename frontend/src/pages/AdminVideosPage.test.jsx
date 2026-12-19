@@ -3,8 +3,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import AdminVideosPage from './AdminVideosPage'
 
-vi.mock('../api', () => ({ getAdminVideos: vi.fn(), attachRuleVideo: vi.fn(), ignoreRuleVideo: vi.fn(), detachRuleVideo: vi.fn() }))
-import { attachRuleVideo, detachRuleVideo, getAdminVideos, ignoreRuleVideo } from '../api'
+vi.mock('../api', () => ({ getAdminVideos: vi.fn(), attachRuleVideo: vi.fn(), ignoreRuleVideo: vi.fn(), detachRuleVideo: vi.fn(), searchGames: vi.fn() }))
+import { attachRuleVideo, detachRuleVideo, getAdminVideos, ignoreRuleVideo, searchGames } from '../api'
 
 const file = () => ({
   pending: [{
@@ -74,5 +74,21 @@ describe('AdminVideosPage (F17)', () => {
     render(<AdminVideosPage />)
     await userEvent.click(await screen.findByRole('button', { name: /Rattacher à ce jeu\s*:\s*Azul$/ }))
     expect(await screen.findByText('Vidéo ou jeu introuvable.')).toBeInTheDocument()
+  })
+
+  it('rattache à un jeu cherché dans le catalogue, avec confirmation si le jeu a déjà une vidéo', async () => {
+    searchGames.mockResolvedValue([{ id: 40, name: 'Azul Duel' }])
+    attachRuleVideo.mockRejectedValueOnce(Object.assign(new Error('Ce jeu a déjà une vidéo'), { status: 409, data: { current: { id: 9, title: 'Ancienne' } } }))
+    const confirmer = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<AdminVideosPage />)
+
+    await userEvent.click((await screen.findAllByText(/^Chercher un autre jeu/))[0])
+    await userEvent.type(screen.getAllByRole('searchbox', { name: /Jeu de la vidéo/ })[0], 'duel')
+    await userEvent.click(await screen.findByRole('button', { name: /^Azul Duel/ }))
+
+    await waitFor(() => expect(attachRuleVideo).toHaveBeenLastCalledWith(5, 40, true))
+    expect(attachRuleVideo).toHaveBeenCalledWith(5, 40, false)
+    expect(confirmer.mock.calls[0][0]).toContain('Ancienne')
+    confirmer.mockRestore()
   })
 })
