@@ -1,6 +1,6 @@
 # TODO — À quoi on joue
 
-Feuille de route issue de l'audit du 2026-12-15, mise à jour le 2026-12-18.
+Feuille de route issue de l'audit du 2026-12-15, mise à jour le 2026-12-19.
 
 **Cible** : les membres de l'association Envie de Jouer, des consommateurs de jeux qui cherchent des conseils, des explications de règles et des idées (« ça, ce serait parfait pour toi », « super cadeau de Noël »). Il ne s'agit pas de concurrencer Ludokase : la gestion d'asso (tournois, JDR, wargame) reste hors périmètre.
 
@@ -22,9 +22,12 @@ Chaque chantier marqué *fiche* passe par `/specifier` avant le code (`rules/con
 
 ## 0. Mise en ligne et essai par les membres
 
-- [ ] **Intégrer `develop` dans `main`** : `main` s'arrête au 2026-12-16, il lui manque la notation des jeux (§10), la refonte des fiches et des cartes, et le nouvel accueil.
-- [ ] **Préproduction en ligne** : préparer le serveur (Traefik, secrets), puis poser `DEPLOIEMENT_STAGING=oui`.
-- [ ] **Poser les variables sur les serveurs** : `EDJ_URL` et `AQOJ_PARTAGE_SECRET` (§2), `YOUTUBE_API_KEY`, `LUDOCHRONO_PLAYLIST_ID` et `VIDEOS_SYNC_CRON` (§3) ; `docker compose restart worker` après chaque déploiement.
+- [ ] **Intégrer `develop` dans `main`** (`make merger`) : `main` s'arrête au 2026-12-16, il lui manque la notation des jeux (§10), la refonte des fiches et des cartes, l'accueil, le partage des envies et l'anti-robot ; puis tagger la version (skill `release`).
+- [ ] **Préproduction en ligne** : suivre la « Liste de mise en service » de `README.docker.md` (serveur, Traefik, clone, secrets, premier déploiement), puis poser `DEPLOIEMENT_STAGING=oui`. Production ensuite, `DEPLOIEMENT_PROD=oui` en dernier.
+- [ ] **Poser les variables sur les serveurs** : `ALTCHA_HMAC_SECRET` (**obligatoire**, sinon connexion et inscription sont refusées), `PUBLIC_URL`, `MAILER_DSN`, `ALERT_EMAIL`, `EDJ_URL` et `AQOJ_PARTAGE_SECRET` (§2), `YOUTUBE_API_KEY`, `LUDOCHRONO_PLAYLIST_ID` (§3) ; horaires `BGG_*_CRON` décalés en préproduction.
+- [ ] **Pages légales** : relire `frontend/src/legal.js` ; les `VITE_*` n'atteignent pas l'image de production (aucun `ARG` dans le `Dockerfile`). Décider : valeurs par défaut gardées, ou `ARG` à ajouter.
+- [ ] **Sauvegarde** : `BACKUP_REMOTE` et ligne de crontab pour `outils/sauvegarder.sh`, puis une restauration d'essai (`outils/tester-restauration.sh`) avant d'ouvrir aux membres.
+- [ ] **Scan sur téléphone** : l'essai se fait en HTTPS réel, donc dès la préproduction (§7).
 - [ ] **Faire tester par 5 à 10 membres** et recueillir leurs retours, surtout sur la taxonomie et le vocabulaire.
 
 ## 1. Taxonomie simplifiée — livré (F01 à F06)

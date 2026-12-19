@@ -40,7 +40,7 @@ URLs de dev : front `http://localhost:5173` (Vite, proxifie `/api`), API `https:
 - Ne jamais pousser `develop`, `main` ni une branche : donner la commande, l'utilisatrice pousse.
 
 ## Pages légales
-- Identité (association Envie de Jouer : RNA, SIRET, siège, présidente), hébergeur (Hostinger International Ltd., Larnaca) et contact : valeurs par défaut de `frontend/src/legal.js`, d'après `enviedejouer89.fr/mentions-legales`, surchargeables par `VITE_*` (`README.md`). E-mails transactionnels : Brevo, sous-traitant.
+- Identité (association Envie de Jouer : RNA, SIRET, siège, présidente), hébergeur (Hostinger International Ltd., Larnaca) et contact : valeurs par défaut de `frontend/src/legal.js`, d'après `enviedejouer89.fr/mentions-legales`, modifiables dans ce fichier (les `VITE_*` ne passent pas dans l'image de production, voir `README.md`). E-mails transactionnels : Brevo, sous-traitant.
 - `PrivacyPage.jsx` décrit des faits du code : durées (session 8 h / 30 j dans `JwtService`, limiteurs de débit, purge des jetons à 7 j et des `job_run` à 90 j) et journaux plafonnés (`x-journaux`). Toute modification de l'un met l'autre à jour, et la date `updated` des deux pages.
 
 ## Invariants

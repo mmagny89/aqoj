@@ -157,7 +157,7 @@ Explications sur le fonctionnement du site, des filtres de « À quoi on joue »
 
 ## Tâches planifiées
 
-Le service `worker` (planificateur Symfony, `app/src/Scheduler/MainSchedule.php`) exécute quatre tâches BGG et la revérification des adhésions chaque nuit, et une tâche de traduction toutes les dix minutes, heure de Paris.
+Le service `worker` (planificateur Symfony, `app/src/Scheduler/MainSchedule.php`) exécute quatre tâches BGG, la revérification des adhésions et la purge des recommandations chaque nuit, la synchronisation des vidéos chaque lundi et une tâche de traduction toutes les dix minutes, heure de Paris.
 Les horaires se changent par les variables `BGG_*_CRON` (voir « Variables d'environnement ») : la préproduction décale les siens,
 car elle partage le jeton BGG avec la production.
 Aucun appel BGG n'est fait pendant la requête d'un joueur, hormis trois exceptions bornées : l'import de sa collection, le premier enrichissement d'une fiche encore vide (un essai par jour et par jeu) et le repli de la recherche textuelle (mis en cache 24 h).
@@ -170,6 +170,8 @@ Une tâche qui échoue écrit sur le canal `messenger` ; en préproduction et en
 4h00  app:bgg:import-csv                    →  Import ZIP BGG si disponible
 */10  app:translate:descriptions            →  Traduction des descriptions (60 jeux au plus, 3 min au plus)
 0h30  app:membership:reverify               →  Revérification des adhésions auprès d'edj (F12)
+3h15  app:recommendations:purge             →  Purge des recommandations signées périmées
+lun 6h app:videos:sync                       →  Vidéos LudoChrono (F16, `VIDEOS_SYNC_CRON`)
 ```
 
 **Revérification des adhésions (F12, `app:membership:reverify`, 0 h 30, mode `adhesion` seulement)** : pour chaque compte `member` rattaché (hors administrateurs et dispensés) dont la fin de saison est passée ou tombe dans les 7 jours, appel `statut` d'edj avec le numéro seul. Adhésion à jour : la date de fin est repoussée. Sinon, le compte est marqué « adhésion expirée » quand la fin de saison est dépassée de plus de 7 jours (le temps du renouvellement côté association) ; avant, il reste actif. edj injoignable : l'exécution s'arrête, aucun compte n'est modifié, et la 3ᵉ nuit consécutive une alerte part à `ALERT_EMAIL`. Le passage est inscrit dans le journal des tâches (`job_run`, onglet Tâches de `/admin`) avec des compteurs seulement (vérifiés, prolongés, expirés, tolérés, en erreur), jamais un numéro ni une adresse. Aucun appel BGG : pas de `BggJobLock`. Après toute modification de `MainSchedule` : `docker compose restart worker`. À la main : `docker compose exec php php bin/console app:membership:reverify`.
@@ -398,6 +400,7 @@ Commité, sans secret. En préproduction et production, il est **remplacé** (pa
 | `PUBLIC_URL` | Adresse publique du site, pour les liens des e-mails (jamais déduite de l'en-tête Host) | `http://localhost:5173` | `https://<domaine>` |
 | `REGISTRATION_MODE` | Inscription : `adhesion` (numéro d'adhérent vérifié auprès d'edj, code en seconde voie), `code` (code obligatoire) ou `libre`. Vide refusé, valeur inconnue = `adhesion` | `libre` | `adhesion` |
 | `EDJ_URL` | Adresse du site d'edj (`https://<domaine>`), pour la vérification d'adhésion | *(vide)* | adresse d'edj |
+| `ALTCHA_HMAC_SECRET` | Secret de signature des défis anti-robot ALTCHA (connexion, inscription, mot de passe oublié). Vide hors production = désactivé ; **vide en production = tout est refusé** ; à tirer par environnement (`openssl rand -hex 32`) | défini par `compose.dev.yml` | `.env.prod.local` (obligatoire) |
 | `AQOJ_PARTAGE_SECRET` | Secret partagé avec edj (même valeur que côté edj), jamais committé ; absent ou `EDJ_URL` vide : vérification « momentanément impossible » | *(vide)* | `.env.prod.local` |
 | `BGG_*_CRON` | Horaires des quatre tâches BGG (heure de Paris) | 1 h, 2 h, 3 h, 4 h | décalés en préproduction |
 | `TRANSLATE_CRON` | Horaire de la traduction des descriptions | toutes les 10 min | idem |
@@ -426,7 +429,7 @@ L'image de production embarque le build statique du front (`frontend/dist` → `
 COMPOSE_FILE=compose.yml TARGET=prod docker compose build php
 ```
 
-Déploiement : `README.docker.md` (infrastructure) et `outils/` (déploiement, secrets). Les jobs de déploiement du workflow `.github/workflows/qualite.yml` ne s'activent qu'une fois posées les variables de dépôt `DEPLOIEMENT_PROD` (pour `main`) et `DEPLOIEMENT_STAGING` (pour `develop`), à `oui`. Le détail de ce qui se configure dans GitHub : `GITHUB.md`.
+**Mise en service : suivre la liste de `README.docker.md` (« Liste de mise en service »)**, dans l'ordre : variables obligatoires dont `ALTCHA_HMAC_SECRET`, Traefik, clone et secrets, premier déploiement, comptes, sauvegarde. Déploiement : `README.docker.md` (infrastructure) et `outils/` (déploiement, secrets). Les jobs de déploiement du workflow `.github/workflows/qualite.yml` ne s'activent qu'une fois posées les variables de dépôt `DEPLOIEMENT_PROD` (pour `main`) et `DEPLOIEMENT_STAGING` (pour `develop`), à `oui`. Le détail de ce qui se configure dans GitHub : `GITHUB.md`.
 
 ---
 
@@ -438,6 +441,4 @@ Qualité : `make qualite` (PHPStan, PHPUnit, ESLint, Vitest) ; la même chaîne 
 
 Les données de jeux viennent de [BoardGameGeek](https://boardgamegeek.com).
 
-Pages légales : l'éditeur, le contact et l'hébergeur s'affichent depuis `frontend/src/legal.js`, lu dans les variables de build
-`VITE_PUBLISHER_NAME`, `VITE_PUBLISHER_FORM`, `VITE_PUBLISHER_ADDRESS`, `VITE_PUBLISHER_ID` (RNA/SIRET), `VITE_PUBLICATION_DIRECTOR`, `VITE_CONTACT_EMAIL`, `VITE_HOST_NAME` et `VITE_HOST_ADDRESS` (valeurs par défaut : l'association Envie de Jouer, d'après enviedejouer89.fr/mentions-legales ; hébergeur Hostinger ; e-mails Brevo). Tant qu'elles manquent, les pages affichent
-« [à renseigner avant la mise en ligne] ». Par défaut : l'association, son hébergeur et son contact sont ceux de enviedejouer89.fr. Les journaux Docker sont plafonnés (`x-journaux` dans `compose.yml`, voir `README.docker.md`) ; la politique de confidentialité le décrit, à tenir à jour avec toute modification.
+Pages légales : l'éditeur, le contact et l'hébergeur s'affichent depuis `frontend/src/legal.js` (association Envie de Jouer, d'après enviedejouer89.fr/mentions-legales ; hébergeur Hostinger ; e-mails Brevo). Le fichier lit des variables de build `VITE_PUBLISHER_*`, `VITE_PUBLICATION_DIRECTOR`, `VITE_CONTACT_EMAIL`, `VITE_HOST_*` et `VITE_EDJ_SITE_URL`, mais **le `Dockerfile` de production ne les transmet pas** (aucun `ARG`) : l'image embarque les valeurs par défaut du fichier. Pour les changer, modifier `legal.js`, ou ajouter les `ARG`/`ENV` à l'étape `frontend_builder` puis les passer en `build.args`. À relire avant la mise en ligne. Les journaux Docker sont plafonnés (`x-journaux` dans `compose.yml`, voir `README.docker.md`) ; la politique de confidentialité le décrit, à tenir à jour avec toute modification.

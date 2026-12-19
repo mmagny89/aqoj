@@ -147,6 +147,30 @@ docker compose -f compose.yml -f compose.prod.yml --env-file .env.prod.local up 
 `RUN_MIGRATIONS=0` en production : mise a jour de schema jouee
 explicitement au deploiement, jamais au demarrage du conteneur.
 
+### Liste de mise en service
+
+Ordre à suivre pour un environnement neuf (préproduction d'abord, production ensuite). Cases à cocher, une par étape ;
+les détails sont dans les sections voisines et dans `GITHUB.md`.
+
+1. **Serveur** : Docker, réseau `traefik` en place, DNS du domaine pointé sur le serveur (`outils/diagnostic-traefik.sh` relève la configuration réelle de Traefik).
+2. **Clone** de la bonne branche (`develop` en PPD, `main` en production) avec une clé de déploiement en lecture seule.
+3. **Secrets** : `cp .env.<env>.local.dist .env.<env>.local`, puis `sh outils/renseigner-secrets.sh <env>`. Obligatoires, sans quoi `docker compose build` refuse de démarrer ou le site refuse d'agir :
+   - `APP_SECRET`, `JWT_SECRET`, `POSTGRES_PASSWORD`, `BGG_TOKEN`, `SERVER_NAME`, `PUBLIC_URL` (`https://<domaine>`, sans barre finale), `MAILER_DSN` et `MAILER_FROM`, `ALERT_EMAIL` ;
+   - **`ALTCHA_HMAC_SECRET`** (`openssl rand -hex 32`, un par environnement) : **vide en production, connexion, inscription et mot de passe oublié sont tous refusés** (échec fermé) ;
+   - `REGISTRATION_MODE=adhesion`, `EDJ_URL` et `AQOJ_PARTAGE_SECRET` (même valeur que côté edj) ; sans eux, la vérification d'adhésion répond « momentanément impossible » ;
+   - `YOUTUBE_API_KEY` et `LUDOCHRONO_PLAYLIST_ID` (facultatifs : vides, `app:videos:sync` s'arrête sans appel) ;
+   - en préproduction, des horaires `BGG_*_CRON` décalés de la production : les deux partagent le jeton BGG.
+4. **Pages légales** : relire `frontend/src/legal.js` (identité, hébergeur, contact), car les `VITE_*` n'atteignent pas l'image de production (`README.md`, « Production »).
+5. **Premier déploiement** : `docker compose -f compose.yml -f compose.<env>.yml --env-file .env.<env>.local up -d --build --wait`, puis `docker compose … exec php php bin/console doctrine:migrations:migrate -n` (`RUN_MIGRATIONS=0`). Le premier démarrage de `libretranslate` est lent (modèles à télécharger, jusqu'à 5 minutes).
+6. **Vérifier de l'extérieur** : `curl -sI https://<domaine>/` ; l'image porte la CSP (`'wasm-unsafe-eval'`) et la `Permissions-Policy` qui ouvre la caméra pour le scan, et le scan exige HTTPS.
+7. **Comptes et catalogue** : `app:user:admin <e-mail>` pour le premier administrateur, `app:invitation:create` pour les invitations ; catalogue par `app:import:catalogue` ou restauration d'une sauvegarde (`outils/sauvegarde-jeux.sh`, restauration en en-tête).
+8. **Planificateur** : `docker compose … logs worker` et `exec php php bin/console debug:scheduler` ; un redéploiement qui reconstruit l'image recrée le `worker`, sinon `docker compose … restart worker`.
+9. **Sauvegarde** planifiée et **restauration testée** (section « Sauvegardes »).
+10. **Déploiement continu** : `outils/installer-deploiement.sh`, secrets GitHub, puis variable `DEPLOIEMENT_STAGING` ou `DEPLOIEMENT_PROD` à `oui` en dernier (`GITHUB.md`).
+11. **Mails** : un e-mail de test (inscription ou mot de passe oublié) arrive bien, et l'alerte `ALERT_EMAIL` aussi.
+
+Avant la première mise en production, `develop` doit être intégré dans `main` (`make merger`) et le contrôle complet passé.
+
 ### Deploiement continu depuis GitHub
 
 Une fois le clone en place, poser les acces du deploiement automatique (cle
@@ -271,6 +295,26 @@ d'agence (ecart signale) : il s'ajoute aux services `php`, `worker`, `database`.
   `docker compose logs -f libretranslate` pour le service.
 - Premier `up` apres cette mise a jour : `docker compose up -d --build --wait` recree aussi `php` et `worker` pour qu'ils recoivent
   `LIBRETRANSLATE_URL` et `TRANSLATE_CRON`. **Ne pas le lancer pendant un enrichissement BGG en cours** (il le tue ; la reprise est sans perte).
+
+### Sauvegardes
+
+La base PostgreSQL porte tout ce qui n'est pas rejouable : comptes, ludothèques, notes, envies, parties. Le catalogue BGG se
+reconstruit par les tâches planifiées, mais lentement ; le sauvegarder évite des jours d'enrichissement. Les images viennent du CDN
+de BGG : rien à sauvegarder de ce côté.
+
+```sh
+sh outils/sauvegarder.sh prod                       # pg_dump -Fc dans sauvegardes/, vérifié, puis copié par rsync
+sh outils/tester-restauration.sh sauvegardes/<fichier>.dump   # restaure dans une base jetable et contrôle
+```
+
+- **`BACKUP_REMOTE` est obligatoire** en préproduction et en production (destination rsync hors du serveur, chiffrée au repos) ;
+  `BACKUP_KEEP_DAYS` règle la rétention locale (14 jours). À poser dans la crontab du serveur, jamais dans un fichier committé.
+  Le script ne se planifie pas seul : ajouter la ligne de `crontab` (une fois par nuit, après la fenêtre BGG de 1 h à 4 h).
+- La sauvegarde contient des données personnelles (RGPD, art. 32) : dossier en 700, fichiers en 600.
+- **Restaurer** une fois avant la mise en service, puis après chaque changement de version de PostgreSQL : une sauvegarde jamais relue n'est qu'une hypothèse.
+- Le volume `aqoj-<env>-libretranslate-models` n'a rien à sauvegarder : les modèles se retéléchargent.
+- En développement : `make sauvegarde` (base entière) et `make sauvegarde-jeux` (catalogue seul).
+- Un changement de version majeure de PostgreSQL ne relit pas l'ancien volume : `pg_dump -Fc`, recréer le volume, restaurer.
 
 ### Rotation des journaux
 
