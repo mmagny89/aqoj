@@ -92,7 +92,6 @@ function Account({ user, onLogout, collapsed = false }) {
 /* Rail du bureau, repliable en icônes seules ; le choix est gardé dans `localStorage` (`aqoj_rail_replie`). */
 function SideRail({ user, onLogout, collapsed, onToggle }) {
   return (
-    // Le rail défile (overflow) : la languette de repli est posée à côté, dans un conteneur collant, pour déborder sur sa bordure.
     <div className="sticky top-0 z-20 hidden h-dvh shrink-0 lg:block">
     <aside
       id="rail"
@@ -109,23 +108,23 @@ function SideRail({ user, onLogout, collapsed, onToggle }) {
         {/* Un animateur n'y voit que les jeux repères ; un administrateur, tout. */}
         {(user?.isAnimator || user?.isAdmin) && <RailLink to="/admin" label="Administration" Icon={ToolIcon} collapsed={collapsed} />}
         <Account user={user} onLogout={onLogout} collapsed={collapsed} />
+        {/* Repli du rail : en bas, après le compte, d'où il ne gêne ni la marque ni la navigation. */}
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={!collapsed}
+          aria-controls="rail"
+          aria-label={collapsed ? 'Déployer le menu' : 'Réduire le menu'}
+          title={collapsed ? 'Déployer le menu' : 'Réduire le menu'}
+          className={`group flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3.5 font-bold text-stone-600 hover:text-ink ${collapsed ? 'justify-center px-0' : ''}`}
+        >
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 border-ink/30 bg-paper shadow-sm group-hover:border-ink group-focus-visible:border-ink">
+            <CollapseIcon width={14} height={14} className={collapsed ? 'rotate-180' : ''} />
+          </span>
+          <span className={collapsed ? 'sr-only' : ''}>Réduire le menu</span>
+        </button>
       </div>
     </aside>
-      {/* Languette de repli : à cheval sur la bordure du rail, toujours au même endroit, sous la marque ;
-          44 px de zone cliquable pour un rond visible de 28 px. */}
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={!collapsed}
-        aria-controls="rail"
-        aria-label={collapsed ? 'Déployer le menu' : 'Réduire le menu'}
-        title={collapsed ? 'Déployer le menu' : 'Réduire le menu'}
-        className="group absolute top-24 -right-[22px] grid h-11 w-11 cursor-pointer place-items-center"
-      >
-        <span className="grid h-7 w-7 place-items-center rounded-full border-2 border-ink/30 bg-paper text-stone-600 shadow-sm group-hover:border-ink group-hover:text-ink group-focus-visible:border-ink">
-          <CollapseIcon width={14} height={14} className={collapsed ? 'rotate-180' : ''} />
-        </span>
-      </button>
     </div>
   )
 }
