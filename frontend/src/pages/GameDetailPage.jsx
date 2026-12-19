@@ -197,7 +197,6 @@ function GameDetail({ id }) {
   const [descExpanded,  setDescExpanded]  = useState(false)
   const [showOriginal,  setShowOriginal]  = useState(false)
   const [similarGames,  setSimilarGames]  = useState(null)
-  const [similarLimit,  setSimilarLimit]  = useState(5)
   const [similarLoading, setSimilarLoading] = useState(false)
 
   const [showSessionForm, setShowSessionForm] = useState(false)
@@ -213,22 +212,13 @@ function GameDetail({ id }) {
       .then(setGame)
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
-    // Chargement initial : 5 jeux similaires
+    // Les 10 jeux les plus proches, d'un seul coup : pas de « voir plus » qui change la liste.
     setSimilarLoading(true)
-    getSimilarGames(id, 5)
-      .then(data => { setSimilarGames(data); setSimilarLimit(5) })
+    getSimilarGames(id, 10)
+      .then(setSimilarGames)
       .catch(() => {})
       .finally(() => setSimilarLoading(false))
   }, [id])
-
-  const loadMoreSimilar = () => {
-    const newLimit = similarLimit + 5
-    setSimilarLoading(true)
-    getSimilarGames(id, newLimit)
-      .then(data => { setSimilarGames(data); setSimilarLimit(newLimit) })
-      .catch(() => {})
-      .finally(() => setSimilarLoading(false))
-  }
 
   const openSessionForm = () => {
     setShowSessionForm(true)
@@ -633,25 +623,6 @@ function GameDetail({ id }) {
                     similarity={sg.similarity}
                   />
                 ))}
-              </div>
-
-              {/* Bouton "Voir plus" */}
-              <div className="mt-4 text-center">
-                {similarLoading ? (
-                  <div className="inline-flex items-center gap-2 text-stone-400 text-sm">
-                    <div className="w-4 h-4 border-2 border-stone-200 border-t-amber-400 rounded-full animate-spin" />
-                    Chargement…
-                  </div>
-                ) : similarGames?.length === similarLimit ? (
-                  <button
-                    onClick={loadMoreSimilar}
-                    className="px-5 py-2 bg-stone-100 hover:bg-stone-200 text-stone-600 text-sm font-semibold rounded-xl transition-all"
-                  >
-                    Voir 5 de plus ↓
-                  </button>
-                ) : (
-                  <p className="text-xs text-stone-300">Tous les jeux similaires sont affichés</p>
-                )}
               </div>
             </>
           )}

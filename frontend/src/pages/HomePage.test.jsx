@@ -41,22 +41,15 @@ describe('HomePage', () => {
       const conseille = { id: 5, name: 'Jeu Conseillé', yearPublished: 2021, ratingBgg: 7.1, minPlayers: 2, maxPlayers: 5, playingTime: 40, complexity: 2 }
       const reco = { id: 11, game: conseille, authorName: 'Camille', note: 'À sortir dès jeudi', createdAt: '2026-12-15T10:00:00+01:00' }
 
-      it('F23-S10 : montre la signature et le mot, et « Écarter » retire la carte au clavier', async () => {
+      it('F23-S10 : montre la signature, sans mot ni bouton « Écarter »', async () => {
         getReceivedRecommendations.mockResolvedValue([reco])
         getHomeRecommendations.mockResolvedValue({ ...froid, hasHistory: true })
         render(<MemoryRouter><HomePage /></MemoryRouter>)
 
         expect(await screen.findByRole('heading', { name: 'L’asso vous conseille' })).toBeInTheDocument()
         expect(screen.getByText('Conseillé par Camille')).toBeInTheDocument()
-        expect(screen.getByText('À sortir dès jeudi')).toBeInTheDocument()
-
-        const ecarter = screen.getByRole('button', { name: /Écarter.*Jeu Conseillé/ })
-        ecarter.focus()
-        await userEvent.keyboard('{Enter}')
-
-        expect(dismissRecommendation).toHaveBeenCalledWith(11)
-        expect(screen.queryByText('Conseillé par Camille')).not.toBeInTheDocument()
-        expect(screen.queryByRole('heading', { name: 'L’asso vous conseille' })).not.toBeInTheDocument()
+        expect(screen.queryByText('À sortir dès jeudi')).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /Écarter/ })).not.toBeInTheDocument()
       })
 
       it('F23-S10 : rangée absente quand il n’y a rien, et jeu non répété dans les rangées suivantes', async () => {

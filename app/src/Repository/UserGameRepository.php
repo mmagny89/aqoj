@@ -48,7 +48,8 @@ class UserGameRepository
     {
         $row = $this->conn->fetchAssociative(
             'SELECT (SELECT rating FROM game_rating WHERE user_id = :u AND game_id = :g) AS member,
-                    (SELECT bgg_user_rating FROM user_game WHERE user_id = :u AND game_id = :g) AS imported',
+                    COALESCE((SELECT bgg_user_rating FROM user_game WHERE user_id = :u AND game_id = :g),
+                             (SELECT rating FROM bgg_rating WHERE user_id = :u AND game_id = :g)) AS imported',
             ['u' => $user->getId(), 'g' => $gameId],
         );
         $member = null !== $row['member'] ? (float) $row['member'] : null;
@@ -163,6 +164,25 @@ class UserGameRepository
                 'UPDATE user_game SET bgg_user_rating = ? WHERE user_id = ? AND game_id = ?',
                 [$rating, $user->getId(), $row['id']]
             );
+        }
+    }
+
+    /**
+     * Mémorise les notes BGG du joueur sur des jeux du catalogue (possédés ou non). Un jeu absent du catalogue est ignoré.
+     *
+     * @param array<string, float> $ratingsByBggId bggId => note
+     */
+    public function saveBggRatedGames(User $user, array $ratingsByBggId): void
+    {
+        foreach (array_chunk($ratingsByBggId, 500, true) as $chunk) {
+            foreach ($chunk as $bggId => $rating) {
+                $this->conn->executeStatement(
+                    'INSERT INTO bgg_rating (user_id, game_id, rating)
+                     SELECT ?, g.id, ? FROM game g WHERE g.bgg_id = ?
+                     ON CONFLICT (user_id, game_id) DO UPDATE SET rating = EXCLUDED.rating',
+                    [$user->getId(), $rating, (string) $bggId],
+                );
+            }
         }
     }
 

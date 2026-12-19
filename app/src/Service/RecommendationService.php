@@ -856,7 +856,7 @@ class RecommendationService
             $sim = $this->computeSimilarity($ref, $candidate);
             $rating = $this->bayesianRating($candidate->getRatingBgg(), $candidate->getUsersRated());
 
-            // Boost note pour départager les ex-aequo
+            // La similarité décide ; la note ne fait que départager les ex-aequo.
             $score = $sim * 100 + $rating * 0.5;
 
             $reason = $this->buildSimilarReason($ref, $candidate, $sim);
@@ -866,7 +866,7 @@ class RecommendationService
 
         // En dessous de 25 %, ce n'est plus « similaire » : mieux vaut en montrer moins.
         $scored = array_filter($scored, static fn ($r) => $r['similarity'] >= 25);
-        usort($scored, static fn ($a, $b) => $b['_score'] <=> $a['_score']);
+        usort($scored, static fn ($a, $b) => [$b['similarity'], $b['_score']] <=> [$a['similarity'], $a['_score']]);
 
         return \array_slice(
             array_map(static fn ($r) => ['game' => $r['game'], 'similarity' => $r['similarity'], 'reason' => $r['reason']], $scored),

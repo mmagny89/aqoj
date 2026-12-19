@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Repository\UserGameRepository;
 use App\Repository\GameRepository;
 use App\Service\RecommendationService;
 use Doctrine\DBAL\Connection;
@@ -155,7 +156,7 @@ class GameFeedbackController extends AbstractController
             $ratings[(string) $row['game_id']] = (float) $row['rating'];
         }
         $platform = [];
-        foreach ($connection->fetchAllAssociative('SELECT game_id, ROUND(AVG(rating), 1)::double precision AS average, COUNT(*) AS n FROM user_game_rating_effective GROUP BY game_id') as $row) {
+        foreach ($connection->fetchAllAssociative('SELECT game_id, ROUND(AVG(rating), 1)::double precision AS average, COUNT(*) AS n FROM user_game_rating_effective GROUP BY game_id HAVING COUNT(*) >= '.UserGameRepository::PLATFORM_RATING_MIN_VOTES) as $row) {
             $platform[(string) $row['game_id']] = ['average' => (float) $row['average'], 'count' => (int) $row['n']];
         }
 

@@ -167,6 +167,26 @@ class BggApiService
     }
 
     /**
+     * Notes données par un joueur sur BGG, possédés ou non (`rated=1`) : bggId => note de 1 à 10.
+     *
+     * @return array<string, float>
+     */
+    public function fetchRatedGames(string $username): array
+    {
+        $body = $this->request('/collection', ['username' => $username, 'rated' => 1, 'stats' => 1, 'excludesubtype' => 'boardgameexpansion'], 30, 5, 3);
+
+        $ratings = [];
+        foreach ($this->parseXml($body)->item as $item) {
+            $raw = (string) ($item->stats->rating['value'] ?? 'N/A');
+            if (is_numeric($raw) && (float) $raw >= 1) {
+                $ratings[(string) $item['objectid']] = (float) $raw;
+            }
+        }
+
+        return $ratings;
+    }
+
+    /**
      * Retourne les 50 BGG IDs de la Hot List (jeux tendance du moment).
      *
      * @return string[]

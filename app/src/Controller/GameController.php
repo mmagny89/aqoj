@@ -527,7 +527,7 @@ class GameController extends AbstractController
             return $this->json(['error' => 'Jeu introuvable'], 404);
         }
 
-        $limit = max(5, min(50, (int) $request->query->get('limit', 5)));
+        $limit = max(1, min(10, (int) $request->query->get('limit', 10)));
         $results = $recommendationService->findSimilar($game, $limit);
 
         return $this->json(array_map(static fn ($r) => [

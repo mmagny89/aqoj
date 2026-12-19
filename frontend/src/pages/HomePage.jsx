@@ -202,7 +202,7 @@ const ENTRIES = [
 export default function HomePage() {
   const { user, loading: authLoading } = useAuth()
   const feedback = useGameFeedback()
-  const [picksAll, removePick] = useAssociationPicks(!authLoading && !!user)
+  const [picksAll] = useAssociationPicks(!authLoading && !!user)
 
   // Suggestions sans filtre : le catalogue (nouveautés, époques) ; la ludothèque commune (ce que jouent les autres,
   // faciles à expliquer, oubliés) ; la ludothèque du membre (oubliés) ; ses envies.
@@ -327,7 +327,7 @@ export default function HomePage() {
         <>
           {noHistory && <HistoryInvite hasTastes={reco.declared?.length > 0} />}
 
-          <AssociationPicks items={picks} feedback={feedback} onDismiss={removePick} />
+          <AssociationPicks items={picks} feedback={feedback} />
 
           {recoLoading && (
             <p role="status" className="flex items-center justify-center gap-3 py-12 text-stone-600">

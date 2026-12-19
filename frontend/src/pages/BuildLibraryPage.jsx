@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getLibrarySuggestions, searchGames } from '../api'
 import GameCard from '../components/GameCard'
-import LikedGamesQuestionnaire from '../components/LikedGamesQuestionnaire'
 import SerialScanner from '../components/SerialScanner'
 import { ErrorMessage, Field } from '../components/forms'
 
@@ -106,8 +105,6 @@ export default function BuildLibraryPage() {
           {count} jeu{count > 1 ? 'x' : ''} dans ma ludothèque
         </p>
       </div>
-
-      <LikedGamesQuestionnaire />
 
       <SerialScanner ownedOf={ownedOf} onOwnedChange={changed} count={count} />
 
