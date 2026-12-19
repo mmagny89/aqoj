@@ -7,7 +7,6 @@ namespace App\Tests\Functional;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\HttpClient\MockHttpClient;
-use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class DescriptionTranslationTest extends ApiTestCase
 {
