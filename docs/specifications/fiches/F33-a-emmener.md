@@ -1,6 +1,6 @@
 # F33 — « À emmener » : les envies des autres sur mes jeux
 
-Statut : validée · Taille : M · Dépend de : F32
+Statut : livrée · Taille : M · Dépend de : F32
 
 ## Récit
 En tant que membre, je veux voir, parmi les jeux de ma ludothèque, ceux que d'autres membres aimeraient jouer, afin de savoir lesquels emmener.

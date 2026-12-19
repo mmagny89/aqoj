@@ -1,6 +1,6 @@
 # Cahier des charges — Voir les envies des autres membres (« À emmener »)
 
-Statut : validée · Fiches F32 à F33 · Backlog : `pilotage/backlog-envies.md` · Demande du 2026-12-19.
+Statut : livrée · Fiches F32 à F33 · Backlog : `pilotage/backlog-envies.md` · Demande du 2026-12-19.
 
 ## Problème
 Un membre qui va jouer avec d'autres ne sait pas quels jeux de sa ludothèque feraient plaisir. Les envies (« J'aimerais jouer », verdict `want_to_play` de `game_feedback`) sont privées : seul leur auteur les voit (« Mes envies de jeu »).

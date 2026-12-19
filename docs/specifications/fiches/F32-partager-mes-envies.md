@@ -1,6 +1,6 @@
 # F32 — Partager mes envies (réglage et API)
 
-Statut : validée · Taille : M · Dépend de : F00 · Cahier : `cahier-envies-a-emmener.md`
+Statut : livrée · Taille : M · Dépend de : F00 · Cahier : `cahier-envies-a-emmener.md`
 
 ## Récit
 En tant que membre, je veux choisir de montrer mes envies de jeu aux autres membres sous un nom de mon choix, afin qu'ils sachent quoi emmener ; et pouvoir arrêter à tout moment.
@@ -26,15 +26,15 @@ En tant que membre, je veux choisir de montrer mes envies de jeu aux autres memb
 ## Scénarios de test
 | ID | Angle | Étant donné · Quand · Alors | Niveau | Test |
 |---|---|---|---|---|
-| F32-S01 | Nominal | membre · PUT nom valide · GET → `enabled: true`, nom | F | |
-| F32-S02 | États | partage actif · DELETE · GET → `enabled: false`, envies intactes | F | |
-| F32-S03 | Limites | nom vide, 1 ou 31 caractères, e-mail, URL, octet NUL · 422 | F | |
-| F32-S04 | Rejeu | double PUT · une ligne, nom mis à jour | F | |
-| F32-S05 | Intégrité | doublon `user_id` en SQL refusé ; suppression du compte en cascade | B | |
-| F32-S06 | Abus | 121 écritures · 429 | F | |
-| F32-S07 | Droits | anonyme · 401 | F | |
-| F32-S08 | Données | réponses JSON sans e-mail ni id d'utilisateur ; rien de personnel dans les journaux | F | |
-| F32-S09 | Interface | case décochée par défaut, libellé, clavier, 390 px et bureau | UI | |
+| F32-S01 | Nominal | membre · PUT nom valide · GET → `enabled: true`, nom | F | WishSharingTest::testActiverPuisLireRendLeNom |
+| F32-S02 | États | partage actif · DELETE · GET → `enabled: false`, envies intactes | F | testDesactiverGardeLesEnvies |
+| F32-S03 | Limites | nom vide, 1 ou 31 caractères, e-mail, URL, octet NUL · 422 | F | testLesNomsInvalidesSontRefuses |
+| F32-S04 | Rejeu | double PUT · une ligne, nom mis à jour | F | testLeRejeuDuPutNeDoublePasEtMetLeNomAJour |
+| F32-S05 | Intégrité | doublon `user_id` en SQL refusé ; suppression du compte en cascade | B | testLaCleRefuseLeDoublonEtLaSuppressionDuCompteCascade |
+| F32-S06 | Abus | 121 écritures · 429 | F | testLe121eAppelDeLHeureRecoitUn429 |
+| F32-S07 | Droits | anonyme · 401 | F | testUnAnonymeRecoitUn401 |
+| F32-S08 | Données | réponses JSON sans e-mail ni id d'utilisateur ; rien de personnel dans les journaux | F | testLesReponsesNeContiennentNiEmailNiIdentifiant (journaux non testés) |
+| F32-S09 | Interface | case décochée par défaut, libellé, clavier, 390 px et bureau | UI | WishSharing.test.jsx ; 390 px vérifié en iframe sur /a-emmener |
 
 ## Hors périmètre
 - La page « À emmener » (F33) ; le partage par jeu.
