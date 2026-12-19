@@ -93,7 +93,7 @@ describe('LibraryPage : vos styles de jeu', () => {
     getLibrary.mockResolvedValue({ games: [], total: 230, hasMore: false, userRatings: {}, bggUsername: null })
     render(<MemoryRouter><LibraryPage /></MemoryRouter>)
 
-    expect(await screen.findByText('230 jeux')).toBeInTheDocument()
+    expect(await screen.findByText('230 jeux et extensions')).toBeInTheDocument()
     expect(screen.queryByText(/jeus/)).not.toBeInTheDocument()
   })
 
