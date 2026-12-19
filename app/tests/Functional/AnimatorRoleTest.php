@@ -118,10 +118,12 @@ final class AnimatorRoleTest extends ApiTestCase
         $moi = $this->call($client, 'GET', '/api/auth/me', token: $tokenA);
         self::assertTrue($moi['isAnimator']);
 
-        // Aucune réponse sur un autre membre : la liste des comptes (admin) ne porte pas le drapeau.
+        // Un autre membre : jamais dans `/api/auth/me` ; seule la liste des comptes (admin) le montre, pour la modération.
         $this->conn()->executeStatement('UPDATE app_user SET is_admin = TRUE WHERE email = ?', ['a@example.test']);
         $liste = $this->call($client, 'GET', '/api/admin/users', token: $tokenA);
-        self::assertStringNotContainsString('isAnimator', json_encode($liste, \JSON_THROW_ON_ERROR));
+        $parEmail = array_column($liste['items'], null, 'email');
+        self::assertFalse($parEmail['b@example.test']['isAnimator']);
+        self::assertTrue($parEmail['a@example.test']['isAnimator']);
     }
 
     // F13-S07

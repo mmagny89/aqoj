@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
 final class OnboardingTest extends ApiTestCase
 {
@@ -33,6 +34,7 @@ final class OnboardingTest extends ApiTestCase
     {
         $token = $this->compteNeuf('sans-nom@example.test');
         $client = static::getClient();
+        self::assertInstanceOf(KernelBrowser::class, $client);
 
         $this->call($client, 'POST', '/api/user/onboarding', [], $token);
         self::assertResponseStatusCodeSame(422);

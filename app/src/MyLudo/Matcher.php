@@ -60,8 +60,8 @@ final class Matcher
      * (« En eaux troubles » pour « Scène de crime 3: En Eaux Troubles »). Un jeu dont la partie après « : » ou « - »
      * égale le titre est proposé, jamais choisi d'office. Titres trop courts écartés : trop de faux amis.
      *
-     * @param list<array<string, mixed>>  $result
-     * @param array<int, list<string>>    $keysByRow
+     * @param list<array<string, mixed>> $result
+     * @param array<int, list<string>>   $keysByRow
      *
      * @return list<array<string, mixed>>
      */
@@ -140,10 +140,10 @@ final class Matcher
     /**
      * Propose, aux lignes encore sans rien, les jeux dont l'une des clés `$columns` égale une de leurs clés de titre.
      *
-     * @param list<array<string, mixed>>       $result
-     * @param array<int, list<string>>         $keysByRow
-     * @param list<array<string, mixed>>       $found
-     * @param list<string>                     $columns
+     * @param list<array<string, mixed>> $result
+     * @param array<int, list<string>>   $keysByRow
+     * @param list<array<string, mixed>> $found
+     * @param list<string>               $columns
      *
      * @return list<array<string, mixed>>
      */
