@@ -21,6 +21,9 @@ abstract class ApiTestCase extends WebTestCase
         // Les compteurs de limitation (tentatives de connexion, inscriptions) ne doivent pas déborder d'un test à l'autre.
         static::bootKernel();
         static::getContainer()->get('cache.rate_limiter')->clear();
+        // Idem pour le cache applicatif (profil de goûts par identifiant de membre) : la base repart de zéro à chaque
+        // suite, donc des identifiants reviennent, et un profil gardé par une exécution précédente fausserait celle-ci.
+        static::getContainer()->get('cache.app')->clear();
         static::ensureKernelShutdown();
     }
 
