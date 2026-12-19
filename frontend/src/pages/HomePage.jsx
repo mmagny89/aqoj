@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getForgottenGems, getHomeRecommendations, getTonightRecommendations, getWishlist } from '../api'
+import WishSharing from '../components/WishSharing'
 import GameCard from '../components/GameCard'
 import AssociationPicks, { useAssociationPicks } from '../components/AssociationPicks'
 import { FeedbackNotice } from '../components/GameFeedback'
@@ -268,6 +269,7 @@ export default function HomePage() {
   const mineTabs = [
     wished.length > 0 && { id: 'envies', label: `Mes envies de jeu (${wished.length})`, content: (
       <>
+        <WishSharing />
         <p className="mb-4 mt-0 text-stone-600">Les jeux que vous aimeriez jouer. Une partie enregistrée sur un jeu le retire de cette liste.</p>
         <Carousel items={wished} label="Mes envies de jeu" feedback={feedback} />
       </>

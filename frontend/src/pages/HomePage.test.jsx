@@ -8,7 +8,7 @@ import { clearGameFeedback, dismissRecommendation, getForgottenGems, getReceived
 
 const auth = vi.hoisted(() => ({ user: null }))
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: auth.user, loading: false }) }))
-vi.mock('../api', () => ({ getHomeRecommendations: vi.fn(), getForgottenGems: vi.fn(), getTonightRecommendations: vi.fn(), setGameFeedback: vi.fn(), clearGameFeedback: vi.fn(), getWishlist: vi.fn(), getReceivedRecommendations: vi.fn(), dismissRecommendation: vi.fn() }))
+vi.mock('../api', () => ({ getHomeRecommendations: vi.fn(), getForgottenGems: vi.fn(), getTonightRecommendations: vi.fn(), setGameFeedback: vi.fn(), clearGameFeedback: vi.fn(), getWishlist: vi.fn(), getReceivedRecommendations: vi.fn(), dismissRecommendation: vi.fn(), getWishSharing: vi.fn(() => Promise.resolve({ enabled: false, displayName: null })), putWishSharing: vi.fn(), deleteWishSharing: vi.fn() }))
 
 describe('HomePage', () => {
   beforeEach(() => {

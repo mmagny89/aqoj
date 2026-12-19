@@ -201,6 +201,10 @@ export const getTonightRecommendations = ({ players, maxTime, scope, difficulty 
 export const setGameFeedback = (id, verdict) => request(`/games/${id}/feedback`, { method: 'PUT', body: JSON.stringify({ verdict }) })
 // Jeux que le joueur aimerait jouer ([{ game, why, feedback }]) ; une partie enregistrée sur un jeu le retire.
 export const getWishlist = () => request('/user/wishlist')
+// Partage de mes envies (F32) : { enabled, displayName } ; PUT { displayName } active ou renomme, DELETE (204) coupe.
+export const getWishSharing = () => request('/user/wish-sharing')
+export const putWishSharing = (displayName) => request('/user/wish-sharing', { method: 'PUT', body: JSON.stringify({ displayName }) })
+export const deleteWishSharing = () => request('/user/wish-sharing', { method: 'DELETE' })
 // Tous les votes du joueur ([{ game, verdict, source, votedAt }]), dernier d'abord.
 export const getFeedbackHistory = () => request('/user/feedback')
 // Possession et retours du membre sur tous ses jeux ({ owned: [id], verdicts: { id: verdict } }), chargés une fois.

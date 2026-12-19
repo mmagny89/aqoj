@@ -63,6 +63,11 @@ framework:
             policy: sliding_window
             limit: 120
             interval: '1 hour'
+        # Partage de mes envies (F32) : 120 écritures par heure et par membre, activations, noms et retraits confondus.
+        wish_sharing_write:
+            policy: sliding_window
+            limit: 120
+            interval: '1 hour'
         # Saisie de parties : 120 par heure et par membre (une soirée en compte une poignée), contre le remplissage de la base.
         session_write:
             policy: sliding_window

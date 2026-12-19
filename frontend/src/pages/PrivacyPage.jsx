@@ -4,7 +4,7 @@ import { publisher, host, mailer } from '../legal'
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Politique de confidentialité" updated="18 décembre 2026">
+    <LegalPage title="Politique de confidentialité" updated="19 décembre 2026">
       <LegalSection title="Qui est responsable">
         <p>
           {publisher.name}, {publisher.form}, éditrice du site (siège : {publisher.address}). Contact pour toute question
@@ -47,6 +47,14 @@ export default function PrivacyPage() {
             l'animateur ne sert qu'à retrouver votre compte : elle n'est ni enregistrée ni écrite dans nos journaux, et
             l'animateur ne sait pas si elle correspond à un compte. Si vous êtes animateur, vos envois (jeu, signature, mot,
             date) sont conservés 60 jours et vous ne voyez jamais qui les a reçus.
+          </li>
+          <li>
+            Le partage de vos envies de jeu, si vous l'activez : la case « Montrer mes envies aux autres membres » est décochée par
+            défaut. En la cochant, vous consentez à ce que le nom que vous saisissez (jamais déduit de votre e-mail ni de votre
+            compte BoardGameGeek) soit affiché aux autres membres dont l'accès est actif, à côté des jeux de leur propre ludothèque
+            que vous aimeriez jouer. Rien d'autre n'est montré : ni votre e-mail, ni la liste de vos envies sur des jeux qu'ils
+            n'ont pas. Vous retirez ce consentement en un clic, en décochant la case : vos envies restent chez vous, seule leur
+            visibilité disparaît. Le partage est supprimé avec votre compte.
           </li>
           <li>Vos préférences, calculées à partir de votre ludothèque pour les recommandations.</li>
           <li>Vos retours sur les propositions (« pas intéressé », « déjà joué, bof », « j’aimerais jouer », « j’ai joué, et j’aime ») : le jeu concerné et votre choix, pour affiner vos suggestions ; vous pouvez les annuler, et ils disparaissent avec votre compte.</li>
