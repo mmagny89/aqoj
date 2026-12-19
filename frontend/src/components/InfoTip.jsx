@@ -4,7 +4,7 @@ import { HelpIcon } from './icons'
 /* Pastille « i » qui porte une explication au lieu d'un paragraphe permanent : survol, focus ou clic/toucher l'ouvrent,
    Échap ou un clic ailleurs la ferment. `children` est le texte ; `label` le nom accessible du bouton. La bulle est
    décalée pour rester dans l'écran (téléphone). Un texte indispensable à une tâche ne va pas ici : il reste affiché. */
-export default function InfoTip({ children, label = 'Plus d’informations', className = '' }) {
+export default function InfoTip({ children, label = 'Plus d’informations', className = '', align = 'start' }) {
   const [open, setOpen] = useState(false)
   const [pinned, setPinned] = useState(false)
   const tipId = useId()
@@ -47,7 +47,7 @@ export default function InfoTip({ children, label = 'Plus d’informations', cla
       </button>
       {open && (
         <span ref={tipRef} id={tipId} role="tooltip"
-          className="absolute left-0 top-full z-30 mt-1 w-max max-w-72 rounded-xl border-[3px] border-ink bg-paper px-3 py-2 text-sm leading-snug text-ink shadow-token-sm">
+          className={`absolute ${align === 'end' ? 'right-0' : 'left-0'} top-full z-30 mt-1 w-max max-w-72 rounded-xl border-[3px] border-ink bg-paper px-3 py-2 text-sm leading-snug text-ink shadow-token-sm`}>
           {children}
         </span>
       )}

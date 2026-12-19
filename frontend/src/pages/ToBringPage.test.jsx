@@ -49,15 +49,15 @@ describe('ToBringPage (F33)', () => {
     getWishSharing.mockResolvedValue({ enabled: false, displayName: null })
     ouvrir()
 
-    expect(await screen.findByText('Envies non partagées')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Régler dans Mon compte' })).toHaveAttribute('href', '/compte#profil')
+    expect(await screen.findByText('Vos envies ne sont pas partagées')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Régler' })).toHaveAttribute('href', '/compte#profil')
   })
 
   it('F33-S10 : quand je partage déjà, une ligne d’état avec mon nom', async () => {
     getToBring.mockResolvedValue([])
     ouvrir()
 
-    expect(await screen.findByText('Envies visibles sous le nom « Moi »')).toBeInTheDocument()
-    expect(screen.queryByText('Envies non partagées')).toBeNull()
+    expect(await screen.findByText('Vos envies sont visibles sous le nom « Moi »')).toBeInTheDocument()
+    expect(screen.queryByText('Vos envies ne sont pas partagées')).toBeNull()
   })
 })

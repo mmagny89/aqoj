@@ -177,13 +177,17 @@ function DiscoverTabs({ id: section, title, intro, tabs }) {
     <section aria-labelledby={`titre-${section}`} className="flex flex-col gap-2">
       <h2 id={`titre-${section}`} className="text-2xl sm:text-3xl">{title}</h2>
       {intro && <p className="m-0 text-stone-600">{intro}</p>}
-      <div role="tablist" aria-label={title} className="tab-list mb-3 mt-2">
-        {tabs.map(({ id, label }) => (
-          <button key={id} type="button" role="tab" id={`onglet-${section}-${id}`} aria-selected={current.id === id} aria-controls={`panneau-${section}`}
-            onClick={() => setActive(id)} className="tab">
-            {label}
-          </button>
-        ))}
+      <div className="relative mb-3 mt-2">
+        <div role="tablist" aria-label={title} className="tab-list">
+          {tabs.map(({ id, label }) => (
+            <button key={id} type="button" role="tab" id={`onglet-${section}-${id}`} aria-selected={current.id === id} aria-controls={`panneau-${section}`}
+              onClick={() => setActive(id)} className="tab">
+              {label}
+            </button>
+          ))}
+        </div>
+        {/* L'explication de l'onglet affiché vit au bout du filet, pas dans le contenu. */}
+        {current.hint && <InfoTip className="absolute bottom-0 right-0" align="end" label={`À propos de « ${current.label} »`}>{current.hint}</InfoTip>}
       </div>
       <div id={`panneau-${section}`} role="tabpanel" aria-labelledby={`onglet-${section}-${current.id}`}>
         {current.content}
@@ -268,18 +272,14 @@ export default function HomePage() {
   const showInvite = !recoLoading && reco !== null && !noHistory && !(reco.declared?.length > 0)
 
   const mineTabs = [
-    wished.length > 0 && { id: 'envies', label: `Mes envies de jeu (${wished.length})`, content: (
+    wished.length > 0 && { id: 'envies', label: `Mes envies de jeu (${wished.length})`, hint: 'Les jeux que vous aimeriez jouer. Une partie enregistrée sur un jeu le retire de cette liste.', content: (
       <>
         <WishSharing compact />
-        <InfoTip className="mb-2" label="À propos de mes envies">Les jeux que vous aimeriez jouer. Une partie enregistrée sur un jeu le retire de cette liste.</InfoTip>
         <Carousel items={wished} label="Mes envies de jeu" feedback={feedback} />
       </>
     ) },
-    own.length > 0 && { id: 'oublies', label: 'À ressortir', content: (
-      <>
-        <InfoTip className="mb-2" label="À propos de « À ressortir »">Des jeux de votre ludothèque que vous n’avez pas joués depuis un moment.</InfoTip>
-        <Carousel items={own} label="À ressortir de ma ludothèque" />
-      </>
+    own.length > 0 && { id: 'oublies', label: 'À ressortir', hint: 'Des jeux de votre ludothèque que vous n’avez pas joués depuis un moment.', content: (
+      <Carousel items={own} label="À ressortir de ma ludothèque" />
     ) },
   ].filter(Boolean)
 
@@ -290,11 +290,8 @@ export default function HomePage() {
   ].filter(Boolean)
 
   const discoverTabs = [
-    recentList.length > 0 && { id: 'nouveautes', label: 'Nouveautés pour vous', content: (
-      <>
-        <InfoTip className="mb-2" label="À propos des nouveautés">Dix nouveautés parmi les plus suivies sur BGG, sorties récemment ou à paraître, qui ne sont pas dans votre ludothèque.</InfoTip>
-        <Carousel items={recentList} label="Nouveautés pour vous" feedback={feedback} />
-      </>
+    recentList.length > 0 && { id: 'nouveautes', label: 'Nouveautés pour vous', hint: 'Dix nouveautés parmi les plus suivies sur BGG, sorties récemment ou à paraître, qui ne sont pas dans votre ludothèque.', content: (
+      <Carousel items={recentList} label="Nouveautés pour vous" feedback={feedback} />
     ) },
     Object.keys(byDecade).length > 0 && { id: 'epoque', label: 'Par époque', content: <DecadeTabs byDecade={byDecade} feedback={feedback} /> },
   ].filter(Boolean)
