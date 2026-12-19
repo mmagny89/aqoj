@@ -164,6 +164,8 @@ services:
       LT_LOAD_ONLY: en,fr
       LT_UPDATE_MODELS: "true"
       LT_DISABLE_WEB_UI: "true"
+      # Un seul fil : sur 1 vCPU, plusieurs fils ne vont pas plus vite et saturent le site.
+      LT_THREADS: 1
       # Une description fait au plus 2 000 caractères (BggApiService) ; le client la découpe par paragraphes.
       LT_CHAR_LIMIT: 3000
     volumes:
