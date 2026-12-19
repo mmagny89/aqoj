@@ -28,6 +28,13 @@ framework:
             policy: sliding_window
             limit: 20
             interval: '15 minutes'
+        # Essais de connexion sur un même compte, toutes adresses confondues : 50 par quart d'heure. Le plafond par
+        # adresse seul laisserait un réseau d'adresses deviner un mot de passe ; celui-ci est assez haut pour qu'un
+        # tiers ne verrouille pas durablement un membre.
+        login_account:
+            policy: sliding_window
+            limit: 50
+            interval: '15 minutes'
         register:
             policy: sliding_window
             limit: 5
@@ -78,6 +85,27 @@ framework:
             policy: sliding_window
             limit: 20
             interval: '1 day'
+        # Import de la collection BGG : chaque appel retient un worker FrankenPHP pendant les appels à BGG ; 6 par heure et par membre.
+        bgg_import:
+            policy: sliding_window
+            limit: 6
+            interval: '1 hour'
+        # Analyse d'un export MyLudo (ludothèque ou parties) : un rapprochement du catalogue entier à chaque appel ; 30 par heure et par membre.
+        myludo_analyze:
+            policy: sliding_window
+            limit: 30
+            interval: '1 hour'
+        # Retours sur une proposition (« pas intéressé », « bof », ...) : 240 écritures par heure et par membre.
+        feedback_write:
+            policy: sliding_window
+            limit: 240
+            interval: '1 hour'
+        # Premier enrichissement d'une fiche depuis BGG à l'ouverture de la fiche : 30 par heure et par membre ; au-delà, la fiche
+        # s'affiche telle quelle et le planificateur la complète.
+        game_enrichment:
+            policy: sliding_window
+            limit: 30
+            interval: '1 hour'
         # Mot de l'asso (F15) : 120 écritures par heure et par animateur, enregistrements et suppressions confondus.
         association_note_write:
             policy: sliding_window

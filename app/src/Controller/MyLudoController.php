@@ -16,6 +16,7 @@ use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -25,13 +26,19 @@ use Symfony\Component\Routing\Attribute\Route;
 class MyLudoController extends AbstractController
 {
     use CurrentUser;
+    use TooManyRequests;
 
     private const MAX_CSV_BYTES = 3_000_000;
     private const MAX_ROWS = 3000;
 
     #[Route('/api/myludo/analyze', name: 'api_myludo_analyze', methods: ['POST'])]
-    public function analyze(Request $request, CsvParser $parser, Matcher $matcher, LinkMemory $memory): JsonResponse
+    public function analyze(Request $request, CsvParser $parser, Matcher $matcher, LinkMemory $memory, RateLimiterFactoryInterface $myludoAnalyzeLimiter): JsonResponse
     {
+        // Chaque analyse rapproche le fichier du catalogue entier : plafonné par membre, avant tout travail.
+        $limit = $myludoAnalyzeLimiter->create((string) ($this->appUser()?->getId() ?? $request->getClientIp()))->consume();
+        if (!$limit->isAccepted()) {
+            return $this->tooManyRequests($limit, 'Trop d\'analyses en peu de temps. Réessayez dans quelques minutes.');
+        }
         $body = json_decode($request->getContent(), true);
         $csv = \is_array($body) ? ($body['csv'] ?? null) : null;
         $target = \is_array($body) ? ($body['target'] ?? 'me') : 'me';

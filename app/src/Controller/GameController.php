@@ -370,6 +370,8 @@ class GameController extends AbstractController
         ExplainerRepository $explainers,
         AssociationRecommendationRepository $recommendations,
         Connection $db,
+        Request $request,
+        RateLimiterFactoryInterface $gameEnrichmentLimiter,
     ): JsonResponse {
         $game = $repository->find($id);
 
@@ -377,10 +379,14 @@ class GameController extends AbstractController
             return $this->json(['error' => 'Jeu introuvable'], 404);
         }
 
-        // Premier enrichissement d'une fiche encore vide (un essai par jour au plus) ; le resync périodique est au cron.
-        $enrichmentService->enrichIfNeeded($game);
-
         $user = $this->appUser();
+
+        // Premier enrichissement d'une fiche encore vide (un essai par jour au plus) ; le resync périodique est au cron.
+        // Plafonné par membre (ou par adresse pour un visiteur) : au-delà, la fiche s'affiche telle quelle et le worker la complète.
+        if ($enrichmentService->needsEnrichment($game)
+            && $gameEnrichmentLimiter->create((string) ($user?->getId() ?? $request->getClientIp()))->consume()->isAccepted()) {
+            $enrichmentService->enrichIfNeeded($game);
+        }
 
         // Un membre qui ouvre la fiche d'un jeu non encore traduit le note « demandé » et reçoit l'anglais tout de
         // suite : la traduction passe par le worker (de nuit, ces jeux en premier), jamais pendant la requête, pour

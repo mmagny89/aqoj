@@ -12,6 +12,7 @@ use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -22,14 +23,20 @@ use Symfony\Component\Routing\Attribute\Route;
 class MyLudoPlaysController extends AbstractController
 {
     use CurrentUser;
+    use TooManyRequests;
 
     private const MAX_CSV_BYTES = 3_000_000;
     private const MAX_PLAYS = 10_000;
     private const CHUNK = 500;
 
     #[Route('/api/myludo/plays/analyze', name: 'api_myludo_plays_analyze', methods: ['POST'])]
-    public function analyze(Request $request, PlaysParser $parser, Matcher $matcher, Connection $conn, LinkMemory $memory): JsonResponse
+    public function analyze(Request $request, PlaysParser $parser, Matcher $matcher, Connection $conn, LinkMemory $memory, RateLimiterFactoryInterface $myludoAnalyzeLimiter): JsonResponse
     {
+        // Chaque analyse rapproche le fichier du catalogue entier : plafonné par membre, avant tout travail.
+        $limit = $myludoAnalyzeLimiter->create((string) ($this->appUser()?->getId() ?? $request->getClientIp()))->consume();
+        if (!$limit->isAccepted()) {
+            return $this->tooManyRequests($limit, 'Trop d\'analyses en peu de temps. Réessayez dans quelques minutes.');
+        }
         $plays = $this->readPlays($request, $parser, $error);
         if (null === $plays) {
             return $error;

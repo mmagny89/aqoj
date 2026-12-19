@@ -13,6 +13,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -26,15 +27,20 @@ use Symfony\Component\Routing\Attribute\Route;
 class GameFeedbackController extends AbstractController
 {
     use CurrentUser;
+    use TooManyRequests;
 
     public const VERDICTS = ['not_interested', 'played_meh', 'want_to_play', 'played_liked'];
 
     #[Route('/api/games/{id}/feedback', name: 'api_game_feedback_put', requirements: ['id' => '\d+'], methods: ['PUT'])]
-    public function put(int $id, Request $request, Connection $connection, ProfileCache $profileCache): JsonResponse
+    public function put(int $id, Request $request, Connection $connection, ProfileCache $profileCache, RateLimiterFactoryInterface $feedbackWriteLimiter): JsonResponse
     {
         $user = $this->appUser();
         if (!$user) {
             return $this->json(['error' => 'Authentification requise.'], 401);
+        }
+        $limit = $feedbackWriteLimiter->create((string) $user->getId())->consume();
+        if (!$limit->isAccepted()) {
+            return $this->tooManyRequests($limit, 'Trop de retours enregistrés en peu de temps. Réessayez dans quelques minutes.');
         }
 
         $data = json_decode($request->getContent(), true);
@@ -179,11 +185,15 @@ class GameFeedbackController extends AbstractController
 
     /** Annule le retour : le jeu peut de nouveau être proposé. Sans effet s'il n'y en avait pas. */
     #[Route('/api/games/{id}/feedback', name: 'api_game_feedback_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
-    public function delete(int $id, Connection $connection, ProfileCache $profileCache): Response
+    public function delete(int $id, Connection $connection, ProfileCache $profileCache, RateLimiterFactoryInterface $feedbackWriteLimiter): Response|JsonResponse
     {
         $user = $this->appUser();
         if (!$user) {
             return $this->json(['error' => 'Authentification requise.'], 401);
+        }
+        $limit = $feedbackWriteLimiter->create((string) $user->getId())->consume();
+        if (!$limit->isAccepted()) {
+            return $this->tooManyRequests($limit, 'Trop de retours enregistrés en peu de temps. Réessayez dans quelques minutes.');
         }
 
         $connection->executeStatement('DELETE FROM game_feedback WHERE user_id = ? AND game_id = ?', [$user->getId(), $id]);

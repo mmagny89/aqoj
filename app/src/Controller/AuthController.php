@@ -256,6 +256,7 @@ class AuthController extends AbstractController
         JwtService $jwt,
         RateLimiterFactoryInterface $loginLimiter,
         RateLimiterFactoryInterface $loginIpLimiter,
+        RateLimiterFactoryInterface $loginAccountLimiter,
         Captcha $captcha,
     ): JsonResponse {
         $data = json_decode($request->getContent(), true);
@@ -267,8 +268,12 @@ class AuthController extends AbstractController
         $ip = $request->getClientIp() ?? 'inconnue';
         $limit = $loginIpLimiter->create($ip)->consume();
         $limitPair = $loginLimiter->create($ip.'|'.$email)->consume();
-        if (!$limit->isAccepted() || !$limitPair->isAccepted()) {
-            return $this->tooManyAttempts($limitPair->isAccepted() ? $limit : $limitPair);
+        // Plafond par compte, toutes adresses confondues : un réseau d'adresses ne contourne pas les deux autres.
+        $limitAccount = $loginAccountLimiter->create('compte-'.sha1($email))->consume();
+        foreach ([$limit, $limitPair, $limitAccount] as $refused) {
+            if (!$refused->isAccepted()) {
+                return $this->tooManyAttempts($refused);
+            }
         }
 
         // Après les limiteurs : un robot refusé par le captcha consomme quand même ses essais.

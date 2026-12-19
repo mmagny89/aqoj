@@ -28,12 +28,7 @@ class GameEnrichmentService
      */
     public function enrichIfNeeded(Game $game): void
     {
-        if ('bgg_csv' !== $game->getSource() && [] !== $game->getMechanics()) {
-            return;
-        }
-
-        $lastAttempt = $game->getLastFetchAttemptAt();
-        if (null !== $lastAttempt && $lastAttempt > new \DateTimeImmutable('-1 day')) {
+        if (!$this->needsEnrichment($game)) {
             return;
         }
 
@@ -49,6 +44,18 @@ class GameEnrichmentService
         }
 
         $this->em->flush();
+    }
+
+    /** Vrai si l'ouverture de la fiche déclencherait un appel à BGG : fiche encore vide et pas d'essai depuis un jour. */
+    public function needsEnrichment(Game $game): bool
+    {
+        if ('bgg_csv' !== $game->getSource() && [] !== $game->getMechanics()) {
+            return false;
+        }
+
+        $lastAttempt = $game->getLastFetchAttemptAt();
+
+        return null === $lastAttempt || $lastAttempt <= new \DateTimeImmutable('-1 day');
     }
 
     public function hydrate(Game $game, array $data): Game

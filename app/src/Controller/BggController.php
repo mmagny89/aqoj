@@ -15,11 +15,13 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 class BggController extends AbstractController
 {
     use CurrentUser;
+    use TooManyRequests;
 
     private const MAX_SYNC_ENRICH = 100;
 
@@ -33,10 +35,16 @@ class BggController extends AbstractController
         UserGameRepository $userGameRepository,
         UserPreferenceService $prefService,
         AssociationGameRepository $associationGames,
+        RateLimiterFactoryInterface $bggImportLimiter,
     ): JsonResponse {
         $user = $this->appUser();
         if (!$user) {
             return $this->json(['error' => 'Authentification requise.'], 401);
+        }
+        // Chaque import retient un worker pendant les appels à BGG : plafonné par membre.
+        $limit = $bggImportLimiter->create((string) $user->getId())->consume();
+        if (!$limit->isAccepted()) {
+            return $this->tooManyRequests($limit, 'Trop d\'imports BGG en peu de temps. Réessayez dans quelques minutes.');
         }
 
         $data = json_decode($request->getContent(), true);
