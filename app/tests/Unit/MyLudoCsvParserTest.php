@@ -33,6 +33,14 @@ final class MyLudoCsvParserTest extends TestCase
         self::assertSame([0, 1, 2], array_column($rows, 'index'));
     }
 
+    public function testRefuseUnExportDePartiesDansLImportDeLaLudotheque(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('export de parties');
+
+        (new CsvParser())->parse("ID;Titre;Édition;Type;Date;Lieu;Joueurs\n92398;\"Under the Leaves\";2025;basegame;2026-10-25;Maison;\"Moi (39)\"\n");
+    }
+
     public function testAccepteUnBomEtUnEnTeteSansApostrophe(): void
     {
         $rows = (new CsvParser())->parse("\xEF\xBB\xBFID;Titre;Édition;Type\n5;Lama;2019;basegame\n");
