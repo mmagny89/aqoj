@@ -36,18 +36,19 @@ describe('HomePage', () => {
       getTonightRecommendations.mockResolvedValue({ easy: [], popular: [] })
     })
 
-    // F23-S10 : rangée « L'asso vous conseille » (signature, mot, « Écarter » au clavier, dédoublonnage, absente si vide)
-    describe('L’asso vous conseille (F23)', () => {
+    // F23-S10 : rangée « Envie de Jouer vous conseille » (signature, mot, « Écarter » au clavier, dédoublonnage, absente si vide)
+    describe('Envie de Jouer vous conseille (F23)', () => {
       const conseille = { id: 5, name: 'Jeu Conseillé', yearPublished: 2021, ratingBgg: 7.1, minPlayers: 2, maxPlayers: 5, playingTime: 40, complexity: 2 }
       const reco = { id: 11, game: conseille, authorName: 'Camille', note: 'À sortir dès jeudi', createdAt: '2026-12-15T10:00:00+01:00' }
 
-      it('F23-S10 : montre la signature, sans mot ni bouton « Écarter »', async () => {
+      it('F23-S10 : montre la carte du jeu, sans signature, sans mot ni bouton « Écarter »', async () => {
         getReceivedRecommendations.mockResolvedValue([reco])
         getHomeRecommendations.mockResolvedValue({ ...froid, hasHistory: true })
         render(<MemoryRouter><HomePage /></MemoryRouter>)
 
-        expect(await screen.findByRole('heading', { name: 'L’asso vous conseille' })).toBeInTheDocument()
-        expect(screen.getByText('Conseillé par Camille')).toBeInTheDocument()
+        expect(await screen.findByRole('heading', { name: 'Envie de Jouer vous conseille' })).toBeInTheDocument()
+        expect(screen.queryByText(/Conseillé par/)).not.toBeInTheDocument()
+        expect(screen.getByRole('link', { name: 'Jeu Conseillé' })).toBeInTheDocument()
         expect(screen.queryByText('À sortir dès jeudi')).not.toBeInTheDocument()
         expect(screen.queryByRole('button', { name: /Écarter/ })).not.toBeInTheDocument()
       })
@@ -56,13 +57,13 @@ describe('HomePage', () => {
         getHomeRecommendations.mockResolvedValue({ ...froid, hasHistory: true })
         const { unmount } = render(<MemoryRouter><HomePage /></MemoryRouter>)
         expect(await screen.findByRole('tab', { name: 'Nouveautés pour vous' })).toBeInTheDocument()
-        expect(screen.queryByRole('heading', { name: 'L’asso vous conseille' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('heading', { name: 'Envie de Jouer vous conseille' })).not.toBeInTheDocument()
         unmount()
 
         getReceivedRecommendations.mockResolvedValue([reco])
         getTonightRecommendations.mockResolvedValue({ easy: [], popular: [{ game: conseille, reason: '' }] })
         render(<MemoryRouter><HomePage /></MemoryRouter>)
-        expect(await screen.findByText('Conseillé par Camille')).toBeInTheDocument()
+        expect(await screen.findByRole('heading', { name: 'Envie de Jouer vous conseille' })).toBeInTheDocument()
         await waitFor(() => expect(getTonightRecommendations).toHaveBeenCalled())
         expect(screen.getAllByRole('link', { name: 'Jeu Conseillé' })).toHaveLength(1)
       })
@@ -72,12 +73,12 @@ describe('HomePage', () => {
         getHomeRecommendations.mockResolvedValue({ ...froid, hasHistory: true })
         setGameFeedback.mockResolvedValue({})
         render(<MemoryRouter><HomePage /></MemoryRouter>)
-        await screen.findByText('Conseillé par Camille')
+        await screen.findByRole('heading', { name: 'Envie de Jouer vous conseille' })
 
         await userEvent.click(await menuAction('Jeu Conseillé', 'Pas intéressé'))
 
         expect(setGameFeedback).toHaveBeenCalledWith(5, 'not_interested')
-        expect(screen.queryByText('Conseillé par Camille')).not.toBeInTheDocument()
+        expect(screen.queryByRole('heading', { name: 'Envie de Jouer vous conseille' })).not.toBeInTheDocument()
       })
     })
 
@@ -196,7 +197,8 @@ describe('HomePage', () => {
       expect(within(raccourcis).queryByRole('link', { name: /On joue à plusieurs/ })).not.toBeInTheDocument()
       expect(within(raccourcis).getByRole('link', { name: /À quoi on joue/ })).toHaveAttribute('href', '/recommander')
       expect(within(raccourcis).getByRole('link', { name: /Ma ludothèque/ })).toHaveAttribute('href', '/ludotheque')
-      expect(within(raccourcis).getByRole('link', { name: /Scanner une boîte/ })).toHaveAttribute('href', '/scanner')
+      expect(within(raccourcis).getByRole('link', { name: /À emmener/ })).toHaveAttribute('href', '/a-emmener')
+      expect(within(raccourcis).queryByRole('link', { name: /Scanner une boîte/ })).not.toBeInTheDocument()
       expect(screen.queryByRole('link', { name: /Choisir pour ce soir/ })).not.toBeInTheDocument()
     })
   })

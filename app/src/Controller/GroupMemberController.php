@@ -58,24 +58,36 @@ class GroupMemberController extends AbstractController
         }
 
         $payload = json_decode($request->getContent(), true);
-        $payload = \is_array($payload) ? $payload : [];
-        $raw = $payload['displayName'] ?? null;
-        $refusedListing = $payload['refused'] ?? false;
-        if (!\is_bool($refusedListing) || (null !== $raw && !\is_string($raw))) {
+        $refusedListing = \is_array($payload) ? ($payload['refused'] ?? false) : false;
+        if (!\is_bool($refusedListing)) {
             return $this->json(['error' => 'Réglage invalide.'], 422);
         }
 
-        $name = null;
-        if (null !== $raw && '' !== trim($raw)) {
-            $name = ExplainerController::cleanName($raw);
-            if (null === $name) {
-                return $this->json(['error' => 'Le nom affiché doit compter de 2 à 30 caractères, sans adresse e-mail ni lien.'], 422);
-            }
-        }
-
-        $members->saveProfile($user->getId(), $name, $refusedListing);
+        $members->saveRefused($user->getId(), $refusedListing);
 
         return $this->json($members->profile($user->getId()));
+    }
+
+    #[Route('/api/user/display-name', name: 'api_user_display_name_put', methods: ['PUT'])]
+    public function saveName(Request $request, GroupMemberRepository $members, RateLimiterFactoryInterface $groupMembersLimiter): JsonResponse
+    {
+        $user = $this->appUser();
+        if (!$user) {
+            return $this->json(['error' => 'Authentification requise.'], 401);
+        }
+        if ($refused = $this->limited($groupMembersLimiter, $user->getId())) {
+            return $refused;
+        }
+
+        $payload = json_decode($request->getContent(), true);
+        $name = ExplainerController::cleanName(\is_array($payload) ? ($payload['displayName'] ?? null) : null);
+        if (null === $name) {
+            return $this->json(['error' => \sprintf('Le nom affiché doit compter de %d à %d caractères, sans adresse e-mail ni lien.', ExplainerController::NAME_MIN, ExplainerController::NAME_MAX)], 422);
+        }
+
+        $members->saveDisplayName($user->getId(), $name);
+
+        return $this->json(['displayName' => $name]);
     }
 
     private function limited(RateLimiterFactoryInterface $factory, int $userId): ?JsonResponse

@@ -116,3 +116,21 @@ export const LinkIcon = (props) => (
 export const UnlinkIcon = (props) => (
   <svg {...base} {...props}><path d="M9 15l-2 2a3 3 0 0 1-4.2-4.2l3-3a3 3 0 0 1 4.2 0M15 9l2-2a3 3 0 0 1 4.2 4.2l-3 3a3 3 0 0 1-4.2 0M3 3l18 18" /></svg>
 )
+export const PlayersIcon = (props) => (
+  <svg {...base} {...props}><circle cx="9" cy="8" r="3.2" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.3a6.5 6.5 0 0 1 3.5 5.7" /></svg>
+)
+export const ClockIcon = (props) => (
+  <svg {...base} {...props}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+)
+export const PencilIcon = (props) => (
+  <svg {...base} {...props}><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z" /><path d="M14 7l3 3" /></svg>
+)
+export const ExternalIcon = (props) => (
+  <svg {...base} {...props}><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
+)
+export const CalendarIcon = (props) => (
+  <svg {...base} {...props}><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+)
+export const ExtensionIcon = (props) => (
+  <svg {...base} {...props}><rect x="3.5" y="3.5" width="17" height="17" rx="3" /><path d="M12 8v8M8 12h8" /></svg>
+)

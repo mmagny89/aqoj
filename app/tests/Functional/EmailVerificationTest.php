@@ -17,7 +17,7 @@ final class EmailVerificationTest extends ApiTestCase
     {
         $client = static::createClient();
 
-        $reponse = $this->call($client, 'POST', '/api/auth/register', ['email' => 'nouveau@example.test', 'password' => self::PASSWORD]);
+        $reponse = $this->call($client, 'POST', '/api/auth/register', ['email' => 'nouveau@example.test', 'password' => self::PASSWORD, 'displayName' => 'Camille']);
 
         self::assertResponseStatusCodeSame(201);
         self::assertTrue($reponse['verificationRequired']);
@@ -30,7 +30,7 @@ final class EmailVerificationTest extends ApiTestCase
     public function testTantQueLAdresseNEstPasConfirmeeLaConnexionEstRefusee(): void
     {
         $client = static::createClient();
-        $this->call($client, 'POST', '/api/auth/register', ['email' => 'attente@example.test', 'password' => self::PASSWORD]);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => 'attente@example.test', 'password' => self::PASSWORD, 'displayName' => 'Camille']);
 
         $refus = $this->call($client, 'POST', '/api/auth/login', ['email' => 'attente@example.test', 'password' => self::PASSWORD]);
         self::assertResponseStatusCodeSame(403);
@@ -45,7 +45,7 @@ final class EmailVerificationTest extends ApiTestCase
     public function testLeLienConfirmeLAdresseOuvreLaSessionEtNeServQuUneFois(): void
     {
         $client = static::createClient();
-        $this->call($client, 'POST', '/api/auth/register', ['email' => 'lien@example.test', 'password' => self::PASSWORD]);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => 'lien@example.test', 'password' => self::PASSWORD, 'displayName' => 'Camille']);
         $jeton = $this->jetonDuMail();
 
         $ouvert = $this->call($client, 'POST', '/api/auth/verify-email', ['token' => $jeton]);
@@ -63,7 +63,7 @@ final class EmailVerificationTest extends ApiTestCase
     public function testUnLienInconnuOuExpireEstRefuse(): void
     {
         $client = static::createClient();
-        $this->call($client, 'POST', '/api/auth/register', ['email' => 'expire@example.test', 'password' => self::PASSWORD]);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => 'expire@example.test', 'password' => self::PASSWORD, 'displayName' => 'Camille']);
         $jeton = $this->jetonDuMail();
 
         $this->call($client, 'POST', '/api/auth/verify-email', ['token' => 'nimportequoi']);
@@ -77,7 +77,7 @@ final class EmailVerificationTest extends ApiTestCase
     public function testUnJetonDeConfirmationNeReinitialiseJamaisUnMotDePasse(): void
     {
         $client = static::createClient();
-        $this->call($client, 'POST', '/api/auth/register', ['email' => 'croise@example.test', 'password' => self::PASSWORD]);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => 'croise@example.test', 'password' => self::PASSWORD, 'displayName' => 'Camille']);
         $jeton = $this->jetonDuMail();
 
         $this->call($client, 'POST', '/api/auth/reset-password', ['token' => $jeton, 'password' => 'pirate-mot-de-passe']);
@@ -88,7 +88,7 @@ final class EmailVerificationTest extends ApiTestCase
     public function testLeRenvoiRepondLaMemeChoseEtNEnvoieQuAuxComptesNonConfirmes(): void
     {
         $client = static::createClient();
-        $this->call($client, 'POST', '/api/auth/register', ['email' => 'renvoi@example.test', 'password' => self::PASSWORD]);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => 'renvoi@example.test', 'password' => self::PASSWORD, 'displayName' => 'Camille']);
         $premier = $this->jetonDuMail();
 
         $attente = $this->call($client, 'POST', '/api/auth/resend-verification', ['email' => 'renvoi@example.test']);
@@ -114,7 +114,7 @@ final class EmailVerificationTest extends ApiTestCase
     public function testReinitialiserSonMotDePasseConfirmeAussiLAdresse(): void
     {
         $client = static::createClient();
-        $this->call($client, 'POST', '/api/auth/register', ['email' => 'oubli@example.test', 'password' => self::PASSWORD]);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => 'oubli@example.test', 'password' => self::PASSWORD, 'displayName' => 'Camille']);
         $this->call($client, 'POST', '/api/auth/forgot-password', ['email' => 'oubli@example.test']);
         $jeton = $this->jetonDuMail();
 
@@ -128,7 +128,7 @@ final class EmailVerificationTest extends ApiTestCase
     public function testUnJetonDeSessionDUnCompteNonConfirmeNOuvreRien(): void
     {
         $client = static::createClient();
-        $this->call($client, 'POST', '/api/auth/register', ['email' => 'fantome@example.test', 'password' => self::PASSWORD]);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => 'fantome@example.test', 'password' => self::PASSWORD, 'displayName' => 'Camille']);
         $jeton = $this->jetonDuMail();
         $session = $this->call($client, 'POST', '/api/auth/verify-email', ['token' => $jeton])['token'];
         static::getContainer()->get(Connection::class)->executeStatement("UPDATE app_user SET email_verified_at = NULL WHERE email = 'fantome@example.test'");
@@ -141,8 +141,8 @@ final class EmailVerificationTest extends ApiTestCase
     public function testLaPurgeSupprimeLesComptesJamaisConfirmesAnciens(): void
     {
         $client = static::createClient();
-        $this->call($client, 'POST', '/api/auth/register', ['email' => 'ancien@example.test', 'password' => self::PASSWORD]);
-        $this->call($client, 'POST', '/api/auth/register', ['email' => 'recent@example.test', 'password' => self::PASSWORD]);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => 'ancien@example.test', 'password' => self::PASSWORD, 'displayName' => 'Camille']);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => 'recent@example.test', 'password' => self::PASSWORD, 'displayName' => 'Camille']);
         $connexion = static::getContainer()->get(Connection::class);
         $connexion->executeStatement("UPDATE app_user SET created_at = NOW() - INTERVAL '20 days' WHERE email = 'ancien@example.test'");
 

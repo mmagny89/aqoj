@@ -16,9 +16,10 @@ final class WishSharingTest extends ApiTestCase
         $client = static::createClient();
         $token = $this->register($client, 'wish-s01@example.test');
         $avant = $this->call($client, 'GET', '/api/user/wish-sharing', null, $token);
-        self::assertSame(['enabled' => false, 'displayName' => null], $avant);
+        self::assertFalse($avant['enabled']);
 
-        $this->call($client, 'PUT', '/api/user/wish-sharing', ['displayName' => '  Alice   D. '], $token);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => '  Alice   D. '], $token);
+        $this->call($client, 'PUT', '/api/user/wish-sharing', null, $token);
         self::assertResponseStatusCodeSame(200);
 
         self::assertSame(['enabled' => true, 'displayName' => 'Alice D.'], $this->call($client, 'GET', '/api/user/wish-sharing', null, $token));
@@ -35,7 +36,8 @@ final class WishSharingTest extends ApiTestCase
             "INSERT INTO game_feedback (user_id, game_id, verdict) VALUES ((SELECT id FROM app_user WHERE email = 'wish-s02@example.test'), ?, 'want_to_play')",
             [$jeu],
         );
-        $this->call($client, 'PUT', '/api/user/wish-sharing', ['displayName' => 'Alice'], $token);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Alice'], $token);
+        $this->call($client, 'PUT', '/api/user/wish-sharing', null, $token);
 
         $this->call($client, 'DELETE', '/api/user/wish-sharing', null, $token);
 
@@ -53,7 +55,7 @@ final class WishSharingTest extends ApiTestCase
 
         $refuses = ['vide' => '', 'un caractère' => 'A', '31 caractères' => str_repeat('a', 31), 'e-mail' => 'moi@example.com', 'lien' => 'https://exemple.fr', 'octet NUL' => "Al\u{0}ice", 'absent' => null];
         foreach ($refuses as $cas => $nom) {
-            $this->call($client, 'PUT', '/api/user/wish-sharing', ['displayName' => $nom], $token);
+            $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => $nom], $token);
             self::assertResponseStatusCodeSame(422, $cas);
         }
         self::assertSame(0, $this->lignes('wish-s03@example.test'));
@@ -66,8 +68,10 @@ final class WishSharingTest extends ApiTestCase
         $client = static::createClient();
         $token = $this->register($client, 'wish-s04@example.test');
 
-        $this->call($client, 'PUT', '/api/user/wish-sharing', ['displayName' => 'Alice'], $token);
-        $this->call($client, 'PUT', '/api/user/wish-sharing', ['displayName' => 'Alice B.'], $token);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Alice'], $token);
+        $this->call($client, 'PUT', '/api/user/wish-sharing', null, $token);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Alice B.'], $token);
+        $this->call($client, 'PUT', '/api/user/wish-sharing', null, $token);
 
         self::assertSame(1, $this->lignes('wish-s04@example.test'));
         self::assertSame('Alice B.', $this->call($client, 'GET', '/api/user/wish-sharing', null, $token)['displayName']);
@@ -105,7 +109,8 @@ final class WishSharingTest extends ApiTestCase
             $this->call($client, 0 === $i % 2 ? 'DELETE' : 'PUT', '/api/user/wish-sharing', ['displayName' => 'Dana'], $token);
             self::assertLessThan(300, $client->getResponse()->getStatusCode(), "appel $i");
         }
-        $this->call($client, 'PUT', '/api/user/wish-sharing', ['displayName' => 'Dana'], $token);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Dana'], $token);
+        $this->call($client, 'PUT', '/api/user/wish-sharing', null, $token);
 
         self::assertResponseStatusCodeSame(429);
         self::assertNotEmpty($client->getResponse()->headers->get('Retry-After'));
@@ -126,16 +131,11 @@ final class WishSharingTest extends ApiTestCase
     {
         $client = static::createClient();
         $token = $this->register($client, 'wish-s08@example.test');
-        $jeu = $this->jeu('Zzwish S08');
-        $conn = static::getContainer()->get(Connection::class);
-        $conn->executeStatement(
-            "INSERT INTO explainer (user_id, game_id, display_name) VALUES ((SELECT id FROM app_user WHERE email = 'wish-s08@example.test'), ?, 'Pat')",
-            [$jeu],
-        );
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Pat'], $token);
 
         $lue = $this->call($client, 'GET', '/api/user/wish-sharing', null, $token);
         self::assertSame(['enabled' => false, 'displayName' => 'Pat'], $lue);
-        $this->call($client, 'PUT', '/api/user/wish-sharing', ['displayName' => 'Pat'], $token);
+        $this->call($client, 'PUT', '/api/user/wish-sharing', null, $token);
         $corps = $client->getResponse()->getContent();
 
         self::assertStringNotContainsString('wish-s08', $corps);

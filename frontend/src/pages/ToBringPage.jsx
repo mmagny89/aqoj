@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getToBring } from '../api'
 import GameCard from '../components/GameCard'
-import WishSharing from '../components/WishSharing'
 import { ErrorMessage } from '../components/forms'
 import { PageHeader } from '../components/AdminUi'
 
@@ -12,6 +11,12 @@ export function wishersLine({ names = [], others = 0 }) {
   const list = names.join(', ')
   if (others > 0) return `${list} et ${others} autre${others > 1 ? 's' : ''}`
   return list
+}
+
+/* « Alice a envie d'y jouer » / « Alice, Bob et 2 autres ont envie d'y jouer ». */
+export function wishersSentence(wishers) {
+  const { names = [], others = 0 } = wishers
+  return `${wishersLine(wishers)} ${names.length + others > 1 ? 'ont' : 'a'} envie d’y jouer`
 }
 
 export default function ToBringPage() {
@@ -46,15 +51,13 @@ export default function ToBringPage() {
       {items !== null && items.length > 0 && (
         <ul aria-label="Jeux à emmener" className="m-0 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {items.map(({ game, wishers }) => (
-            <li key={game.id} className="flex flex-col gap-2">
-              <GameCard game={game} />
-              <p className="m-0 text-sm font-bold">Souhaité par {wishersLine(wishers)}</p>
+            <li key={game.id}>
+              <GameCard game={game} banner={wishersSentence(wishers)} />
             </li>
           ))}
         </ul>
       )}
 
-      <WishSharing compact />
     </div>
   )
 }

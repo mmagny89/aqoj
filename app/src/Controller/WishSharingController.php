@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Repository\ExplainerRepository;
 use App\Repository\WishSharingRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -22,17 +21,15 @@ class WishSharingController extends AbstractController
     use CurrentUser;
 
     #[Route('/api/user/wish-sharing', name: 'api_user_wish_sharing_get', methods: ['GET'])]
-    public function get(WishSharingRepository $sharing, ExplainerRepository $explainers): JsonResponse
+    public function get(WishSharingRepository $sharing): JsonResponse
     {
         $user = $this->appUser();
         if (!$user) {
             return $this->json(['error' => 'Authentification requise.'], 401);
         }
 
-        $active = $sharing->activeName($user);
-
-        // Désactivé, le nom est pré-rempli avec le dernier utilisé en F18.
-        return $this->json(['enabled' => null !== $active, 'displayName' => $active ?? $explainers->lastDisplayName($user)]);
+        // Le nom est celui du compte (Mon compte) ; sans nom, le partage ne peut pas être activé.
+        return $this->json(['enabled' => $sharing->isEnabled($user), 'displayName' => $user->getDisplayName()]);
     }
 
     #[Route('/api/user/wish-sharing', name: 'api_user_wish_sharing_put', methods: ['PUT'])]
@@ -49,15 +46,13 @@ class WishSharingController extends AbstractController
             return $tooMany;
         }
 
-        $payload = json_decode($request->getContent(), true);
-        $name = ExplainerController::cleanName(\is_array($payload) ? ($payload['displayName'] ?? null) : null);
-        if (null === $name) {
-            return $this->json(['error' => \sprintf('Le nom affiché doit compter de %d à %d caractères, sans adresse e-mail ni lien.', ExplainerController::NAME_MIN, ExplainerController::NAME_MAX)], 422);
+        if (null === $user->getDisplayName()) {
+            return $this->json(['error' => 'Renseignez d’abord votre nom affiché dans Mon compte.', 'code' => 'display_name_required'], 422);
         }
 
-        $sharing->enable($user, $name);
+        $sharing->enable($user);
 
-        return $this->json(['enabled' => true, 'displayName' => $name]);
+        return $this->json(['enabled' => true, 'displayName' => $user->getDisplayName()]);
     }
 
     #[Route('/api/user/wish-sharing', name: 'api_user_wish_sharing_delete', methods: ['DELETE'])]

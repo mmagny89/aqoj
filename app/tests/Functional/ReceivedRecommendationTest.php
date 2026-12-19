@@ -42,7 +42,9 @@ final class ReceivedRecommendationTest extends ApiTestCase
 
     private function envoyer(KernelBrowser $client, string $token, int $jeu, string $mot = 'À essayer !', string $nom = 'Camille'): void
     {
-        $this->call($client, 'POST', '/api/recommendations', ['gameId' => $jeu, 'authorName' => $nom, 'note' => $mot], $token);
+        // La signature est le nom affiché du compte.
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => $nom], $token);
+        $this->call($client, 'POST', '/api/recommendations', ['gameId' => $jeu, 'note' => $mot], $token);
         self::assertResponseStatusCodeSame(204);
     }
 

@@ -19,7 +19,7 @@ describe('AccountPage', () => {
     vi.clearAllMocks()
     localStorage.setItem('aqoj_token', 'jeton-actuel')
     getUserPreferences.mockResolvedValue(null)
-    getFeedbackHistory.mockResolvedValue([])
+    getFeedbackHistory.mockResolvedValue({ items: [], total: 0, counts: {} })
   })
 
   it('demande le mot de passe avant de supprimer, puis déconnecte', async () => {
@@ -155,10 +155,20 @@ describe('AccountPage', () => {
 
   describe('mes votes', () => {
     const vote = (id, name, verdict, source = 'user') => ({ game: { id, name }, verdict, source, votedAt: '2026-11-01T10:00:00' })
+    // Réponse de l'API : la page, le total et le décompte par verdict (le filtre part au serveur).
+    const page = (items) => {
+      const counts = { not_interested: 0, played_meh: 0, want_to_play: 0, played_liked: 0 }
+      items.forEach(v => { counts[v.verdict] += 1 })
+      return (params = {}) => Promise.resolve({
+        items: params.verdict ? items.filter(v => v.verdict === params.verdict) : items,
+        total: params.verdict ? counts[params.verdict] : items.length,
+        counts,
+      })
+    }
 
     it('liste les votes, filtrables par type', async () => {
-      getFeedbackHistory.mockResolvedValue([vote(1, 'Azul', 'played_liked'), vote(2, 'Risk', 'not_interested')])
-      renderPage()
+      getFeedbackHistory.mockImplementation(page([vote(1, 'Azul', 'played_liked'), vote(2, 'Risk', 'not_interested')]))
+      renderPage('#votes')
 
       expect(await screen.findByRole('link', { name: 'Azul' })).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Risk' })).toBeInTheDocument()
@@ -168,9 +178,9 @@ describe('AccountPage', () => {
     })
 
     it('change un vote', async () => {
-      getFeedbackHistory.mockResolvedValue([vote(1, 'Azul', 'played_liked')])
+      getFeedbackHistory.mockImplementation(page([vote(1, 'Azul', 'played_liked')]))
       setGameFeedback.mockResolvedValue({})
-      renderPage()
+      renderPage('#votes')
 
       await userEvent.click(await screen.findByRole('button', { name: 'J’aimerais jouer : Azul' }))
 
@@ -179,9 +189,9 @@ describe('AccountPage', () => {
     })
 
     it('annule un vote : la ligne disparaît', async () => {
-      getFeedbackHistory.mockResolvedValue([vote(1, 'Azul', 'played_liked')])
+      getFeedbackHistory.mockImplementation(page([vote(1, 'Azul', 'played_liked')]))
       clearGameFeedback.mockResolvedValue(null)
-      renderPage()
+      renderPage('#votes')
 
       await userEvent.click(await screen.findByRole('button', { name: 'J’ai joué, et j’aime : Azul' }))
 
@@ -190,8 +200,8 @@ describe('AccountPage', () => {
     })
 
     it('signale un vote déduit des parties', async () => {
-      getFeedbackHistory.mockResolvedValue([vote(1, 'Azul', 'played_liked', 'auto')])
-      renderPage()
+      getFeedbackHistory.mockImplementation(page([vote(1, 'Azul', 'played_liked', 'auto')]))
+      renderPage('#votes')
 
       expect(await screen.findByText(/déduit de vos parties/)).toBeInTheDocument()
     })

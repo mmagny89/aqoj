@@ -8,15 +8,16 @@ import VoteHistory from '../components/VoteHistory'
 import ImportBggTab from '../components/ImportBggTab'
 import GroupProfileForm from '../components/GroupProfileForm'
 import WishSharing from '../components/WishSharing'
+import DisplayNameForm from '../components/DisplayNameForm'
 
 const TABS = [
-  { id: 'votes', label: 'Mes votes' },
-  { id: 'gouts', label: 'Mes goûts' },
-  { id: 'bgg', label: 'Compte BGG' },
   { id: 'profil', label: 'Profil et sécurité' },
+  { id: 'gouts', label: 'Mes goûts' },
+  { id: 'votes', label: 'Mes votes' },
+  { id: 'bgg', label: 'Compte BGG' },
   { id: 'donnees', label: 'Mes données' },
 ]
-const tabFromHash = (hash) => TABS.find(t => `#${t.id}` === hash)?.id ?? 'votes'
+const tabFromHash = (hash) => TABS.find(t => `#${t.id}` === hash)?.id ?? 'profil'
 
 export default function AccountPage() {
   const { user, login, logout } = useAuth()
@@ -162,6 +163,8 @@ export default function AccountPage() {
         )}
         {tab === 'profil' && (
           <>
+      <DisplayNameForm />
+
       <section className="panel flex flex-col gap-3 p-5 sm:p-6" aria-labelledby="titre-adherent">
         <h2 id="titre-adherent" className="text-2xl">Mon numéro d'adhérent</h2>
         {user?.membershipNumber && (
@@ -177,10 +180,7 @@ export default function AccountPage() {
 
       <GroupProfileForm />
 
-      <section className="flex flex-col gap-2" aria-labelledby="titre-partage-envies">
-        <h2 id="titre-partage-envies" className="text-2xl">Partager mes envies de jeu</h2>
-        <WishSharing />
-      </section>
+      <WishSharing />
 
       <section className="panel flex flex-col gap-3 p-5 sm:p-6" aria-labelledby="titre-mdp">
         <h2 id="titre-mdp" className="text-2xl">Changer mon mot de passe</h2>

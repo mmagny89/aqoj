@@ -24,7 +24,7 @@ final class InvitationTest extends ApiTestCase
         $this->requireCode(true);
         $client = static::createClient();
 
-        $reponse = $this->call($client, 'POST', '/api/auth/register', ['email' => 'sans-code@example.test', 'password' => 'mot-de-passe-solide']);
+        $reponse = $this->call($client, 'POST', '/api/auth/register', ['email' => 'sans-code@example.test', 'password' => 'mot-de-passe-solide', 'displayName' => 'Camille']);
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame("Code d'invitation invalide ou expiré.", $reponse['error']);
@@ -96,7 +96,7 @@ final class InvitationTest extends ApiTestCase
         $code = $this->creerCode('Soirée', UserRole::Member, 2);
         $this->inscrire($client, 'doublon@example.test', $code);
 
-        $this->call($client, 'POST', '/api/auth/register', ['email' => 'doublon@example.test', 'password' => 'mot-de-passe-solide', 'code' => $code]);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => 'doublon@example.test', 'password' => 'mot-de-passe-solide', 'displayName' => 'Camille', 'code' => $code]);
 
         self::assertResponseStatusCodeSame(409);
         self::assertSame(1, $this->usages($code));
@@ -202,7 +202,7 @@ final class InvitationTest extends ApiTestCase
 
     private function inscrire(KernelBrowser $client, string $email, string $code): string
     {
-        $this->call($client, 'POST', '/api/auth/register', ['email' => $email, 'password' => 'mot-de-passe-solide', 'code' => $code]);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => $email, 'password' => 'mot-de-passe-solide', 'displayName' => 'Camille', 'code' => $code]);
         self::assertResponseStatusCodeSame(201);
 
         // La session vient avec la confirmation de l'adresse : on la confirme, puis on se connecte.
@@ -213,7 +213,7 @@ final class InvitationTest extends ApiTestCase
 
     private function refuser(KernelBrowser $client, string $email, string $code): void
     {
-        $this->call($client, 'POST', '/api/auth/register', ['email' => $email, 'password' => 'mot-de-passe-solide', 'code' => $code]);
+        $this->call($client, 'POST', '/api/auth/register', ['email' => $email, 'password' => 'mot-de-passe-solide', 'displayName' => 'Camille', 'code' => $code]);
         self::assertResponseStatusCodeSame(422);
         self::assertSame(0, (int) static::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM app_user WHERE email = ?', [$email]));
     }

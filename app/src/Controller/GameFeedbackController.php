@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Repository\GameRepository;
 use App\Repository\UserGameRepository;
+use App\Service\ProfileCache;
 use App\Service\RecommendationService;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,7 +30,7 @@ class GameFeedbackController extends AbstractController
     public const VERDICTS = ['not_interested', 'played_meh', 'want_to_play', 'played_liked'];
 
     #[Route('/api/games/{id}/feedback', name: 'api_game_feedback_put', requirements: ['id' => '\d+'], methods: ['PUT'])]
-    public function put(int $id, Request $request, Connection $connection): JsonResponse
+    public function put(int $id, Request $request, Connection $connection, ProfileCache $profileCache): JsonResponse
     {
         $user = $this->appUser();
         if (!$user) {
@@ -51,6 +52,7 @@ class GameFeedbackController extends AbstractController
              ON CONFLICT (user_id, game_id) DO UPDATE SET verdict = EXCLUDED.verdict, created_at = NOW(), source = 'user'",
             [$user->getId(), $id, $verdict],
         );
+        $profileCache->forget((int) $user->getId());
 
         return $this->json(['gameId' => $id, 'verdict' => $verdict]);
     }
@@ -93,19 +95,31 @@ class GameFeedbackController extends AbstractController
      * `source` dit si le vote vient d'un clic (`user`) ou des parties et des notes (`auto`).
      */
     #[Route('/api/user/feedback', name: 'api_user_feedback', methods: ['GET'])]
-    public function history(Connection $connection, GameRepository $games): JsonResponse
+    public function history(Request $request, Connection $connection, GameRepository $games): JsonResponse
     {
         $user = $this->appUser();
         if (!$user) {
             return $this->json(['error' => 'Authentification requise.'], 401);
         }
 
+        // Pagination par 50 ; `verdict` filtre. `counts` donne le décompte de chaque verdict (les pastilles de filtre).
+        $verdict = $request->query->getString('verdict');
+        $verdict = \in_array($verdict, self::VERDICTS, true) ? $verdict : null;
+        $limit = max(1, min(100, $request->query->getInt('limit', 50)));
+        $offset = max(0, $request->query->getInt('offset', 0));
+
+        $counts = array_fill_keys(self::VERDICTS, 0);
+        foreach ($connection->fetchAllKeyValue('SELECT verdict, COUNT(*) FROM game_feedback WHERE user_id = ? GROUP BY verdict', [$user->getId()]) as $v => $n) {
+            $counts[$v] = (int) $n;
+        }
+        $total = null === $verdict ? array_sum($counts) : $counts[$verdict] ?? 0;
+
         $rows = $connection->fetchAllAssociative(
-            'SELECT game_id, verdict, source, created_at FROM game_feedback WHERE user_id = ? ORDER BY created_at DESC, game_id LIMIT 500',
-            [$user->getId()],
+            'SELECT game_id, verdict, source, created_at FROM game_feedback WHERE user_id = ?'.(null === $verdict ? '' : ' AND verdict = ?').' ORDER BY created_at DESC, game_id LIMIT ? OFFSET ?',
+            [...[$user->getId()], ...(null === $verdict ? [] : [$verdict]), $limit, $offset],
         );
         if ([] === $rows) {
-            return $this->json([]);
+            return $this->json(['items' => [], 'total' => $total, 'counts' => $counts]);
         }
 
         $byId = [];
@@ -121,7 +135,7 @@ class GameFeedbackController extends AbstractController
             }
         }
 
-        return $this->json($out);
+        return $this->json(['items' => $out, 'total' => $total, 'counts' => $counts]);
     }
 
     /**
@@ -165,7 +179,7 @@ class GameFeedbackController extends AbstractController
 
     /** Annule le retour : le jeu peut de nouveau être proposé. Sans effet s'il n'y en avait pas. */
     #[Route('/api/games/{id}/feedback', name: 'api_game_feedback_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
-    public function delete(int $id, Connection $connection): Response
+    public function delete(int $id, Connection $connection, ProfileCache $profileCache): Response
     {
         $user = $this->appUser();
         if (!$user) {
@@ -173,6 +187,7 @@ class GameFeedbackController extends AbstractController
         }
 
         $connection->executeStatement('DELETE FROM game_feedback WHERE user_id = ? AND game_id = ?', [$user->getId(), $id]);
+        $profileCache->forget((int) $user->getId());
 
         return new Response(null, Response::HTTP_NO_CONTENT);
     }

@@ -104,7 +104,7 @@ export default function HelpPage() {
         </p>
         <p>
           La fiche affiche aussi la <strong>note de l'association</strong> : la moyenne des notes de ses membres (saisies ou importées), avec le nombre de votes.
-          Elle n'apparaît qu'à partir de trois votants, pour qu'une note ne puisse pas être rattachée à un membre précis ; en dessous, rien n'est affiché.
+          Elle apparaît dès le premier vote : avec peu de votes, elle peut se rattacher à un membre précis.
         </p>
       </Section>
 

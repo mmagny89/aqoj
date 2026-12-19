@@ -25,17 +25,16 @@ class ExplainerRepository
     }
 
     /**
-     * Pose ou met à jour le volontariat (idempotent, sûr en concurrence).
+     * Pose le volontariat (idempotent, sûr en concurrence). Le nom affiché est celui du compte, jamais copié ici.
      *
      * @return bool vrai si la ligne vient d'être créée
      */
-    public function volunteer(User $user, int $gameId, string $displayName): bool
+    public function volunteer(User $user, int $gameId): bool
     {
         return (bool) $this->conn->fetchOne(
-            'INSERT INTO explainer (user_id, game_id, display_name) VALUES (?, ?, ?)
-             ON CONFLICT (user_id, game_id) DO UPDATE SET display_name = EXCLUDED.display_name
-             RETURNING (xmax = 0)',
-            [$user->getId(), $gameId, $displayName],
+            'WITH ins AS (INSERT INTO explainer (user_id, game_id) VALUES (?, ?) ON CONFLICT (user_id, game_id) DO NOTHING RETURNING 1)
+             SELECT COUNT(*) FROM ins',
+            [$user->getId(), $gameId],
         );
     }
 
@@ -44,23 +43,10 @@ class ExplainerRepository
         $this->conn->executeStatement('DELETE FROM explainer WHERE user_id = ? AND game_id = ?', [$user->getId(), $gameId]);
     }
 
-    /** Le nom affiché du membre pour ce jeu, ou null s'il n'est pas volontaire. */
-    public function displayNameFor(User $user, int $gameId): ?string
+    /** Vrai si le membre s'est proposé pour ce jeu. */
+    public function isVolunteer(User $user, int $gameId): bool
     {
-        $name = $this->conn->fetchOne('SELECT display_name FROM explainer WHERE user_id = ? AND game_id = ?', [$user->getId(), $gameId]);
-
-        return false === $name ? null : (string) $name;
-    }
-
-    /** Le dernier nom saisi par le membre, pour pré-remplir la case d'un autre jeu. */
-    public function lastDisplayName(User $user): ?string
-    {
-        $name = $this->conn->fetchOne(
-            'SELECT display_name FROM explainer WHERE user_id = ? ORDER BY created_at DESC, game_id DESC LIMIT 1',
-            [$user->getId()],
-        );
-
-        return false === $name ? null : (string) $name;
+        return false !== $this->conn->fetchOne('SELECT 1 FROM explainer WHERE user_id = ? AND game_id = ?', [$user->getId(), $gameId]);
     }
 
     /**
@@ -72,11 +58,11 @@ class ExplainerRepository
     public function forGame(int $gameId, User $viewer): array
     {
         $from = 'FROM explainer e JOIN app_user u ON u.id = e.user_id
-                 WHERE e.game_id = ? AND e.user_id <> ? AND '.$this->activeCondition();
+                 WHERE e.game_id = ? AND e.user_id <> ? AND u.display_name IS NOT NULL AND '.$this->activeCondition();
         $params = [$gameId, $viewer->getId()];
 
         $names = $this->conn->fetchFirstColumn(
-            'SELECT e.display_name '.$from.' ORDER BY LOWER(e.display_name), e.display_name LIMIT '.self::DISPLAY_LIMIT,
+            'SELECT u.display_name '.$from.' ORDER BY LOWER(u.display_name), u.display_name LIMIT '.self::DISPLAY_LIMIT,
             $params,
         );
         $total = (int) $this->conn->fetchOne('SELECT COUNT(*) '.$from, $params);

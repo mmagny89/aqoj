@@ -61,10 +61,8 @@ class AssociationRecommendationController extends AbstractController
             return $this->json(['error' => 'Seul un jeu de base peut être conseillé.'], 422);
         }
 
-        $name = ExplainerController::cleanName($payload['authorName'] ?? null);
-        if (null === $name) {
-            return $this->json(['error' => \sprintf('La signature doit compter de %d à %d caractères, sans adresse e-mail ni lien.', ExplainerController::NAME_MIN, ExplainerController::NAME_MAX)], 422);
-        }
+        // Plus de signature affichée : le nom du compte (ou « L'asso ») n'est gardé que comme trace de l'auteur.
+        $name = $user->getDisplayName() ?? 'L’asso';
         $note = self::cleanNote($payload['note'] ?? null);
         if (false === $note) {
             return $this->json(['error' => \sprintf('Le mot doit être un texte de %d caractères au plus.', self::NOTE_MAX)], 422);
@@ -87,7 +85,7 @@ class AssociationRecommendationController extends AbstractController
 
         return $this->json([
             'items' => $recommendations->sentBy($user),
-            'lastAuthorName' => $recommendations->lastAuthorName($user),
+            'lastAuthorName' => $user->getDisplayName(),
         ]);
     }
 

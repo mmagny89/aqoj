@@ -25,6 +25,7 @@ class UserPreferenceService
         private readonly Connection $conn,
         private readonly UserPreferenceRepository $prefRepository,
         private readonly EntityManagerInterface $em,
+        private readonly ProfileCache $profileCache,
     ) {
     }
 
@@ -34,6 +35,7 @@ class UserPreferenceService
      */
     public function recompute(User $user): UserPreference
     {
+        $this->profileCache->forget((int) $user->getId());
         $pref = $this->prefRepository->findOrCreate($user);
 
         $families = $this->computeFamilyScores($user);

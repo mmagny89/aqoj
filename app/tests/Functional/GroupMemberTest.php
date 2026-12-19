@@ -26,11 +26,14 @@ final class GroupMemberTest extends ApiTestCase
         $ok = $this->register($client, 'gm-ok@example.test');
         $refus = $this->register($client, 'gm-refus@example.test');
         $this->register($client, 'gm-sans-nom@example.test');
+        // Un compte ancien peut ne pas avoir de nom : il n'est pas proposable.
+        $this->conn()->executeStatement('UPDATE app_user SET display_name = NULL WHERE email = ?', ['gm-sans-nom@example.test']);
 
-        $this->call($client, 'PUT', '/api/user/group-profile', ['displayName' => 'Camille', 'refused' => false], $ok);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Camille'], $ok);
         self::assertResponseStatusCodeSame(200);
-        $this->call($client, 'PUT', '/api/user/group-profile', ['displayName' => 'Refus', 'refused' => true], $refus);
-        $this->call($client, 'PUT', '/api/user/group-profile', ['displayName' => 'Moi', 'refused' => false], $moi);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Refus'], $refus);
+        $this->call($client, 'PUT', '/api/user/group-profile', ['refused' => true], $refus);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Moi'], $moi);
 
         $liste = $this->call($client, 'GET', '/api/group/members', null, $moi);
 
@@ -47,14 +50,14 @@ final class GroupMemberTest extends ApiTestCase
         $client = static::createClient();
         $token = $this->register($client, 'gm-reglage@example.test');
 
-        foreach ([['displayName' => 'a@b.fr'], ['displayName' => 'x'], ['displayName' => 'Ok', 'refused' => 'oui'], ['displayName' => 5]] as $mauvais) {
-            $this->call($client, 'PUT', '/api/user/group-profile', $mauvais, $token);
+        foreach ([['displayName' => 'a@b.fr'], ['displayName' => 'x'], ['displayName' => ''], ['displayName' => 5]] as $mauvais) {
+            $this->call($client, 'PUT', '/api/user/display-name', $mauvais, $token);
             self::assertResponseStatusCodeSame(422);
         }
-        $this->call($client, 'PUT', '/api/user/group-profile', ['displayName' => '  Léa  '], $token);
+        $this->call($client, 'PUT', '/api/user/group-profile', ['refused' => 'oui'], $token);
+        self::assertResponseStatusCodeSame(422);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => '  Léa  '], $token);
         self::assertSame(['displayName' => 'Léa', 'refused' => false], $this->call($client, 'GET', '/api/user/group-profile', null, $token));
-        $this->call($client, 'PUT', '/api/user/group-profile', ['displayName' => ''], $token);
-        self::assertNull($this->conn()->fetchOne('SELECT display_name FROM app_user WHERE email = ?', ['gm-reglage@example.test']) ?: null);
 
         $this->call($client, 'GET', '/api/group/members');
         self::assertResponseStatusCodeSame(401);

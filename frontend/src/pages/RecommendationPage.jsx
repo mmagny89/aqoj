@@ -1,5 +1,6 @@
 import { useState, useEffect, useId, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { PlayersIcon } from '../components/icons'
 import { getGroupRecommendation, getRecommendations, getUserPreferences, getThemeMappings } from '../api'
 import ActionDialog from '../components/ActionDialog'
 import GuestsPanel, { guestsBody, useGuests } from '../components/GuestsPanel'
@@ -100,9 +101,13 @@ function ResultsGrid({ list, totals, type, onType, loading, error, onLoadMore, f
           <p className="mb-3 text-stone-600" aria-live="polite">{total} jeu{total > 1 ? 'x' : ''}</p>
           <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4">
             {items.map(({ game, why, everyone, feedback: saved }) => (
-              <li key={game.id} className="flex flex-col gap-2">
-                {everyone && <span className="badge self-start bg-brand-yellow">Plaît à tout le monde</span>}
-                <div className="flex-1"><GameCard game={game} why={why} verdict={feedback?.verdictOf(game.id, saved)} onFeedback={feedback?.send} context={context} /></div>
+              <li key={game.id} className="flex flex-col">
+                <div className="flex-1">
+                  <GameCard
+                    game={game} why={why} verdict={feedback?.verdictOf(game.id, saved)} onFeedback={feedback?.send} context={context}
+                    banner={everyone ? <span className="inline-flex items-center gap-1.5"><PlayersIcon aria-hidden="true" width={16} height={16} />Plaît à tout le monde</span> : undefined}
+                  />
+                </div>
               </li>
             ))}
           </ul>
@@ -371,7 +376,7 @@ export default function RecommendationPage() {
                 steps={PLAYER_STEPS}
                 value={context.players}
                 format={n => (n == null ? 'Tous' : n === PLAYERS.at(-1) ? `${n} joueurs et +` : `${n} joueur${n > 1 ? 's' : ''}`)}
-                marks={['Tous', '2', '4', '6', '8+']}
+                marks={[[null, 'Tous'], [2, '2'], [4, '4'], [6, '6'], [8, '8+']]}
                 onChange={n => setContext(prev => ({ ...prev, players: n, fit: n == null ? null : prev.fit }))}
               />
               {context.players != null && (
@@ -390,7 +395,7 @@ export default function RecommendationPage() {
                 steps={DURATION_STEPS}
                 value={context.maxTime}
                 format={m => (m == null ? 'Toutes durées' : `≤ ${durationLabel(m)}`)}
-                marks={['Toutes', '30m', '1h', '2h', '3h']}
+                marks={[[null, 'Toutes'], [30, '30m'], [60, '1h'], [120, '2h'], [180, '3h']]}
                 onChange={m => setContext(prev => ({ ...prev, maxTime: m }))}
               />
             </FilterSection>

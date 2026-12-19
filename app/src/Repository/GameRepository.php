@@ -16,8 +16,9 @@ use Doctrine\Persistence\ManagerRegistry;
 class GameRepository extends ServiceEntityRepository
 {
     /** Jeu présent dans la ludothèque de l'association ou dans celle d'au moins un membre. */
-    public const IN_LIBRARY = '(EXISTS (SELECT 1 FROM association_game ag WHERE ag.game_id = g.id)
-        OR EXISTS (SELECT 1 FROM user_game ugl WHERE ugl.game_id = g.id))';
+    // Un seul ensemble calculé d'avance (`IN (… UNION …)`) : deux `EXISTS` reliés par OR obligeaient à balayer tout le catalogue
+    // (150 ms contre 1 ms).
+    public const IN_LIBRARY = 'g.id IN (SELECT ag.game_id FROM association_game ag UNION SELECT ugl.game_id FROM user_game ugl)';
 
     public function __construct(ManagerRegistry $registry)
     {
@@ -177,11 +178,24 @@ class GameRepository extends ServiceEntityRepository
     /**
      * Jeux hors collection de l'utilisateur, filtrés par critères.
      * Triés par note BGG décroissante — scoring simple côté service.
-     *
-     * @param string[] $familyKeys filtre sur familles grand public et verbes d'action si non vide
-     * @param bool     $library    true : seulement les jeux de la ludothèque de l'association ou d'un membre
-     * @param bool     $collection true : seulement les jeux de la ludothèque du joueur (prime sur `$library`)
      */
+    /**
+     * Jeux qui en réimplémentent un que le joueur possède (réédition, version collector) : `implements_bgg_ids` contient
+     * le `bgg_id` d'un jeu de sa collection. Un seul balayage de `game`, au lieu d'une jointure par ligne candidate.
+     *
+     * @return list<int>
+     */
+    public function findReeditionIdsOfOwned(User $user): array
+    {
+        return array_map('intval', $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            // `??|` : l'opérateur jsonb « contient l'un des » (le point d'interrogation double échappe celui de PDO), qui
+            // s'appuie sur l'index GIN `idx_game_implements_gin`.
+            'SELECT g.id FROM game g
+             WHERE g.implements_bgg_ids ??| ARRAY(SELECT g2.bgg_id::text FROM user_game ug JOIN game g2 ON g2.id = ug.game_id WHERE ug.user_id = ?)',
+            [$user->getId()],
+        ));
+    }
+
     public function findDiscoverForRecommendation(
         User $user,
         ?int $players,
@@ -200,6 +214,7 @@ class GameRepository extends ServiceEntityRepository
         ?ContextFilters $context = null,
         bool $collection = false,
         bool $expansionsOnly = false,
+        bool $reeditionsExcluded = false,
     ): array {
         $conn = $this->getEntityManager()->getConnection();
 
@@ -223,16 +238,12 @@ class GameRepository extends ServiceEntityRepository
             $conditions[] = 'g.rating_bgg IS NOT NULL';
             $conditions[] = 'g.rating_bgg >= 6.5';
             $conditions[] = 'NOT EXISTS (SELECT 1 FROM user_game ug WHERE ug.game_id = g.id AND ug.user_id = ?)';
-            // Exclure les rééditions/versions collector de jeux déjà en collection.
-            // implements_bgg_ids est un tableau jsonb de bgg_id (strings).
-            // On utilise EXISTS + jsonb_array_elements_text car && n'existe pas sur jsonb.
-            $conditions[] = 'NOT EXISTS (
-                SELECT 1
-                FROM jsonb_array_elements_text(g.implements_bgg_ids) impl_id
-                JOIN game g2 ON g2.bgg_id = impl_id
-                JOIN user_game ug2 ON ug2.game_id = g2.id AND ug2.user_id = ?
-            )';
-            array_push($params, $user->getId(), $user->getId());
+            $params[] = $user->getId();
+            // Rééditions et versions collector de jeux déjà en collection : en un seul calcul (`findReeditionIdsOfOwned`),
+            // posé dans `excludeIds` par l'appelant qui enchaîne plusieurs requêtes (`reeditionsExcluded`), sinon calculé ici.
+            if (!$reeditionsExcluded) {
+                $excludeIds = array_values(array_unique([...$excludeIds, ...$this->findReeditionIdsOfOwned($user)]));
+            }
         }
 
         if (!empty($familyKeys)) {
@@ -342,22 +353,22 @@ class GameRepository extends ServiceEntityRepository
      *
      * @return Game[]
      */
-    public function findNewReleases(User $user, int $fromYear, int $toYear, int $limit): array
+    public function findNewReleases(User $user, int $fromYear, int $toYear, int $limit, ?array $reeditionIds = null): array
     {
+        // Rééditions de jeux possédés : calculées une fois par l'appelant qui enchaîne plusieurs requêtes (sinon ici).
+        $reeditionIds ??= $this->findReeditionIdsOfOwned($user);
         $conditions = [
             'g.is_expansion = false',
             'g.year_published BETWEEN ? AND ?',
             'g.users_rated >= 20',
             '(g.rating_bgg IS NULL OR g.rating_bgg >= 6.0)',
             'NOT EXISTS (SELECT 1 FROM user_game ug WHERE ug.game_id = g.id AND ug.user_id = ?)',
-            'NOT EXISTS (
-                SELECT 1
-                FROM jsonb_array_elements_text(g.implements_bgg_ids) impl_id
-                JOIN game g2 ON g2.bgg_id = impl_id
-                JOIN user_game ug2 ON ug2.game_id = g2.id AND ug2.user_id = ?
-            )',
         ];
-        $params = [$fromYear, $toYear, $user->getId(), $user->getId()];
+        $params = [$fromYear, $toYear, $user->getId()];
+        if ([] !== $reeditionIds) {
+            $conditions[] = 'g.id NOT IN ('.implode(',', array_fill(0, \count($reeditionIds), '?')).')';
+            array_push($params, ...$reeditionIds);
+        }
 
         $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
             'SELECT g.id FROM game g WHERE '.implode(' AND ', $conditions).' ORDER BY g.users_rated DESC, g.id LIMIT ?',
@@ -654,7 +665,7 @@ class GameRepository extends ServiceEntityRepository
      *
      * @param string[] $verbKeys ex: ['ouvriers', 'paquet']
      */
-    public function findByVerbs(array $verbKeys, ?int $players, ?int $maxTime, int $page = 1, int $limit = 50, array $categories = []): array
+    public function findByVerbs(array $verbKeys, ?int $players, ?int $maxTime, int $page = 1, int $limit = 50, array $categories = [], array $taste = []): array
     {
         $conn = $this->getEntityManager()->getConnection();
         $conditions = ['is_expansion = false'];
@@ -692,12 +703,26 @@ class GameRepository extends ServiceEntityRepository
 
         $where = implode(' AND ', $conditions);
         $offset = ($page - 1) * $limit;
+
+        // Classement : jeux de l'asso d'abord, puis proximité avec les goûts du membre (verbes et familles de son profil
+        // que le jeu porte), puis rang BGG. Sans profil, le terme de goûts vaut 0 pour tous.
+        $affinity = '0::int';
+        if ([] !== $taste) {
+            $parts = [];
+            foreach ($taste as $key) {
+                $parts[] = '(CASE WHEN (action_verbs::jsonb || audience_families::jsonb) @> ?::jsonb THEN 1 ELSE 0 END)';
+                $params[] = json_encode([(string) $key]);
+            }
+            $affinity = implode(' + ', $parts);
+        }
         $params[] = $limit;
         $params[] = $offset;
 
         $ids = $conn->fetchFirstColumn(
             "SELECT id FROM game WHERE {$where}
-             ORDER BY bgg_rank ASC NULLS LAST, rating_bgg DESC NULLS LAST
+             ORDER BY EXISTS (SELECT 1 FROM association_game ag WHERE ag.game_id = game.id) DESC,
+                      ({$affinity}) DESC,
+                      bgg_rank ASC NULLS LAST, rating_bgg DESC NULLS LAST
              LIMIT ? OFFSET ?",
             $params
         );

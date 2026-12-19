@@ -49,7 +49,11 @@ final class AssociationRecommendationTest extends ApiTestCase
     /** @return array<string, mixed> */
     private function envoyer(KernelBrowser $client, string $token, int $jeu, mixed $nom = 'Camille', mixed $mot = 'À essayer !'): array
     {
-        $corps = ['gameId' => $jeu, 'authorName' => $nom];
+        // La signature est le nom affiché du compte (plus de nom saisi à l'envoi).
+        if (\is_string($nom)) {
+            $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => $nom], $token);
+        }
+        $corps = ['gameId' => $jeu];
         if (null !== $mot) {
             $corps['note'] = $mot;
         }
@@ -75,7 +79,8 @@ final class AssociationRecommendationTest extends ApiTestCase
         $this->register($client, 'rec-s01-m@example.test');
         $jeu = $this->jeu('Zzrec S01');
 
-        $this->call($client, 'POST', '/api/recommendations', ['gameId' => $jeu, 'recipient' => ['email' => 'rec-s01-m@example.test'], 'authorName' => 'Camille', 'note' => 'À essayer !'], $anim);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Camille'], $anim);
+        $this->call($client, 'POST', '/api/recommendations', ['gameId' => $jeu, 'recipient' => ['email' => 'rec-s01-m@example.test'], 'note' => 'À essayer !'], $anim);
 
         self::assertResponseStatusCodeSame(204);
         $ligne = $this->conn()->fetchAssociative('SELECT * FROM association_recommendation WHERE game_id = ?', [$jeu]);
@@ -173,11 +178,6 @@ final class AssociationRecommendationTest extends ApiTestCase
         $jeu = $this->jeu('Zzrec S08');
 
         $refuses = [
-            'signature de 1' => ['A', 'mot'],
-            'signature de 31' => [str_repeat('a', 31), 'mot'],
-            'signature avec NUL' => ["Ca\u{0}mille", 'mot'],
-            'signature avec e-mail' => ['moi@example.com', 'mot'],
-            'signature absente' => [null, 'mot'],
             'mot de 281' => ['Camille', str_repeat('é', 281)],
             'mot avec NUL' => ['Camille', "un\u{0}mot"],
             'mot pas du texte' => ['Camille', 12],
@@ -188,10 +188,8 @@ final class AssociationRecommendationTest extends ApiTestCase
         }
         self::assertSame(0, $this->lignes($jeu));
 
-        foreach (['2' => 'Al', '30' => str_repeat('é', 30)] as $cas => $nom) {
-            $this->envoyer($client, $anim, $jeu, $nom, str_repeat('é', 280));
-            self::assertResponseStatusCodeSame(204, "signature de $cas, mot de 280");
-        }
+        $this->envoyer($client, $anim, $jeu, 'Camille', str_repeat('é', 280));
+        self::assertResponseStatusCodeSame(204, 'mot de 280');
         self::assertSame(280, (int) $this->conn()->fetchOne('SELECT char_length(note) FROM association_recommendation WHERE game_id = ?', [$jeu]));
 
         // Le mot est facultatif ; un mot d'espaces vaut « sans mot ».

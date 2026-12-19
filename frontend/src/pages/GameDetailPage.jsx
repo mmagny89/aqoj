@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { getGame, createSession, getSimilarGames } from '../api'
 import GameCard, { coverColor, initials } from '../components/GameCard'
-import { AddPlayIcon, AwardIcon, ChevronDownIcon, LinkIcon, NoteIcon, TeachIcon } from '../components/icons'
+import { AddPlayIcon, AwardIcon, ChevronDownIcon, ExternalIcon, LinkIcon, NoteIcon, TeachIcon } from '../components/icons'
 import IconButton from '../components/IconButton'
 import OwnedToggle from '../components/OwnedToggle'
 import GameRating from '../components/GameRating'
@@ -74,7 +74,7 @@ function GameRow({ g, currentId }) {
           {!g.owned && !isCurrent && !g.inAssociation && g.withMember && <span className="text-[10px] bg-sky-100 text-sky-800 px-1.5 py-0.5 rounded-full font-medium flex-shrink-0">Chez un membre</span>}
           {g.isExpansion && !isCurrent && <span className="text-[10px] bg-stone-100 text-stone-500 px-1.5 py-0.5 rounded-full font-medium flex-shrink-0">Extension</span>}
         </div>
-        {g.yearPublished && <span className="text-xs text-stone-400">{g.yearPublished}</span>}
+        {g.yearPublished > 0 && <span className="text-xs text-stone-400">{g.yearPublished}</span>}
       </div>
       <div className="flex items-center gap-1.5 flex-shrink-0">
         {g.ratingBgg && <span className="text-xs font-bold text-amber-600">{g.ratingBgg.toFixed(1)}</span>}
@@ -151,6 +151,7 @@ function ShopButtons({ gameName }) {
             >
               <CartIcon />
               {shop.label}
+              <ExternalIcon aria-hidden="true" width={14} height={14} />
             </a>
           </li>
         ))}
@@ -345,7 +346,7 @@ function GameDetail({ id }) {
                     </dl>
                   )}
                   {game.ratingBgg != null && (
-                    <dl className="m-0 shrink-0 rounded-xl border-[3px] border-ink bg-brand-yellow px-3 py-1.5">
+                    <dl className="m-0 shrink-0 rounded-xl border-[3px] border-ink bg-paper px-3 py-1.5">
                       <dt className="text-xs font-bold uppercase">note BGG</dt>
                       <dd className="m-0 font-display text-2xl leading-tight">{formatNote(game.ratingBgg)}</dd>
                       {game.usersRated != null && <dd className="m-0 text-xs text-stone-700">{game.usersRated.toLocaleString('fr')} votes</dd>}
@@ -408,11 +409,9 @@ function GameDetail({ id }) {
                 <aside aria-label="Conseil de l’asso" className="rounded-xl border-[3px] border-ink bg-brand-yellow px-4 py-2.5">
                   <p className="m-0 flex items-center gap-2 font-bold">
                     <AwardIcon aria-hidden="true" className="h-5 w-5 shrink-0" />
-                    L’asso vous conseille ce jeu
+                    Envie de Jouer vous conseille ce jeu
                   </p>
-                  <p className="m-0 mt-1 break-words">
-                    {reco.note && <>« {reco.note} » </>}<span className="text-sm whitespace-nowrap">— {reco.authorName}</span>
-                  </p>
+                  {reco.note && <p className="m-0 mt-1 break-words">« {reco.note} »</p>}
                 </aside>
               )}
               <AssociationNote
@@ -520,7 +519,10 @@ function GameDetail({ id }) {
 
       {/* ── Achat : sous la description, toujours visible ─────────────────────── */}
       <section aria-labelledby="titre-achat" className="panel p-4">
-        <h2 id="titre-achat" className="m-0 mb-3 text-xl">Où l’acheter</h2>
+        <h2 id="titre-achat" className="m-0 mb-1 text-xl">Où l’acheter</h2>
+        <p className="mb-3 mt-0 text-sm text-stone-600">
+          Nous ne pouvons pas vérifier que le jeu est en stock chez nos boutiques partenaires : chaque bouton lance une recherche sur leur site.
+        </p>
         <ShopButtons gameName={game.name} />
       </section>
 

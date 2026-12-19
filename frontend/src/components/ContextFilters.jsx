@@ -71,9 +71,15 @@ export function Gauge({ label, steps, value, onChange, format, marks = [] }) {
           <span key={String(step)} className={`h-2.5 w-0.5 rounded-full ${i <= index ? 'bg-brand-red' : 'bg-stone-400'}`} />
         ))}
       </div>
+      {/* Chaque repère est centré sous le cran de sa valeur (même calcul que les crans : demi-curseur de 8 px de chaque côté). */}
       {marks.length > 0 && (
-        <div aria-hidden="true" className="flex justify-between text-xs text-stone-600">
-          {marks.map(mark => <span key={mark}>{mark}</span>)}
+        <div aria-hidden="true" className="relative h-4 text-xs text-stone-600">
+          {marks.map(([step, text]) => {
+            const ratio = steps.length > 1 ? Math.max(0, steps.indexOf(step)) / (steps.length - 1) : 0
+            return (
+              <span key={text} className="absolute top-0 -translate-x-1/2 whitespace-nowrap" style={{ left: `calc(8px + (100% - 16px) * ${ratio})` }}>{text}</span>
+            )
+          })}
         </div>
       )}
     </div>

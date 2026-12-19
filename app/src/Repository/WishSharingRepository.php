@@ -17,14 +17,10 @@ class WishSharingRepository
     {
     }
 
-    /** Active ou met à jour (idempotent, sûr en concurrence). */
-    public function enable(User $user, string $displayName): void
+    /** Active (idempotent, sûr en concurrence). Le nom affiché est celui du compte : rien n'en est copié ici. */
+    public function enable(User $user): void
     {
-        $this->conn->executeStatement(
-            'INSERT INTO wish_sharing (user_id, display_name) VALUES (?, ?)
-             ON CONFLICT (user_id) DO UPDATE SET display_name = EXCLUDED.display_name',
-            [$user->getId(), $displayName],
-        );
+        $this->conn->executeStatement('INSERT INTO wish_sharing (user_id) VALUES (?) ON CONFLICT (user_id) DO NOTHING', [$user->getId()]);
     }
 
     public function disable(User $user): void
@@ -32,12 +28,10 @@ class WishSharingRepository
         $this->conn->executeStatement('DELETE FROM wish_sharing WHERE user_id = ?', [$user->getId()]);
     }
 
-    /** Nom du partage actif, ou null s'il est désactivé. */
-    public function activeName(User $user): ?string
+    /** Vrai si le membre montre ses envies. */
+    public function isEnabled(User $user): bool
     {
-        $name = $this->conn->fetchOne('SELECT display_name FROM wish_sharing WHERE user_id = ?', [$user->getId()]);
-
-        return false === $name ? null : (string) $name;
+        return false !== $this->conn->fetchOne('SELECT 1 FROM wish_sharing WHERE user_id = ?', [$user->getId()]);
     }
 
     /** Jeux « À emmener » au plus. */
@@ -56,7 +50,7 @@ class WishSharingRepository
                  JOIN game_feedback gf ON gf.game_id = ug.game_id AND gf.verdict = 'want_to_play' AND gf.user_id <> ug.user_id
                  JOIN wish_sharing ws ON ws.user_id = gf.user_id
                  JOIN app_user u ON u.id = gf.user_id
-                 WHERE ug.user_id = ? AND ".$activeCondition;
+                 WHERE ug.user_id = ? AND u.display_name IS NOT NULL AND ".$activeCondition;
 
         $ids = array_map('intval', $this->conn->fetchFirstColumn(
             'SELECT ug.game_id '.$from.' GROUP BY ug.game_id
@@ -70,7 +64,7 @@ class WishSharingRepository
 
         $byGame = array_fill_keys($ids, []);
         $rows = $this->conn->fetchAllAssociative(
-            'SELECT ug.game_id, ws.display_name '.$from.' AND ug.game_id IN (?) ORDER BY LOWER(ws.display_name), ws.display_name',
+            'SELECT ug.game_id, u.display_name '.$from.' AND ug.game_id IN (?) ORDER BY LOWER(u.display_name), u.display_name',
             [$viewer->getId(), $ids],
             [\Doctrine\DBAL\ParameterType::INTEGER, \Doctrine\DBAL\ArrayParameterType::INTEGER],
         );

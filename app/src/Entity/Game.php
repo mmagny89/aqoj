@@ -271,13 +271,16 @@ class Game implements \JsonSerializable
         return $recentlyDiscovered && $this->yearPublished >= $year - 1 ? 'new' : null;
     }
 
+    /**
+     * Fiche « carte » : ce que les listes affichent. Ni la description (1 Ko en moyenne, près de la moitié du poids d'une
+     * liste) ni les listes d'identifiants BGG, que seule la fiche détaillée lit (`GameController::detail`).
+     */
     public function jsonSerialize(): array
     {
         return [
             'id' => $this->id,
             'bggId' => $this->bggId,
             'name' => $this->name,
-            'description' => $this->description,
             'minPlayers' => $this->minPlayers,
             'maxPlayers' => $this->maxPlayers,
             'playingTime' => $this->playingTime,
@@ -306,8 +309,6 @@ class Game implements \JsonSerializable
             'recommendedPlayers' => $this->recommendedPlayers,
             'nameOriginal' => $this->nameOriginal,
             'bggType' => $this->bggType,
-            'expansionBggIds' => $this->expansionBggIds,
-            'implementsBggIds' => $this->implementsBggIds,
         ];
     }
 

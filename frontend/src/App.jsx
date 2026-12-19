@@ -1,4 +1,6 @@
+import { Suspense } from 'react'
 import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
+import { lazyPage } from './utils/lazyPage'
 import { AuthProvider } from './context/AuthContext'
 import { MyGamesProvider } from './context/MyGamesContext'
 import AppShell from './components/AppShell'
@@ -8,33 +10,40 @@ import LandingPage from './pages/LandingPage'
 import { useAuth } from './context/AuthContext'
 import RecommendationPage from './pages/RecommendationPage'
 import LibraryPage from './pages/LibraryPage'
-import BuildLibraryPage from './pages/BuildLibraryPage'
-import WelcomePage from './pages/WelcomePage'
 import ToBringPage from './pages/ToBringPage'
-import SessionsPage from './pages/SessionsPage'
 import SearchPage from './pages/SearchPage'
-import ScannerPage from './pages/ScannerPage'
 import GameDetailPage from './pages/GameDetailPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
-import AdminMechanicsPage from './pages/AdminMechanicsPage'
-import AdminAssociationPage from './pages/AdminAssociationPage'
-import AdminLayout from './components/AdminLayout'
-import {
-  AdminCataloguePage, AdminCommunityPage, AdminExplorerPage, AdminJobsPage, AdminMappingsPage, AdminMembersPage, AdminOverviewPage,
-} from './pages/AdminPages'
-import ReferenceGamesPage from './pages/ReferenceGamesPage'
-import AdminThemesPage from './pages/AdminThemesPage'
-import AdminVideosPage from './pages/AdminVideosPage'
-import AdminBarcodesPage from './pages/AdminBarcodesPage'
-import HelpPage from './pages/HelpPage'
-import LegalNoticePage from './pages/LegalNoticePage'
-import PrivacyPage from './pages/PrivacyPage'
-import AccountPage from './pages/AccountPage'
-import MembershipPage from './pages/MembershipPage'
-import ForgotPasswordPage from './pages/ForgotPasswordPage'
-import ResetPasswordPage from './pages/ResetPasswordPage'
-import VerifyEmailPage from './pages/VerifyEmailPage'
+
+/* Pages chargées à la visite (un fichier chacune) : l'administration, l'aide, les pages légales, les imports et le compte
+   ne pèsent pas sur le premier affichage. Accueil, recherche, ludothèque, fiche d'un jeu et connexion restent dans le fichier principal. */
+const WelcomePage = lazyPage(() => import('./pages/WelcomePage'))
+const ScannerPage = lazyPage(() => import('./pages/ScannerPage'))
+const SessionsPage = lazyPage(() => import('./pages/SessionsPage'))
+const BuildLibraryPage = lazyPage(() => import('./pages/BuildLibraryPage'))
+const AdminMechanicsPage = lazyPage(() => import('./pages/AdminMechanicsPage'))
+const AdminAssociationPage = lazyPage(() => import('./pages/AdminAssociationPage'))
+const AdminLayout = lazyPage(() => import('./components/AdminLayout'))
+const ReferenceGamesPage = lazyPage(() => import('./pages/ReferenceGamesPage'))
+const AdminThemesPage = lazyPage(() => import('./pages/AdminThemesPage'))
+const AdminVideosPage = lazyPage(() => import('./pages/AdminVideosPage'))
+const AdminBarcodesPage = lazyPage(() => import('./pages/AdminBarcodesPage'))
+const HelpPage = lazyPage(() => import('./pages/HelpPage'))
+const LegalNoticePage = lazyPage(() => import('./pages/LegalNoticePage'))
+const PrivacyPage = lazyPage(() => import('./pages/PrivacyPage'))
+const AccountPage = lazyPage(() => import('./pages/AccountPage'))
+const MembershipPage = lazyPage(() => import('./pages/MembershipPage'))
+const ForgotPasswordPage = lazyPage(() => import('./pages/ForgotPasswordPage'))
+const ResetPasswordPage = lazyPage(() => import('./pages/ResetPasswordPage'))
+const VerifyEmailPage = lazyPage(() => import('./pages/VerifyEmailPage'))
+const AdminCataloguePage = lazyPage(() => import('./pages/AdminPages'), 'AdminCataloguePage')
+const AdminCommunityPage = lazyPage(() => import('./pages/AdminPages'), 'AdminCommunityPage')
+const AdminExplorerPage = lazyPage(() => import('./pages/AdminPages'), 'AdminExplorerPage')
+const AdminJobsPage = lazyPage(() => import('./pages/AdminPages'), 'AdminJobsPage')
+const AdminMappingsPage = lazyPage(() => import('./pages/AdminPages'), 'AdminMappingsPage')
+const AdminMembersPage = lazyPage(() => import('./pages/AdminPages'), 'AdminMembersPage')
+const AdminOverviewPage = lazyPage(() => import('./pages/AdminPages'), 'AdminOverviewPage')
 
 /* Accueil : le tableau de bord pour un membre connecté, la présentation de l'association pour un visiteur. */
 function Home() {
@@ -64,6 +73,7 @@ export default function App() {
     <AuthProvider>
       <MyGamesProvider>
         <AppShell>
+          <Suspense fallback={<p role="status" className="px-4 py-12 text-center text-stone-600 sm:px-6 lg:px-10">Chargement…</p>}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/groupe" element={<Navigate to="/recommander?groupe=1" replace />} />
@@ -114,6 +124,7 @@ export default function App() {
             <Route path="/admin/mecaniques" element={<Navigate to="/admin/mappings/mecaniques" replace />} />
             <Route path="/admin/themes" element={<Navigate to="/admin/mappings/themes" replace />} />
           </Routes>
+          </Suspense>
         </AppShell>
       </MyGamesProvider>
     </AuthProvider>

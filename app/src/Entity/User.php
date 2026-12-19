@@ -30,6 +30,10 @@ class User implements \JsonSerializable, UserInterface
     #[ORM\Column(length: 100, nullable: true, unique: true)]
     private ?string $bggUsername = null;
 
+    /** Nom affiché aux autres membres (invité, envies, volontaire pour expliquer, signature) : un seul pour tout le site. */
+    #[ORM\Column(name: 'display_name', length: 40, nullable: true)]
+    private ?string $displayName = null;
+
     #[ORM\ManyToMany(targetEntity: Game::class)]
     #[ORM\JoinTable(name: 'user_game')]
     private Collection $games;
@@ -109,6 +113,7 @@ class User implements \JsonSerializable, UserInterface
             'id' => $this->id,
             'email' => $this->email,
             'bggUsername' => $this->bggUsername,
+            'displayName' => $this->displayName,
             'isAdmin' => $this->isAdmin,
             'isAnimator' => $this->isAnimator,
             'role' => $this->role->value,
@@ -118,6 +123,18 @@ class User implements \JsonSerializable, UserInterface
             'emailVerified' => null !== $this->emailVerifiedAt,
             'createdAt' => $this->createdAt->format('c'),
         ];
+    }
+
+    public function getDisplayName(): ?string
+    {
+        return $this->displayName;
+    }
+
+    public function setDisplayName(?string $displayName): static
+    {
+        $this->displayName = $displayName;
+
+        return $this;
     }
 
     public function getId(): ?int

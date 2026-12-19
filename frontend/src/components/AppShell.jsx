@@ -1,3 +1,4 @@
+import GlobalSearch from './GlobalSearch'
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -130,32 +131,10 @@ function SideRail({ user, onLogout, collapsed, onToggle }) {
 }
 
 function TopBar() {
-  const [query, setQuery] = useState('')
-  const navigate = useNavigate()
-
-  const submit = (event) => {
-    event.preventDefault()
-    if (query.trim()) {
-      navigate(`/rechercher?q=${encodeURIComponent(query.trim())}`)
-      setQuery('')
-    }
-  }
-
   return (
     <header className="sticky top-0 z-30 flex items-center gap-3 border-b-[3px] border-ink/15 bg-paper/95 px-4 py-2.5 backdrop-blur lg:bg-transparent lg:px-10 lg:pt-7 lg:pb-0 lg:backdrop-blur-none lg:border-b-0">
       <div className="lg:hidden"><Brand compact /></div>
-      <form onSubmit={submit} role="search" className="ml-auto flex min-h-12 min-w-0 max-w-2xl flex-1 items-center gap-3 rounded-2xl border-[3px] border-ink bg-paper px-4 shadow-token-sm lg:ml-0 lg:min-h-14">
-        <SearchIcon className="shrink-0 text-stone-500" width={22} height={22} />
-        <label htmlFor="recherche-globale" className="sr-only">Chercher un jeu</label>
-        <input
-          id="recherche-globale"
-          type="search"
-          value={query}
-          onChange={event => setQuery(event.target.value)}
-          placeholder="Chercher un jeu, en français ou en anglais"
-          className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-stone-400"
-        />
-      </form>
+      <GlobalSearch />
       <Link to="/scanner" aria-label="Scanner une boîte" title="Scanner une boîte" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-[3px] border-ink bg-paper shadow-token-sm lg:h-14 lg:w-14">
         <ScanIcon />
       </Link>

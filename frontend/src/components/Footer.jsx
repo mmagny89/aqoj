@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { ExternalIcon } from './icons'
 
 export default function Footer({ guest = false }) {
   return (
@@ -16,6 +17,7 @@ export default function Footer({ guest = false }) {
           className="relative inline-flex min-h-7 items-center gap-2 rounded-lg border-2 border-ink bg-brand-yellow px-2.5 text-xs font-bold text-ink after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']"
         >
           Powered by BGG
+          <ExternalIcon aria-hidden="true" width={14} height={14} />
           <span className="sr-only"> — données de BoardGameGeek (nouvel onglet)</span>
         </a>
       </div>

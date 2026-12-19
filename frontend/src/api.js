@@ -98,6 +98,7 @@ export const searchGames = (params = {}) => {
   const qs = new URLSearchParams()
   if (params.q) qs.set('q', params.q)
   if (params.local) qs.set('local', '1')
+  if (params.limit) qs.set('limit', params.limit)
   if (params.players) qs.set('players', params.players)
   if (params.maxTime) qs.set('maxTime', params.maxTime)
   ;(params.categories ?? []).forEach(c => qs.append('categories[]', c))
@@ -136,9 +137,8 @@ export const getReceivedRecommendations = () => request('/user/recommendations')
 export const dismissRecommendation = (id) => request(`/user/recommendations/${id}/dismiss`, { method: 'PUT' })
 export const deleteRecommendation = (id) => request(`/recommendations/${id}`, { method: 'DELETE' })
 
-// F18 : volontaires pour expliquer un jeu ; PUT idempotent (le nom se corrige par un nouveau PUT), DELETE retire le volontariat.
-export const putExplain = (id, displayName) =>
-  request(`/games/${id}/explain`, { method: 'PUT', body: JSON.stringify({ displayName }) })
+// F18 : volontaires pour expliquer un jeu (le nom affiché est celui du compte) ; PUT idempotent, DELETE retire le volontariat.
+export const putExplain = (id) => request(`/games/${id}/explain`, { method: 'PUT' })
 export const deleteExplain = (id) => request(`/games/${id}/explain`, { method: 'DELETE' })
 
 // F17 : file d'arbitrage des vidéos de règles (admin). Chaque geste est idempotent ; `replace` confirme le remplacement.
@@ -188,6 +188,7 @@ export const getRecommendations = (params = {}) => {
 
 export const getForgottenGems = ({ scope } = {}) => request('/games/forgotten' + (scope === 'library' ? '?scope=library' : ''))
 
+export const getHomeDecades = (labels, { scope } = {}) => request(`/games/home-decades?labels=${encodeURIComponent(labels.join(','))}` + (scope === 'library' ? '&scope=library' : ''))
 export const getHomeRecommendations = ({ scope } = {}) => request('/games/home-reco' + (scope === 'library' ? '?scope=library' : ''))
 export const getTonightRecommendations = ({ players, maxTime, scope, difficulty } = {}) => {
   const qs = new URLSearchParams()
@@ -204,10 +205,15 @@ export const getWishlist = () => request('/user/wishlist')
 // Partage de mes envies (F32) : { enabled, displayName } ; PUT { displayName } active ou renomme, DELETE (204) coupe.
 export const getToBring = () => request('/user/to-bring')
 export const getWishSharing = () => request('/user/wish-sharing')
-export const putWishSharing = (displayName) => request('/user/wish-sharing', { method: 'PUT', body: JSON.stringify({ displayName }) })
+export const putWishSharing = () => request('/user/wish-sharing', { method: 'PUT' })
+export const putDisplayName = (displayName) => request('/user/display-name', { method: 'PUT', body: JSON.stringify({ displayName }) })
 export const deleteWishSharing = () => request('/user/wish-sharing', { method: 'DELETE' })
-// Tous les votes du joueur ([{ game, verdict, source, votedAt }]), dernier d'abord.
-export const getFeedbackHistory = () => request('/user/feedback')
+// Votes du joueur, dernier d'abord, 50 par page : { items: [{ game, verdict, source, votedAt }], total, counts: { verdict: n } }.
+export const getFeedbackHistory = ({ verdict, offset = 0, limit = 50 } = {}) => {
+  const qs = new URLSearchParams({ limit, offset })
+  if (verdict) qs.set('verdict', verdict)
+  return request(`/user/feedback?${qs}`)
+}
 // Possession et retours du membre sur tous ses jeux ({ owned: [id], verdicts: { id: verdict } }), chargés une fois.
 export const getGameStates = () => request('/user/game-states')
 export const clearGameFeedback = (id) => request(`/games/${id}/feedback`, { method: 'DELETE' })

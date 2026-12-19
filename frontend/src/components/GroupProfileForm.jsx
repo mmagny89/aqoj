@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { getGroupProfile, putGroupProfile } from '../api'
-import { ErrorMessage, Field } from './forms'
+import { ErrorMessage } from './forms'
 
-/* Réglage de « On joue à plusieurs ? » dans Mon compte : le nom sous lequel les autres membres peuvent me choisir comme invité
-   (facultatif : sans nom, personne ne peut) et le refus d'y figurer. Jamais l'adresse e-mail. */
+/* Réglage de « On joue à plusieurs ? » dans Mon compte : le refus de figurer parmi les invités proposables. Le nom montré
+   est le nom affiché du compte (DisplayNameForm). Jamais l'adresse e-mail. La case s'enregistre d'elle-même, sans bouton. */
 export default function GroupProfileForm() {
   const [loaded, setLoaded] = useState(false)
-  const [name, setName] = useState('')
   const [refused, setRefused] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -15,23 +14,24 @@ export default function GroupProfileForm() {
   useEffect(() => {
     let cancelled = false
     getGroupProfile()
-      .then(p => { if (!cancelled) { setName(p?.displayName ?? ''); setRefused(Boolean(p?.refused)) } })
+      .then(p => { if (!cancelled) setRefused(Boolean(p?.refused)) })
       .catch(e => { if (!cancelled) setError(e.message) })
       .finally(() => { if (!cancelled) setLoaded(true) })
     return () => { cancelled = true }
   }, [])
 
-  const save = async (e) => {
-    e.preventDefault()
+  // Revient en arrière si le serveur refuse.
+  const toggle = async (next) => {
     setError('')
     setMessage('')
+    setRefused(next)
     setSaving(true)
     try {
-      const p = await putGroupProfile({ displayName: name.trim() || null, refused })
-      setName(p.displayName ?? '')
+      const p = await putGroupProfile({ refused: next })
       setRefused(p.refused)
-      setMessage('Réglage enregistré.')
+      setMessage(p.refused ? 'Vous n’êtes plus proposé comme invité.' : 'Vous pouvez être proposé comme invité.')
     } catch (err) {
+      setRefused(!next)
       setError(err.message)
     } finally {
       setSaving(false)
@@ -42,22 +42,18 @@ export default function GroupProfileForm() {
     <section className="panel flex flex-col gap-3 p-5 sm:p-6" aria-labelledby="titre-groupe-compte">
       <h2 id="titre-groupe-compte" className="text-2xl">Être invité dans « On joue à plusieurs ? »</h2>
       <p className="text-stone-600">
-        Avec un nom affiché, les autres membres peuvent vous choisir comme invité : seul ce nom est visible, jamais votre
-        adresse, vos jeux ni vos notes. Sans nom, personne ne peut vous choisir.
+        Les autres membres peuvent vous choisir comme invité sous votre nom affiché : seul ce nom est visible, jamais votre
+        adresse, vos jeux ni vos notes. Cochez la case pour ne pas être proposé.
       </p>
       {!loaded ? <p role="status" className="text-stone-600">Chargement…</p> : (
-        <form onSubmit={save} className="flex flex-col gap-3">
-          <Field label="Nom affiché" hint="(facultatif, 2 à 30 caractères)" maxLength={30} autoComplete="off" value={name} onChange={e => setName(e.target.value)} />
+        <div className="flex flex-col gap-2">
           <label className="flex min-h-11 cursor-pointer items-center gap-3 font-bold">
-            <input type="checkbox" className="size-5" checked={refused} onChange={e => setRefused(e.target.checked)} />
-            Ne pas me proposer, même avec un nom affiché
+            <input type="checkbox" className="size-5" checked={refused} disabled={saving} onChange={e => toggle(e.target.checked)} />
+            Ne pas me proposer comme invité
           </label>
           <ErrorMessage>{error}</ErrorMessage>
-          {message && <p role="status" className="font-bold text-brand-green">{message}</p>}
-          <div>
-            <button type="submit" disabled={saving} className="btn btn-secondary">{saving ? 'Enregistrement…' : 'Enregistrer'}</button>
-          </div>
-        </form>
+          {message && <p role="status" className="m-0 font-bold text-brand-green">{message}</p>}
+        </div>
       )}
     </section>
   )

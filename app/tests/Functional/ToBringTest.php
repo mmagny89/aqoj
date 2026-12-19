@@ -83,7 +83,8 @@ final class ToBringTest extends ApiTestCase
         $this->call($client, 'DELETE', '/api/user/wish-sharing', null, $a);
         self::assertSame([], $this->liste($client, $b), 'partage coupé');
 
-        $this->call($client, 'PUT', '/api/user/wish-sharing', ['displayName' => 'Alice'], $a);
+        $this->call($client, 'PUT', '/api/user/display-name', ['displayName' => 'Alice'], $a);
+        $this->call($client, 'PUT', '/api/user/wish-sharing', null, $a);
         self::assertCount(1, $this->liste($client, $b), 'partage rétabli');
         $this->call($client, 'DELETE', "/api/games/$x/feedback", null, $a);
         self::assertSame([], $this->liste($client, $b), 'envie retirée');
@@ -202,9 +203,11 @@ final class ToBringTest extends ApiTestCase
             [$email, $jeu],
         );
         if (null !== $partage) {
+            // Le nom affiché est celui du compte ; la ligne de `wish_sharing` ne porte que le consentement.
+            $conn->executeStatement('UPDATE app_user SET display_name = ? WHERE email = ?', [$partage, $email]);
             $conn->executeStatement(
-                'INSERT INTO wish_sharing (user_id, display_name) VALUES ((SELECT id FROM app_user WHERE email = ?), ?) ON CONFLICT (user_id) DO UPDATE SET display_name = EXCLUDED.display_name',
-                [$email, $partage],
+                'INSERT INTO wish_sharing (user_id) VALUES ((SELECT id FROM app_user WHERE email = ?)) ON CONFLICT (user_id) DO NOTHING',
+                [$email],
             );
         }
     }

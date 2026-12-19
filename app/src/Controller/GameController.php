@@ -170,11 +170,40 @@ class GameController extends AbstractController
             'families' => $result['families'],
             'recent' => $serialize($result['recent']),
             'byDecade' => $byDecade,
+            'lazyDecades' => $result['lazyDecades'],
             'coldStart' => $result['coldStart'],
             'declared' => $result['declared'],
             'hasHistory' => $result['hasHistory'],
             'table' => $prefRepository->find($user->getId())?->getTable(),
         ]);
+    }
+
+    /** Les époques que `home-reco` laisse en `lazyDecades` : chargées quand le membre ouvre l'onglet « Par époque ». */
+    #[Route('/api/games/home-decades', name: 'api_games_home_decades', methods: ['GET'])]
+    public function homeDecades(Request $request, RecommendationService $service): JsonResponse
+    {
+        $user = $this->appUser();
+        if (!$user) {
+            return $this->json(['byDecade' => []]);
+        }
+
+        $labels = array_values(array_filter(
+            explode(',', $request->query->getString('labels')),
+            static fn (string $l): bool => '' !== $l,
+        ));
+        $result = $service->recommendHomeDecades($user, $labels, 'library' === $request->query->getString('scope'));
+
+        $why = $service->explainer($user);
+        $feedback = $service->feedbackMap($user);
+        $byDecade = [];
+        foreach ($result as $label => $list) {
+            $byDecade[$label] = array_map(
+                static fn ($r) => ['game' => $r['game'], 'reason' => $r['reason'], 'why' => $why($r['game']), 'feedback' => $feedback[$r['game']->getId()] ?? null],
+                $list,
+            );
+        }
+
+        return $this->json(['byDecade' => $byDecade]);
     }
 
     #[Route('/api/games/home-tonight', name: 'api_games_home_tonight', methods: ['GET'])]
@@ -231,6 +260,7 @@ class GameController extends AbstractController
         CacheInterface $cache,
         EntityManagerInterface $em,
         RateLimiterFactoryInterface $bggSearchFallbackLimiter,
+        RecommendationService $recommendations,
     ): JsonResponse {
         $query = trim($request->query->getString('q'));
         $players = $request->query->getInt('players') ?: null;
@@ -243,6 +273,8 @@ class GameController extends AbstractController
         $page = max(1, $request->query->getInt('page', 1));
         // `local=1` : choisir un jeu dans la base (saisie semi-automatique) ne doit jamais appeler BGG.
         $localOnly = $request->query->getBoolean('local');
+        // `limit` : l'autocomplétion n'affiche que quelques suggestions, inutile d'en rendre 200.
+        $textLimit = min(200, max(1, $request->query->getInt('limit', 200)));
 
         // Utilisateur connecté (optionnel) — pour marquer les jeux possédés
         $user = $this->appUser();
@@ -260,7 +292,7 @@ class GameController extends AbstractController
 
         // Recherche textuelle
         if ('' !== $query) {
-            $localResults = $repository->searchByName($query);
+            $localResults = $repository->searchByName($query, $textLimit);
 
             // Fallback BGG si résultats insuffisants. Une même recherche n'interroge BGG qu'une
             // fois par jour (résultat vide compris) ; en cas d'échec, on retente dans 10 minutes.
@@ -299,7 +331,7 @@ class GameController extends AbstractController
                 );
 
                 if ($imported > 0) {
-                    $localResults = $repository->searchByName($query);
+                    $localResults = $repository->searchByName($query, $textLimit);
                 }
             }
 
@@ -308,7 +340,7 @@ class GameController extends AbstractController
 
         // Recherche par filtres (sans texte) : verbes d'action et catégories (univers)
         if (!empty($verbs) || !empty($categories)) {
-            $games = $repository->findByVerbs($verbs, $players, $maxTime, $page, 50, $categories);
+            $games = $repository->findByVerbs($verbs, $players, $maxTime, $page, 50, $categories, $user ? $recommendations->memberProfile($user) : []);
         } else {
             $games = $repository->findByCriteria($players, $maxTime, [], [], $page);
         }
@@ -439,6 +471,9 @@ class GameController extends AbstractController
         usort($expansions, static fn ($a, $b) => [$access($b), $b['ratingBgg'] ?? 0] <=> [$access($a), $a['ratingBgg'] ?? 0]);
 
         $data = $game->jsonSerialize();
+        $data['description'] = $game->getDescription();
+        $data['expansionBggIds'] = $game->getExpansionBggIds();
+        $data['implementsBggIds'] = $game->getImplementsBggIds();
         $data['descriptionFr'] = $game->hasFreshTranslation() ? $game->getDescriptionFr() : null;
         $data['descriptionFrPending'] = $translator->needsTranslation($game);
         $data['bggUserRating'] = $bggUserRating;
@@ -461,8 +496,7 @@ class GameController extends AbstractController
         $data['explainers'] = null === $user ? ['names' => [], 'others' => 0] : $explainers->forGame($game->getId(), $user);
         $data['explain'] = null;
         if (null !== $user && $owned) {
-            $mine = $explainers->displayNameFor($user, $game->getId());
-            $data['explain'] = ['volunteer' => null !== $mine, 'displayName' => $mine ?? $explainers->lastDisplayName($user)];
+            $data['explain'] = ['volunteer' => $explainers->isVolunteer($user, $game->getId()), 'displayName' => $user->getDisplayName()];
         }
 
         return $this->json($data);
@@ -521,6 +555,7 @@ class GameController extends AbstractController
         Request $request,
         GameRepository $repository,
         RecommendationService $recommendationService,
+        CacheInterface $cache,
     ): JsonResponse {
         $game = $repository->find($id);
         if (!$game) {
@@ -528,7 +563,24 @@ class GameController extends AbstractController
         }
 
         $limit = max(1, min(10, (int) $request->query->get('limit', 10)));
-        $results = $recommendationService->findSimilar($game, $limit);
+        // Le résultat ne dépend que du jeu (pas du membre) : gardé 6 h ; la date de synchro dans la clé le périme dès que
+        // la fiche est enrichie de nouveau.
+        $key = \sprintf('similar_%d_%d_%d', $id, $limit, $game->getLastSyncedAt()?->getTimestamp() ?? 0);
+        $rows = $cache->get($key, static function (ItemInterface $item) use ($recommendationService, $game, $limit): array {
+            $item->expiresAfter(6 * 3600);
+
+            return array_map(static fn (array $r): array => ['id' => $r['game']->getId(), 'similarity' => $r['similarity'], 'reason' => $r['reason']], $recommendationService->findSimilar($game, $limit));
+        });
+        $byId = [];
+        foreach ($rows ? $repository->findBy(['id' => array_column($rows, 'id')]) : [] as $g) {
+            $byId[$g->getId()] = $g;
+        }
+        $results = [];
+        foreach ($rows as $row) {
+            if (isset($byId[$row['id']])) {
+                $results[] = ['game' => $byId[$row['id']], 'similarity' => $row['similarity'], 'reason' => $row['reason']];
+            }
+        }
 
         return $this->json(array_map(static fn ($r) => [
             ...$r['game']->jsonSerialize(),

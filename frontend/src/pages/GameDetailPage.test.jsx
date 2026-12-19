@@ -365,9 +365,9 @@ describe('GameDetailPage : bon à savoir', () => {
 
     const conseil = await screen.findByRole('complementary', { name: 'Conseil de l’asso' })
     expect(conseil).toHaveTextContent('Parfait pour débuter')
-    expect(conseil).toHaveTextContent('Camille')
+    expect(conseil).not.toHaveTextContent('Camille')
     const texte = document.body.textContent
-    const ordre = ['Azul', 'note BGG', 'Plan B · 2017', 'Next Move · 2018', 'Un jeu de tuiles.', 'L’asso vous conseille'].map(t => texte.indexOf(t))
+    const ordre = ['Azul', 'note BGG', 'Plan B · 2017', 'Next Move · 2018', 'Un jeu de tuiles.', 'Envie de Jouer vous conseille'].map(t => texte.indexOf(t))
     expect(ordre.every(i => i >= 0)).toBe(true)
     expect([...ordre].sort((x, y) => x - y)).toEqual(ordre)
   })

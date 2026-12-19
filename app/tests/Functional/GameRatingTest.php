@@ -89,8 +89,8 @@ final class GameRatingTest extends ApiTestCase
         self::assertSame(7.5, $fiche['bggUserRating']);
     }
 
-    /** Moyenne de la plateforme : notes saisies et importées confondues, nombre de votants, sans identité, et seulement à partir de 3 votants. */
-    public function testLaFicheRendLaMoyenneDeLaPlateformeAuSeuil(): void
+    /** Moyenne de la plateforme : notes saisies et importées confondues, nombre de votants, sans identité, dès le premier votant. */
+    public function testLaFicheRendLaMoyenneDeLaPlateformeDesLePremierVote(): void
     {
         $client = static::createClient();
         $a = $this->register($client, 'note-moy-a@example.test');
@@ -103,12 +103,17 @@ final class GameRatingTest extends ApiTestCase
         self::assertSame(0, $fiche['platformRatingCount']);
 
         $this->call($client, 'PUT', "/api/games/$jeu/rating", ['rating' => 8], $a);
+
+        // Un seul votant : la note de l'asso s'affiche déjà.
+        $fiche = $this->call($client, 'GET', "/api/games/$jeu", token: $a);
+        self::assertEquals(8.0, $fiche['platformRating']);
+        self::assertSame(1, $fiche['platformRatingCount']);
+
         $this->conn()->executeStatement('INSERT INTO user_game (user_id, game_id, bgg_user_rating) VALUES (?, ?, 5.5)', [$this->uid('note-moy-b@example.test'), $jeu]);
 
-        // Deux votants : sous le seuil, ni moyenne ni nombre.
         $fiche = $this->call($client, 'GET', "/api/games/$jeu", token: $a);
-        self::assertNull($fiche['platformRating']);
-        self::assertSame(0, $fiche['platformRatingCount']);
+        self::assertSame(6.8, $fiche['platformRating']);
+        self::assertSame(2, $fiche['platformRatingCount']);
 
         $this->conn()->executeStatement('INSERT INTO user_game (user_id, game_id, bgg_user_rating) VALUES (?, ?, 7)', [$this->uid('note-moy-c@example.test'), $jeu]);
 

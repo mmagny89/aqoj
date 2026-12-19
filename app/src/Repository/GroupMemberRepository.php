@@ -62,12 +62,21 @@ class GroupMemberRepository
         return ['displayName' => $row['display_name'] ?? null, 'refused' => (bool) ($row['group_listing_refused'] ?? false)];
     }
 
-    public function saveProfile(int $userId, ?string $displayName, bool $refused): void
+    public function saveRefused(int $userId, bool $refused): void
     {
         $this->conn->executeStatement(
-            'UPDATE app_user SET display_name = ?, group_listing_refused = ? WHERE id = ?',
-            [$displayName, $refused, $userId],
-            [ParameterType::STRING, ParameterType::BOOLEAN, ParameterType::INTEGER],
+            'UPDATE app_user SET group_listing_refused = ? WHERE id = ?',
+            [$refused, $userId],
+            [ParameterType::BOOLEAN, ParameterType::INTEGER],
+        );
+    }
+
+    public function saveDisplayName(int $userId, string $displayName): void
+    {
+        $this->conn->executeStatement(
+            'UPDATE app_user SET display_name = ? WHERE id = ?',
+            [$displayName, $userId],
+            [ParameterType::STRING, ParameterType::INTEGER],
         );
     }
 

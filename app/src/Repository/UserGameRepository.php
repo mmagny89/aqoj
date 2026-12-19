@@ -19,8 +19,8 @@ class UserGameRepository
 
     /** Un jeu possédé par moins de membres n'est jamais classé d'après ce compte : à ce niveau il désignerait presque un membre. */
     public const SUGGESTION_MIN_OWNERS = 3;
-    /** Sous ce nombre de votants, la note de l'association n'est pas rendue (ni la moyenne, ni le nombre) : à ce niveau elle désignerait presque un membre. */
-    public const PLATFORM_RATING_MIN_VOTES = 3;
+    /** Sous ce nombre de votants, la note de l'association n'est pas rendue. Une seule voix suffit (choix assumé) : la note peut alors se rattacher à son auteur. */
+    public const PLATFORM_RATING_MIN_VOTES = 1;
     /** 60 : divisible par 2, 3 et 4 colonnes, la dernière rangée de la grille est toujours pleine. */
     public const SUGGESTION_PAGE_SIZE = 60;
 

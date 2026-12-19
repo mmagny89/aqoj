@@ -35,7 +35,7 @@ class AccountController extends AbstractController
                 [$id],
             ) ?: null,
             'wishSharing' => $connection->fetchAssociative(
-                'SELECT display_name AS "displayName", created_at AS "createdAt" FROM wish_sharing WHERE user_id = ?',
+                'SELECT u.display_name AS "displayName", ws.created_at AS "createdAt" FROM wish_sharing ws JOIN app_user u ON u.id = ws.user_id WHERE ws.user_id = ?',
                 [$id],
             ) ?: null,
             'collection' => $connection->fetchAllAssociative(

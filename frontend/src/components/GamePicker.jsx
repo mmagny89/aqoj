@@ -85,7 +85,7 @@ export default function GamePicker({ value, onChange, label = 'Jeu joué' }) {
               >
                 <span className="min-w-0 break-words font-bold">{game.name}</span>
                 <span className="shrink-0 text-sm text-stone-600">
-                  {game.isExpansion ? 'Extension' : game.yearPublished ?? ''}
+                  {game.isExpansion ? 'Extension' : game.yearPublished > 0 ? game.yearPublished : ''}
                 </span>
               </button>
             </li>
