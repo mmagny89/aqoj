@@ -25,7 +25,7 @@ export default function ImportMyLudoTab({ target = 'me', onImported }) {
     setError(null)
     setReport(null)
     try {
-      const data = await analyzeMyLudo(await file.text())
+      const data = await analyzeMyLudo(await file.text(), target)
       setAnalysis(data)
       // Les jeux reconnus sont cochés d'office ; les autres attendent un choix.
       setChoices(Object.fromEntries(data.rows.map(r => [r.index, r.status === 'matched' ? r.game : null])))

@@ -32,7 +32,16 @@ class MyLudoController extends AbstractController
     #[Route('/api/myludo/analyze', name: 'api_myludo_analyze', methods: ['POST'])]
     public function analyze(Request $request, CsvParser $parser, Matcher $matcher, LinkMemory $memory): JsonResponse
     {
-        $csv = json_decode($request->getContent(), true)['csv'] ?? null;
+        $body = json_decode($request->getContent(), true);
+        $csv = \is_array($body) ? ($body['csv'] ?? null) : null;
+        $target = \is_array($body) ? ($body['target'] ?? 'me') : 'me';
+        if (!\in_array($target, ['me', 'association'], true)) {
+            return $this->json(['error' => 'Destination inconnue.'], 400);
+        }
+        // La ludothèque de l'association ne se renseigne que par un administrateur, avec sa propre mémoire de rapprochements.
+        if ('association' === $target && !$this->isGranted('ROLE_ADMIN')) {
+            return $this->json(['error' => 'Réservé aux administrateurs.'], 403);
+        }
         if (!\is_string($csv) || '' === trim($csv)) {
             return $this->json(['error' => 'Déposez le fichier CSV exporté de MyLudo.'], 400);
         }
@@ -52,7 +61,7 @@ class MyLudoController extends AbstractController
             return $this->json(['error' => 'Trop de jeux ('.self::MAX_ROWS.' au plus).'], 413);
         }
 
-        $matched = $memory->apply($matcher->match($rows), (int) $this->appUser()->getId());
+        $matched = $memory->apply($matcher->match($rows), 'association' === $target ? null : (int) $this->appUser()->getId());
         $count = static fn (string $status) => \count(array_filter($matched, static fn (array $r) => $r['status'] === $status));
 
         return $this->json([
@@ -147,7 +156,7 @@ class MyLudoController extends AbstractController
             $rated = \count(array_filter($ratings, static fn ($r) => null !== $r));
         }
 
-        $memory->remember((int) $user->getId(), $links);
+        $memory->remember('association' === $target ? null : (int) $user->getId(), $links);
         $barcodes->import($barcodeItems, $user, 'association' === $target);
 
         return $this->json([

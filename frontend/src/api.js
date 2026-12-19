@@ -228,7 +228,7 @@ export const getSimilarGames = (id, limit = 5) => request(`/games/${id}/similar?
 
 // Préférences utilisateur
 export const getUserPreferences = () => request('/user/preferences')
-export const analyzeMyLudo = (csv) => request('/myludo/analyze', { method: 'POST', body: JSON.stringify({ csv }) })
+export const analyzeMyLudo = (csv, target = 'me') => request('/myludo/analyze', { method: 'POST', body: JSON.stringify({ csv, target }) })
 export const analyzeMyLudoPlays = (csv) => request('/myludo/plays/analyze', { method: 'POST', body: JSON.stringify({ csv }) })
 export const importMyLudoPlays = (csv, mapping) => request('/myludo/plays/import', { method: 'POST', body: JSON.stringify({ csv, mapping }) })
 export const importMyLudo = (items, target = 'me') => request('/myludo/import', { method: 'POST', body: JSON.stringify({ items, target }) })
