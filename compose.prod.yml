@@ -28,6 +28,9 @@ services:
       # "healthy", docker-healthcheck sondant le port 443 en l'absence
       # de SERVER_NAME : la panne ne se voit qu'au navigateur.
       SERVER_NAME: ":80"
+      # Workers FrankenPHP : 2 par defaut sur 1 vCPU, trop peu (deux requetes lentes figent le site).
+      # Remplace la valeur "" du Dockerfile ; ajustable ici (ex. "num 2" pour revenir en arriere).
+      FRANKENPHP_WORKER_CONFIG: "num 4"
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET est requis en prod (secret des jetons de session) — fournir via --env-file .env.prod.local}
       BGG_TOKEN: ${BGG_TOKEN:?BGG_TOKEN est requis en prod (jeton de l'API BGG) — fournir via --env-file .env.prod.local}
       EDJ_URL: ${EDJ_URL:?EDJ_URL est requis en prod (adresse du site d'edj, verification d'adhesion) — fournir via --env-file .env.prod.local}
