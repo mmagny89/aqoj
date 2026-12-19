@@ -81,7 +81,7 @@ class BarcodeController extends AbstractController
         return new Response(status: 204);
     }
 
-    /** @return list<array{id: int, name: string, yearPublished: ?int, imageUrl: ?string, isExpansion: bool, owned: bool}> */
+    /** @return list<array<string, mixed>> */
     private function linkedGames(string $code): array
     {
         $cards = [];
@@ -95,18 +95,17 @@ class BarcodeController extends AbstractController
         return $cards;
     }
 
-    /** @return array{id: int, name: string, yearPublished: ?int, imageUrl: ?string, isExpansion: bool, owned: bool} */
+    /**
+     * La fiche « carte » des listes (joueurs, durée, complexité, notes, familles…) pour que `GameCard` soit complète, plus `owned` (F28).
+     *
+     * @return array<string, mixed>
+     */
     private function card(Game $game): array
     {
         /** @var User $user */
         $user = $this->getUser();
 
-        return [
-            'id' => (int) $game->getId(),
-            'name' => $game->getName(),
-            'yearPublished' => $game->getYearPublished(),
-            'imageUrl' => $game->getEditionFrImageUrl() ?? $game->getImageUrl(),
-            'isExpansion' => $game->isExpansion(),
+        return $game->jsonSerialize() + [
             // F28 : le scan en série signale un jeu déjà possédé.
             'owned' => isset($this->userGames->getOwnedGameIds($user)[$game->getId()]),
         ];

@@ -33,7 +33,14 @@ final class BarcodeScanTest extends ApiTestCase
         $data = $this->api('GET', self::CODE);
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['id' => $game, 'name' => 'Zzscan A', 'yearPublished' => 2020, 'imageUrl' => null, 'isExpansion' => false, 'owned' => false], $data['game']);
+        // La fiche complète d'une carte de liste (joueurs, durée, notes…), plus la possession.
+        self::assertSame($game, $data['game']['id']);
+        self::assertSame('Zzscan A', $data['game']['name']);
+        self::assertSame(2020, $data['game']['yearPublished']);
+        self::assertFalse($data['game']['owned']);
+        foreach (['minPlayers', 'maxPlayers', 'playingTime', 'complexity', 'audienceFamilies'] as $key) {
+            self::assertArrayHasKey($key, $data['game']);
+        }
     }
 
     /** F28-S02 : un jeu déjà possédé est signalé, pour ce membre seulement. */
