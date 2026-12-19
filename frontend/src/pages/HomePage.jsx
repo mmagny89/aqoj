@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getForgottenGems, getHomeRecommendations, getTonightRecommendations, getWishlist } from '../api'
 import WishSharing from '../components/WishSharing'
-import InfoTip from '../components/InfoTip'
 import GameCard from '../components/GameCard'
 import AssociationPicks, { useAssociationPicks } from '../components/AssociationPicks'
 import { FeedbackNotice } from '../components/GameFeedback'
@@ -177,17 +176,13 @@ function DiscoverTabs({ id: section, title, intro, tabs }) {
     <section aria-labelledby={`titre-${section}`} className="flex flex-col gap-2">
       <h2 id={`titre-${section}`} className="text-2xl sm:text-3xl">{title}</h2>
       {intro && <p className="m-0 text-stone-600">{intro}</p>}
-      <div className="relative mb-3 mt-2">
-        <div role="tablist" aria-label={title} className="tab-list">
-          {tabs.map(({ id, label }) => (
-            <button key={id} type="button" role="tab" id={`onglet-${section}-${id}`} aria-selected={current.id === id} aria-controls={`panneau-${section}`}
-              onClick={() => setActive(id)} className="tab">
-              {label}
-            </button>
-          ))}
-        </div>
-        {/* L'explication de l'onglet affiché vit au bout du filet, pas dans le contenu. */}
-        {current.hint && <InfoTip className="absolute bottom-0 right-0" align="end" label={`À propos de « ${current.label} »`}>{current.hint}</InfoTip>}
+      <div role="tablist" aria-label={title} className="tab-list mb-3 mt-2">
+        {tabs.map(({ id, label }) => (
+          <button key={id} type="button" role="tab" id={`onglet-${section}-${id}`} aria-selected={current.id === id} aria-controls={`panneau-${section}`}
+            onClick={() => setActive(id)} className="tab">
+            {label}
+          </button>
+        ))}
       </div>
       <div id={`panneau-${section}`} role="tabpanel" aria-labelledby={`onglet-${section}-${current.id}`}>
         {current.content}
@@ -272,14 +267,18 @@ export default function HomePage() {
   const showInvite = !recoLoading && reco !== null && !noHistory && !(reco.declared?.length > 0)
 
   const mineTabs = [
-    wished.length > 0 && { id: 'envies', label: `Mes envies de jeu (${wished.length})`, hint: 'Les jeux que vous aimeriez jouer. Une partie enregistrée sur un jeu le retire de cette liste.', content: (
+    wished.length > 0 && { id: 'envies', label: `Mes envies de jeu (${wished.length})`, content: (
       <>
         <WishSharing compact />
+        <p className="mb-4 mt-0 text-stone-600">Les jeux que vous aimeriez jouer. Une partie enregistrée sur un jeu le retire de cette liste.</p>
         <Carousel items={wished} label="Mes envies de jeu" feedback={feedback} />
       </>
     ) },
-    own.length > 0 && { id: 'oublies', label: 'À ressortir', hint: 'Des jeux de votre ludothèque que vous n’avez pas joués depuis un moment.', content: (
-      <Carousel items={own} label="À ressortir de ma ludothèque" />
+    own.length > 0 && { id: 'oublies', label: 'À ressortir', content: (
+      <>
+        <p className="mb-4 mt-0 text-stone-600">Des jeux de votre ludothèque que vous n’avez pas joués depuis un moment.</p>
+        <Carousel items={own} label="À ressortir de ma ludothèque" />
+      </>
     ) },
   ].filter(Boolean)
 
@@ -290,8 +289,11 @@ export default function HomePage() {
   ].filter(Boolean)
 
   const discoverTabs = [
-    recentList.length > 0 && { id: 'nouveautes', label: 'Nouveautés pour vous', hint: 'Dix nouveautés parmi les plus suivies sur BGG, sorties récemment ou à paraître, qui ne sont pas dans votre ludothèque.', content: (
-      <Carousel items={recentList} label="Nouveautés pour vous" feedback={feedback} />
+    recentList.length > 0 && { id: 'nouveautes', label: 'Nouveautés pour vous', content: (
+      <>
+        <p className="mb-4 mt-0 text-stone-600">Dix nouveautés parmi les plus suivies sur BGG, sorties récemment ou à paraître, qui ne sont pas dans votre ludothèque.</p>
+        <Carousel items={recentList} label="Nouveautés pour vous" feedback={feedback} />
+      </>
     ) },
     Object.keys(byDecade).length > 0 && { id: 'epoque', label: 'Par époque', content: <DecadeTabs byDecade={byDecade} feedback={feedback} /> },
   ].filter(Boolean)

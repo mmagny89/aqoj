@@ -86,8 +86,7 @@ describe('HomePage', () => {
       render(<MemoryRouter><HomePage /></MemoryRouter>)
 
       expect(await screen.findByRole('tab', { name: 'Nouveautés pour vous' })).toBeInTheDocument()
-      await userEvent.hover(screen.getByRole('button', { name: 'À propos de « Nouveautés pour vous »' }))
-      expect(screen.getByRole('tooltip')).toHaveTextContent(/Dix nouveautés parmi les plus suivies sur BGG/)
+      expect(screen.getByText(/Dix nouveautés parmi les plus suivies sur BGG/)).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Choisir mes goûts' })).toHaveAttribute('href', '/compte#gouts')
       expect(screen.queryByRole('heading', { name: 'Ce que vous aimez' })).not.toBeInTheDocument()
       expect(screen.queryByText(/Importez votre collection/)).not.toBeInTheDocument()
