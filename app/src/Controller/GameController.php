@@ -60,13 +60,20 @@ class GameController extends AbstractController
             : null;
 
         $games = $repository->findByUserCollection($user, $page, 50, $playedParam, $isExpansionParam);
-        $total = $repository->countUserCollection($user, $playedParam, $isExpansionParam);
+        $countBase = $repository->countUserCollection($user, $playedParam, false);
+        $countExpansion = $repository->countUserCollection($user, $playedParam, true);
+        $total = match ($isExpansionParam) {
+            true => $countExpansion,
+            false => $countBase,
+            null => $countBase + $countExpansion,
+        };
         $userRatings = $userGameRepository->getBggUserRatings($user);
 
         return $this->json([
             'games' => $games,
             'bggUsername' => $user->getBggUsername(),
             'total' => $total,
+            'counts' => ['base' => $countBase, 'expansion' => $countExpansion],
             'hasMore' => 50 === \count($games),
             'userRatings' => $userRatings,
             'origins' => (object) $userGameRepository->getOrigins($user),

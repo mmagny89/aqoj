@@ -1,6 +1,6 @@
 import { useState, useEffect, useId, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { PlayersIcon } from '../components/icons'
+import { CheckIcon, PlayersIcon } from '../components/icons'
 import { getGroupRecommendation, getRecommendations, getUserPreferences, getThemeMappings } from '../api'
 import ActionDialog from '../components/ActionDialog'
 import GuestsPanel, { guestsBody, useGuests } from '../components/GuestsPanel'
@@ -82,8 +82,9 @@ function ResultsGrid({ list, totals, type, onType, loading, error, onLoadMore, f
             aria-pressed={type === t.key}
             onClick={() => onType(t.key)}
             disabled={t.count === 0}
-            className="chip chip-sm disabled:cursor-default disabled:opacity-40"
+            className="chip chip-sm chip-type disabled:cursor-default disabled:opacity-40"
           >
+            {type === t.key && <CheckIcon aria-hidden="true" width={14} height={14} className="mr-1" />}
             {t.label}
             <span className="ml-2 text-sm opacity-80">{t.count}</span>
           </button>

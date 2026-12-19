@@ -8,7 +8,7 @@ import { useThemeMappings } from '../hooks/useThemeMappings'
 import IconButton from '../components/IconButton'
 import LibraryImportPanel from '../components/LibraryImportPanel'
 import { ErrorMessage } from '../components/forms'
-import { BagIcon, CloseIcon, PlusIcon, ScanIcon, SyncIcon, UploadIcon } from '../components/icons'
+import { BagIcon, CheckIcon, CloseIcon, PlusIcon, ScanIcon, SyncIcon, UploadIcon } from '../components/icons'
 
 /* ── Hook pour un onglet paginé ────────────────────────────────────────── */
 // isExpansion: true = extensions seulement, false = base seulement, null = tous
@@ -20,6 +20,7 @@ function useLibraryTab(played, active, isExpansion = null, version = 0) {
   const [page, setPage]             = useState(1)
   const [hasMore, setHasMore]       = useState(true)
   const [total, setTotal]           = useState(null)
+  const [counts, setCounts]         = useState(null)
   const [loading, setLoading]       = useState(false)
   const [initialLoading, setInitialLoading] = useState(true)
   const [error, setError]           = useState(null)
@@ -32,6 +33,7 @@ function useLibraryTab(played, active, isExpansion = null, version = 0) {
       const data = await getLibrary(pageNum, played, isExpansion)
       setBggUsername(data.bggUsername)
       setTotal(data.total)
+      setCounts(data.counts ?? null)
       setGames(prev => replace ? data.games : [...prev, ...data.games])
       setHasMore(data.hasMore)
       if (replace) setUserRatings(data.userRatings ?? {})
@@ -88,7 +90,7 @@ function useLibraryTab(played, active, isExpansion = null, version = 0) {
     setTotal(t => (t === null ? t : Math.max(0, t - 1)))
   }, [])
 
-  return { games, userRatings, bggUsername, hasMore, total, loading, initialLoading, error, loadMore, removeGame }
+  return { games, userRatings, bggUsername, hasMore, total, counts, loading, initialLoading, error, loadMore, removeGame }
 }
 
 /* ── Sentinelle d'infinite scroll ─────────────────────────────────────── */
@@ -235,6 +237,10 @@ export default function LibraryPage() {
   // Pluriel irrégulier : « jeux », pas « jeus ».
   const countLabel = (n) => `${n} ${subTab === 'ext' ? 'extension' : 'jeu'}${n > 1 ? (subTab === 'ext' ? 's' : 'x') : ''}`
 
+  // Total = jeux de base + extensions, quel que soit le sous-onglet affiché.
+  const sumCounts = (t) => t.counts ? t.counts.base + t.counts.expansion : t.total
+  const grandTotal = sumCounts(tab)
+
   if (!user) {
     return (
       <div className="px-4 py-8 sm:px-6 lg:px-10">
@@ -268,9 +274,9 @@ export default function LibraryPage() {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          {tab.total !== null && (
+          {grandTotal !== null && (
             <p className="badge bg-cream !text-base tabular-nums" aria-live="polite">
-              {countLabel(tab.total)}
+              {grandTotal} {grandTotal > 1 ? 'jeux et extensions' : 'jeu ou extension'}
             </p>
           )}
           <div role="toolbar" aria-label="Actions sur la ludothèque" className="flex flex-wrap gap-2">
@@ -331,7 +337,7 @@ export default function LibraryPage() {
       {/* Onglets principaux */}
       <div role="tablist" aria-label="Jeux joués ou non" className="tab-list">
         {TABS.map(t => {
-          const total = { all: allTab, played: playedTab, unplayed: unplayedTab }[t.key].total
+          const total = sumCounts({ all: allTab, played: playedTab, unplayed: unplayedTab }[t.key])
           return (
             <button
               key={t.key}
@@ -354,17 +360,19 @@ export default function LibraryPage() {
         {/* Jeux de base / extensions */}
         <div role="group" aria-label="Type de fiches" className="flex gap-2">
           {[
-            { key: 'base', label: 'Jeux de base' },
-            { key: 'ext',  label: 'Extensions' },
+            { key: 'base', label: 'Jeux de base', count: tab.counts?.base },
+            { key: 'ext',  label: 'Extensions',   count: tab.counts?.expansion },
           ].map(s => (
             <button
               key={s.key}
               type="button"
               aria-pressed={subTab === s.key}
               onClick={() => setSubTab(s.key)}
-              className="chip"
+              className="chip chip-type"
             >
+              {subTab === s.key && <CheckIcon aria-hidden="true" width={18} height={18} className="mr-1.5" />}
               {s.label}
+              {s.count != null && <span className="ml-2 text-sm opacity-80">{s.count}</span>}
             </button>
           ))}
         </div>

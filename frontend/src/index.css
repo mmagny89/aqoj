@@ -284,6 +284,21 @@
     color: var(--color-paper);
   }
 
+  /* Jeux de base / Extensions : inversé, l'actif est clair, l'autre sombre. */
+  .chip-type {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .chip-type:not([aria-pressed="true"]):hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-ink) 80%, var(--color-paper));
+  }
+
+  .chip-type[aria-pressed="true"] {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+
   /* Filtre fin : 28 px visibles, zone tactile de 44 px (le ::after déborde sur la hauteur, pas sur le côté). */
   .chip-sm {
     position: relative;
