@@ -223,6 +223,15 @@ class Game implements \JsonSerializable
     #[Groups(['catalogue:read'])]
     private ?string $nameOriginal = null;
 
+    /**
+     * Noms alternatifs BGG (`<name type="alternate">`), alphabet latin seulement et plafonnés par BggApiService.
+     * Ils servent à retrouver un jeu connu sous un autre titre (ex. Dito / Jinxo) ; jamais affichés dans les cartes.
+     *
+     * @var list<string>
+     */
+    #[ORM\Column(type: 'json', options: ['jsonb' => true, 'default' => '[]'])]
+    private array $altNames = [];
+
     /** Type BGG brut : 'boardgame' ou 'boardgameexpansion' */
     #[ORM\Column(length: 30, options: ['default' => 'boardgame'])]
     #[Groups(['catalogue:read'])]
@@ -768,6 +777,20 @@ class Game implements \JsonSerializable
     public function setNameOriginal(?string $n): static
     {
         $this->nameOriginal = $n;
+
+        return $this;
+    }
+
+    /** @return list<string> */
+    public function getAltNames(): array
+    {
+        return $this->altNames;
+    }
+
+    /** @param list<string> $names */
+    public function setAltNames(array $names): static
+    {
+        $this->altNames = array_values($names);
 
         return $this;
     }

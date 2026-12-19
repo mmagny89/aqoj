@@ -64,6 +64,7 @@ class GameEnrichmentService
             ->setBggId($data['bggId'])
             ->setName($displayName)
             ->setNameOriginal($originalName)
+            ->setAltNames($data['altNames'] ?? $game->getAltNames())
             ->setBggType($bggType)
             ->setIsExpansion('boardgameexpansion' === $bggType)
             ->setDescription($data['description'] ?? $game->getDescription())

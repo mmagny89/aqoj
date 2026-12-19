@@ -460,20 +460,60 @@ class BggApiService
         return $this->sanitizeUtf8(trim((string) preg_replace('/\s+/u', ' ', str_replace("\\'", "'", $text))));
     }
 
+    /** Nombre maximal de noms alternatifs retenus par jeu (certaines fiches BGG en comptent plus de trente). */
+    private const ALT_NAMES_MAX = 8;
+
+    /**
+     * Noms alternatifs en alphabet latin (les autres écritures ne se saisissent pas ici), sans doublon ni répétition
+     * du nom principal, plafonnés à ALT_NAMES_MAX dans l'ordre de BGG.
+     *
+     * @param list<string> $names
+     * @param list<string> $known noms déjà portés par la fiche
+     *
+     * @return list<string>
+     */
+    private function filterAlternateNames(array $names, array $known): array
+    {
+        $seen = [];
+        foreach ($known as $k) {
+            $seen[mb_strtolower(trim($k))] = true;
+        }
+
+        $kept = [];
+        foreach ($names as $n) {
+            $n = trim($n);
+            $key = mb_strtolower($n);
+            if ('' === $n || isset($seen[$key]) || 1 !== preg_match('/^[\p{Latin}\p{N}\p{P}\p{S}\p{Zs}]+$/u', $n) || 1 !== preg_match('/\p{Latin}/u', $n)) {
+                continue;
+            }
+            $seen[$key] = true;
+            $kept[] = $n;
+            if (\count($kept) >= self::ALT_NAMES_MAX) {
+                break;
+            }
+        }
+
+        return $kept;
+    }
+
     private function parseGameXml(SimpleXMLElement $item): array
     {
         $bggType = (string) $item['type'];   // 'boardgame' | 'boardgameexpansion'
         $name = '';
         $nameFr = null;
+        $alternates = [];
 
         foreach ($item->name as $nameEl) {
             if ('primary' === (string) $nameEl['type']) {
                 $name = $this->sanitizeUtf8((string) $nameEl['value']);
+            } else {
+                $alternates[] = $this->sanitizeUtf8((string) $nameEl['value']);
             }
         }
 
         $editionFr = $this->frenchEdition($item);
         $nameFr = $editionFr['title'] ?? null;
+        $altNames = $this->filterAlternateNames($alternates, [$name, (string) $nameFr]);
 
         $categories = [];
         $mechanics = [];
@@ -542,6 +582,7 @@ class BggApiService
             'bggType' => \in_array($bggType, ['boardgame', 'boardgameexpansion'], true) ? $bggType : 'boardgame',
             'name' => $this->sanitizeUtf8($name ?: 'Unknown'),
             'nameFr' => $nameFr,
+            'altNames' => $altNames,
             'editionFr' => $editionFr,
             'publisherOriginal' => $this->originalPublisher($item, (int) $item->yearpublished['value'] ?: null),
             'minAge' => $minAge > 0 ? $minAge : null,

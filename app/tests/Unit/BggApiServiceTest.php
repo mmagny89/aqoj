@@ -151,6 +151,24 @@ final class BggApiServiceTest extends TestCase
         self::assertNull($games[0]['editionFr']);
     }
 
+    public function testLesNomsAlternatifsLatinsSontGardesSansDoublonNiAlphabetsEtrangersNiPlafondDepasse(): void
+    {
+        $alts = '<name type="alternate" value="Jinxo"/><name type="alternate" value="DITO"/><name type="alternate" value="Dito"/>'
+            .'<name type="alternate" value="ディト"/><name type="alternate" value="Дито"/><name type="alternate" value="Catan"/>';
+        for ($i = 1; $i <= 12; ++$i) {
+            $alts .= '<name type="alternate" value="Alias '.$i.'"/>';
+        }
+        $xml = '<items><item type="boardgame" id="1"><name type="primary" value="Catan"/>'.$alts.'</item></items>';
+
+        $names = $this->service(new MockResponse($xml))->fetchGamesDetails(['1'])[0]['altNames'];
+
+        self::assertCount(8, $names);
+        self::assertSame(['Jinxo', 'DITO'], \array_slice($names, 0, 2));
+        self::assertNotContains('Catan', $names);
+        self::assertNotContains('ディト', $names);
+        self::assertNotContains('Дито', $names);
+    }
+
     public function testLesDonneesDeFicheSontLues(): void
     {
         $game = $this->service(new MockResponse(self::THING))->fetchGamesDetails(['13'])[0];

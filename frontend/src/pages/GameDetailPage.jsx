@@ -332,6 +332,7 @@ function GameDetail({ id }) {
                 <div className="min-w-0">
                   <h1 className="text-4xl leading-[1.05] sm:text-5xl">{displayName}</h1>
                   {hasFrName && <p className="mt-0.5 text-sm text-stone-500"><span className="sr-only">Titre d'origine : </span>{game.nameOriginal}</p>}
+                  {game.altNames?.length > 0 && <p className="mt-0.5 text-sm text-stone-500">Aussi connu sous : {game.altNames.join(', ')}</p>}
                 </div>
                 <div className="flex flex-wrap items-stretch gap-2">
                   {/* F30 : « Ma note », pour un membre connecté, à gauche de la note BGG (jeu possédé ou non). */}

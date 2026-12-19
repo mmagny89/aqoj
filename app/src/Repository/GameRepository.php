@@ -430,10 +430,13 @@ class GameRepository extends ServiceEntityRepository
             "SELECT id FROM game
              WHERE unaccent(LOWER(name)) LIKE unaccent(LOWER(:q))
                 OR unaccent(LOWER(COALESCE(name_original, ''))) LIKE unaccent(LOWER(:q))
+                OR unaccent(LOWER(alt_names::text)) LIKE unaccent(LOWER(:q))
              -- Le titre exact d'abord, puis ceux qui commencent par la saisie, puis le reste ;
-             -- à égalité, jeux de base avant extensions, puis note BGG décroissante
+             -- puis ceux qu'on ne trouve que par un nom alternatif ; à égalité, jeux de base avant extensions,
+             -- puis note BGG décroissante
              ORDER BY (unaccent(LOWER(name)) = unaccent(LOWER(:exact)) OR unaccent(LOWER(COALESCE(name_original, ''))) = unaccent(LOWER(:exact))) DESC,
                       (unaccent(LOWER(name)) LIKE unaccent(LOWER(:prefix)) OR unaccent(LOWER(COALESCE(name_original, ''))) LIKE unaccent(LOWER(:prefix))) DESC,
+                      (unaccent(LOWER(name)) LIKE unaccent(LOWER(:q)) OR unaccent(LOWER(COALESCE(name_original, ''))) LIKE unaccent(LOWER(:q))) DESC,
                       is_expansion ASC, rating_bgg DESC NULLS LAST
              LIMIT :limit",
             [

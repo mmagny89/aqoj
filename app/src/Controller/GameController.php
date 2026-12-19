@@ -472,6 +472,7 @@ class GameController extends AbstractController
 
         $data = $game->jsonSerialize();
         $data['description'] = $game->getDescription();
+        $data['altNames'] = $game->getAltNames();
         $data['expansionBggIds'] = $game->getExpansionBggIds();
         $data['implementsBggIds'] = $game->getImplementsBggIds();
         $data['descriptionFr'] = $game->hasFreshTranslation() ? $game->getDescriptionFr() : null;
