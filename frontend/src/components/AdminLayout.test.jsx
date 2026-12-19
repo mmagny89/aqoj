@@ -51,14 +51,13 @@ describe('Administration', () => {
     getAdminStats.mockResolvedValue(stats)
   })
 
-  it('n’ouvre aux animateurs que les jeux repères, sans charger les chiffres', () => {
+  it('n’ouvre aux animateurs que la modération et les jeux repères, avec les chiffres de la page Communauté', () => {
     auth.user = { isAdmin: false, isAnimator: true }
     renderAt('/admin/membres')
 
-    expect(screen.getByText('Page des jeux repères')).toBeInTheDocument()
     const menu = screen.getByRole('navigation', { name: 'Administration' })
-    expect(within(menu).getAllByRole('link').map(l => l.textContent)).toEqual(['Jeux repères'])
-    expect(getAdminStats).not.toHaveBeenCalled()
+    expect(within(menu).getAllByRole('link').map(l => l.textContent)).toEqual(['Communauté', 'Vidéos', 'Codes-barres', 'Jeux repères'])
+    expect(getAdminStats).toHaveBeenCalled() // /api/admin/stats leur est ouvert (page Communauté)
   })
 
   it('renvoie à l’accueil qui n’est pas administrateur', () => {

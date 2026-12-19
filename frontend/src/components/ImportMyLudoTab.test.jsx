@@ -89,9 +89,9 @@ describe('ImportMyLudoTab', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Importer 3 jeux' }))
 
     expect(importMyLudo).toHaveBeenCalledWith([
-      { gameId: 10, rating: 8 },
-      { gameId: 11, rating: null },
-      { gameId: 20, rating: null },
+      { gameId: 10, myludoId: '0', rating: 8 },
+      { gameId: 11, myludoId: '1', rating: null },
+      { gameId: 20, myludoId: '2', rating: null },
     ], 'me')
     expect(await screen.findByRole('heading', { name: 'Import terminé' })).toBeInTheDocument()
     expect(screen.getByText(/2 jeux ajoutés, 1 déjà dans votre ludothèque, 1 note reprise\. 1 ligne laissée de côté\./)).toBeInTheDocument()
@@ -113,8 +113,8 @@ describe('ImportMyLudoTab', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Importer 2 jeux' }))
 
     expect(importMyLudo.mock.calls[0][0]).toStrictEqual([
-      { gameId: 10, rating: null, codes: ['3760267990656', '3770000010510'], title: 'Happy City', subtitle: '', year: 2020, isExpansion: false },
-      { gameId: 11, rating: null },
+      { gameId: 10, myludoId: '0', rating: null, codes: ['3760267990656', '3770000010510'], title: 'Happy City', subtitle: '', year: 2020, isExpansion: false },
+      { gameId: 11, myludoId: '1', rating: null },
     ])
   })
 
