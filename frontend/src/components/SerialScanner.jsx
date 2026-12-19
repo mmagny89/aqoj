@@ -17,32 +17,33 @@ export default function SerialScanner({ ownedOf, onOwnedChange, count }) {
   const ownedRef = useRef(ownedOf)
   useEffect(() => { ownedRef.current = ownedOf })
 
-  const announce = ({ code, game }) => {
-    if (!game) setStatus(`Boîte inconnue : code ${code}.`)
+  const announce = ({ code, game, games }) => {
+    if (games?.length > 1) setStatus(`Code ${code} : ${games.length} jeux portent ce code, choisissez le vôtre.`)
+    else if (!game) setStatus(`Boîte inconnue : code ${code}.`)
     else if (ownedRef.current(game)) setStatus(`${game.name} : déjà dans votre ludothèque.`)
     else setStatus(`${game.name} : touchez « Je l’ai » pour l’ajouter.`)
   }
 
   // Un code déjà listé remonte en tête, avec ce qu'on en sait déjà (le jeu choisi d'une boîte inconnue, par exemple).
-  const list = (code, game) => {
+  const list = (code, game, games) => {
     setBoxes(prev => {
       const known = prev.find(box => box.code === code)
-      return [known ?? { code, game }, ...prev.filter(box => box.code !== code)]
+      return [known ?? { code, game, games }, ...prev.filter(box => box.code !== code)]
     })
-    announce({ code, game })
+    announce({ code, game, games })
   }
 
   const lookup = async (code) => {
     const known = boxes.find(box => box.code === code)
     setError(null)
     if (known) {
-      list(code, known.game)
+      list(code, known.game, known.games)
       return
     }
     setStatus(`Code ${code} : recherche…`)
     try {
       const data = await lookupBarcode(code)
-      list(data.barcode ?? code, data.game)
+      list(data.barcode ?? code, data.game, data.games)
     } catch (err) {
       if (err.status === 404) {
         list(err.data?.barcode ?? code, null)
@@ -121,12 +122,17 @@ export default function SerialScanner({ ownedOf, onOwnedChange, count }) {
             <p className="font-bold tabular-nums">{count} jeu{count > 1 ? 'x' : ''} dans ma ludothèque</p>
           </div>
           <ul aria-labelledby="titre-boites" className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
-            {boxes.map(({ code, game, notice, error: failure }) => game ? (
+            {boxes.flatMap(({ code, game, games, notice, error: failure }) => games?.length > 1 ? games.map((shared) => (
+              <li key={`${code}-${shared.id}`}>
+                <GameCard game={shared} owned={ownedOf(shared)} onOwnedChange={(next) => changed(shared, next)} />
+                <p className="mt-1 text-sm text-stone-600">Code {code} : {games.length} jeux, choisissez le vôtre.</p>
+              </li>
+            )) : game ? [(
               <li key={code}>
                 <GameCard game={game} owned={ownedOf(game)} onOwnedChange={(next) => changed(game, next)} />
                 {notice && <p className="mt-1 text-sm text-stone-600">{notice}</p>}
               </li>
-            ) : (
+            )] : [(
               <li key={code} className="panel col-span-full flex flex-col gap-3 p-5">
                 <h3 className="text-xl">Boîte inconnue</h3>
                 <p>
@@ -136,7 +142,7 @@ export default function SerialScanner({ ownedOf, onOwnedChange, count }) {
                 <GamePicker value={null} onChange={(chosen) => choose(code, chosen)} label={`Quel est ce jeu ? (code ${code})`} />
                 <ErrorMessage>{failure}</ErrorMessage>
               </li>
-            ))}
+            )])}
           </ul>
         </section>
       )}

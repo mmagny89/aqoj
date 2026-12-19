@@ -152,14 +152,18 @@ export const detachRuleVideo = (id) => request(`/admin/videos/${id}/detach`, { m
 
 // F27 : modération des codes-barres (admin). `replace` confirme le remplacement d'un lien existant.
 export const getBarcodeProposals = (offset = 0) => request(`/admin/barcodes?offset=${offset}`)
-export const approveBarcodeProposal = (id, replace = false) =>
-  request(`/admin/barcodes/proposals/${id}/approve`, { method: 'POST', body: JSON.stringify({ replace }) })
+// `mode` : 'replace' retire les autres jeux du code, 'add' les garde (deux boîtes, un même code).
+export const approveBarcodeProposal = (id, mode = null) =>
+  request(`/admin/barcodes/proposals/${id}/approve`, {
+    method: 'POST',
+    body: JSON.stringify({ replace: mode === 'replace', add: mode === 'add' }),
+  })
 export const rejectBarcodeProposal = (id) => request(`/admin/barcodes/proposals/${id}`, { method: 'DELETE' })
 export const getBarcodeLinks = (q, offset = 0) =>
   request(`/admin/barcodes/links?${new URLSearchParams({ q, offset: String(offset) })}`)
-export const updateBarcodeLink = (code, gameId) =>
-  request(`/admin/barcodes/links/${code}`, { method: 'PUT', body: JSON.stringify({ gameId }) })
-export const deleteBarcodeLink = (code) => request(`/admin/barcodes/links/${code}`, { method: 'DELETE' })
+export const updateBarcodeLink = (code, gameId, from) =>
+  request(`/admin/barcodes/links/${code}`, { method: 'PUT', body: JSON.stringify({ gameId, from }) })
+export const deleteBarcodeLink = (code, gameId) => request(`/admin/barcodes/links/${code}?gameId=${gameId}`, { method: 'DELETE' })
 
 // F26 : lecture d'un code-barres (404 = boîte inconnue) et proposition d'un jeu pour un code inconnu.
 export const lookupBarcode = (code) => request(`/barcodes/${encodeURIComponent(code)}`)

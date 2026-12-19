@@ -76,6 +76,19 @@ describe('ScannerPage', () => {
     expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledWith(expect.objectContaining({ audio: false, video: expect.objectContaining({ facingMode: { ideal: 'environment' } }) }))
   })
 
+  it('un code partagé par deux boîtes propose les deux fiches au lieu d\u2019ouvrir la première', async () => {
+    const behind = { id: 7, name: 'Behind', yearPublished: 2024 }
+    const purple = { id: 8, name: 'Behind: Purple', yearPublished: 2025 }
+    lookupBarcode.mockResolvedValue({ game: behind, games: [behind, purple] })
+    show()
+
+    await type(CODE)
+
+    expect(await screen.findByRole('link', { name: /Behind: Purple/ })).toHaveAttribute('href', '/games/8')
+    expect(screen.getByRole('link', { name: /^Behind \(2024\)/ })).toHaveAttribute('href', '/games/7')
+    expect(screen.queryByText(/^Fiche /)).not.toBeInTheDocument()
+  })
+
   it('F26-S01 : un code connu saisi ouvre la fiche, sans caméra', async () => {
     lookupBarcode.mockResolvedValue({ game: { id: 7 } })
     show()

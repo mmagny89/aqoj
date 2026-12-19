@@ -28,21 +28,27 @@ describe('AdminBarcodesPage (F27)', () => {
     approveBarcodeProposal.mockResolvedValue({ ok: true })
     render(<AdminBarcodesPage />)
     await userEvent.click(await screen.findByRole('button', { name: /^Valider\s*: 3760267990656/ }))
-    expect(approveBarcodeProposal).toHaveBeenCalledWith(1, false)
+    expect(approveBarcodeProposal).toHaveBeenCalledWith(1, null)
     await waitFor(() => expect(liste()).toHaveFocus())
     expect(getBarcodeProposals).toHaveBeenCalledTimes(2)
   })
 
-  // F27-S06 : le remplacement demande confirmation
-  it('demande confirmation avant de remplacer un lien', async () => {
-    const confirmer = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+  // F27-S06 : un code déjà lié à un autre jeu : ajouter (deux boîtes, un même code) ou remplacer, après confirmation
+  it('propose d\u2019ajouter ou de remplacer un lien existant', async () => {
+    const confirmer = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(false)
     render(<AdminBarcodesPage />)
     const bouton = await screen.findByRole('button', { name: /^Valider\s*: 3770000010510/ })
     await userEvent.click(bouton)
     expect(approveBarcodeProposal).not.toHaveBeenCalled()
-    await userEvent.click(bouton)
-    expect(approveBarcodeProposal).toHaveBeenCalledWith(2, true)
     expect(confirmer.mock.calls[0][0]).toContain('Catan')
+
+    confirmer.mockReturnValueOnce(false).mockReturnValueOnce(true)
+    await userEvent.click(bouton)
+    expect(approveBarcodeProposal).toHaveBeenCalledWith(2, 'replace')
+
+    confirmer.mockReturnValueOnce(true)
+    await userEvent.click(bouton)
+    expect(approveBarcodeProposal).toHaveBeenLastCalledWith(2, 'add')
     confirmer.mockRestore()
   })
 
@@ -73,10 +79,10 @@ describe('AdminBarcodesPage (F27)', () => {
     await userEvent.type(screen.getByRole('searchbox', { name: 'Nouveau jeu' }), 'duel')
     await userEvent.click(await screen.findByRole('button', { name: /^Azul Duel/ }))
     await userEvent.click(screen.getByRole('button', { name: /^Enregistrer/ }))
-    expect(updateBarcodeLink).toHaveBeenCalledWith(libre.code, 20)
+    expect(updateBarcodeLink).toHaveBeenCalledWith(libre.code, 20, libre.game.id)
     expect(getBarcodeLinks).toHaveBeenCalledWith('azul', 0)
 
     await userEvent.click(await screen.findByRole('button', { name: /^Retirer le lien/ }))
-    expect(deleteBarcodeLink).toHaveBeenCalledWith(libre.code)
+    expect(deleteBarcodeLink).toHaveBeenCalledWith(libre.code, libre.game.id)
   })
 })
