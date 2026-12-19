@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
+import InfoTip from './InfoTip'
 import { deleteWishSharing, getWishSharing, putWishSharing } from '../api'
 import { ErrorMessage, Field } from './forms'
 
@@ -54,10 +55,17 @@ export default function WishSharing({ onChange, compact = false }) {
 
   if (compact) {
     return (
-      <p className="m-0 mb-4 text-stone-600">
-        {enabled ? `Vos envies sont visibles des autres membres sous le nom « ${name} ». ` : 'Vos envies ne sont pas montrées aux autres membres. '}
+      <div className="mb-2 flex flex-wrap items-center gap-x-2">
+        <p className="m-0 font-bold">
+          {enabled ? `Envies visibles sous le nom « ${name} »` : 'Envies non partagées'}
+        </p>
+        <InfoTip label="À propos du partage de mes envies">
+          {enabled
+            ? 'Les autres membres voient, parmi les jeux de leur propre ludothèque, ceux que vous aimeriez jouer, avec ce nom. Jamais votre adresse.'
+            : 'Les autres membres ne voient pas ce que vous aimeriez jouer. Vous pouvez l’activer, ce n’est pas obligatoire.'}
+        </InfoTip>
         <Link to="/compte#profil" className="inline-flex min-h-11 items-center font-bold text-brand-blue underline underline-offset-4">Régler dans Mon compte</Link>
-      </p>
+      </div>
     )
   }
 

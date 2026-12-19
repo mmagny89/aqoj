@@ -49,7 +49,7 @@ describe('ToBringPage (F33)', () => {
     getWishSharing.mockResolvedValue({ enabled: false, displayName: null })
     ouvrir()
 
-    expect(await screen.findByText(/ne sont pas montrées aux autres membres/)).toBeInTheDocument()
+    expect(await screen.findByText('Envies non partagées')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Régler dans Mon compte' })).toHaveAttribute('href', '/compte#profil')
   })
 
@@ -57,7 +57,7 @@ describe('ToBringPage (F33)', () => {
     getToBring.mockResolvedValue([])
     ouvrir()
 
-    expect(await screen.findByText(/sous le nom « Moi »/)).toBeInTheDocument()
-    expect(screen.queryByText(/ne sont pas montrées/)).toBeNull()
+    expect(await screen.findByText('Envies visibles sous le nom « Moi »')).toBeInTheDocument()
+    expect(screen.queryByText('Envies non partagées')).toBeNull()
   })
 })

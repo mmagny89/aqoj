@@ -61,7 +61,7 @@ describe('WishSharing compact', () => {
   it('une ligne d’état et un lien vers Mon compte, sans le formulaire', async () => {
     getWishSharing.mockResolvedValue({ enabled: true, displayName: 'Rox' })
     render(<MemoryRouter><WishSharing compact /></MemoryRouter>)
-    expect(await screen.findByText(/sous le nom « Rox »/)).toBeInTheDocument()
+    expect(await screen.findByText('Envies visibles sous le nom « Rox »')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Régler dans Mon compte' })).toHaveAttribute('href', '/compte#profil')
     expect(screen.queryByRole('checkbox')).toBeNull()
   })

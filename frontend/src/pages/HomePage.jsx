@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getForgottenGems, getHomeRecommendations, getTonightRecommendations, getWishlist } from '../api'
 import WishSharing from '../components/WishSharing'
+import InfoTip from '../components/InfoTip'
 import GameCard from '../components/GameCard'
 import AssociationPicks, { useAssociationPicks } from '../components/AssociationPicks'
 import { FeedbackNotice } from '../components/GameFeedback'
@@ -270,13 +271,13 @@ export default function HomePage() {
     wished.length > 0 && { id: 'envies', label: `Mes envies de jeu (${wished.length})`, content: (
       <>
         <WishSharing compact />
-        <p className="mb-4 mt-0 text-stone-600">Les jeux que vous aimeriez jouer. Une partie enregistrée sur un jeu le retire de cette liste.</p>
+        <InfoTip className="mb-2" label="À propos de mes envies">Les jeux que vous aimeriez jouer. Une partie enregistrée sur un jeu le retire de cette liste.</InfoTip>
         <Carousel items={wished} label="Mes envies de jeu" feedback={feedback} />
       </>
     ) },
     own.length > 0 && { id: 'oublies', label: 'À ressortir', content: (
       <>
-        <p className="mb-4 mt-0 text-stone-600">Des jeux de votre ludothèque que vous n’avez pas joués depuis un moment.</p>
+        <InfoTip className="mb-2" label="À propos de « À ressortir »">Des jeux de votre ludothèque que vous n’avez pas joués depuis un moment.</InfoTip>
         <Carousel items={own} label="À ressortir de ma ludothèque" />
       </>
     ) },
@@ -291,7 +292,7 @@ export default function HomePage() {
   const discoverTabs = [
     recentList.length > 0 && { id: 'nouveautes', label: 'Nouveautés pour vous', content: (
       <>
-        <p className="mb-4 mt-0 text-stone-600">Dix nouveautés parmi les plus suivies sur BGG, sorties récemment ou à paraître, qui ne sont pas dans votre ludothèque.</p>
+        <InfoTip className="mb-2" label="À propos des nouveautés">Dix nouveautés parmi les plus suivies sur BGG, sorties récemment ou à paraître, qui ne sont pas dans votre ludothèque.</InfoTip>
         <Carousel items={recentList} label="Nouveautés pour vous" feedback={feedback} />
       </>
     ) },
