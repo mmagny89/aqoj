@@ -16,5 +16,5 @@ personne qui a signalé la faille est créditée si elle le souhaite.
 
 ## Périmètre
 
-« À quoi on joue » est l'application ; les données de BoardGameGeek et les
+« À quoi on joue ? » est l'application ; les données de BoardGameGeek et les
 services d'hébergement sont hors périmètre.

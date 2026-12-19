@@ -1,6 +1,6 @@
 {
     "name": "aqoj/backend",
-    "description": "A quoi on joue — Backend API",
+    "description": "À quoi on joue ? — Backend API",
     "type": "project",
     "license": "proprietary",
     "minimum-stability": "stable",

@@ -7,7 +7,7 @@ export default function LegalNoticePage() {
     <LegalPage title="Mentions légales" updated="16 décembre 2026">
       <LegalSection title="Éditeur du site">
         <p>
-          « À quoi on joue » est édité par {publisher.name}, {publisher.form}, à titre non commercial.
+          « À quoi on joue&nbsp;? » est édité par {publisher.name}, {publisher.form}, à titre non commercial.
         </p>
         <p>Siège : {publisher.address}</p>
         <p>Identification : {publisher.id}</p>

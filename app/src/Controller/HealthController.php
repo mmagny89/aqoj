@@ -15,7 +15,7 @@ class HealthController extends AbstractController
     {
         return $this->json([
             'status' => 'ok',
-            'app' => 'A quoi on joue',
+            'app' => "À quoi on joue\u{a0}?",
         ]);
     }
 }

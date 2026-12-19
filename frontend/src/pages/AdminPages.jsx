@@ -219,7 +219,7 @@ export function AdminMappingsPage() {
             <p className="m-0"><Link to="/admin/mappings/mecaniques" className="btn btn-primary">Gérer les mécaniques</Link></p>
           </Section>
 
-          <Section id="themes" title="Thèmes" intro="Regroupe les catégories BGG en dix univers : ce sont les filtres de « À quoi on joue » et d’Explorer.">
+          <Section id="themes" title="Thèmes" intro="Regroupe les catégories BGG en dix univers : ce sont les filtres de « À quoi on joue&nbsp;? » et d’Explorer.">
             <StatGrid>
               <StatCard label="Catégories BGG mappées" value={fmtNum(th.total_mappings)} />
               <StatCard label="Thèmes français" value={fmtNum(th.distinct_labels)} />

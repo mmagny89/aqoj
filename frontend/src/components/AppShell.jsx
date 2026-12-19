@@ -4,6 +4,8 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Footer from './Footer'
 import { edjSite } from '../legal'
+import { TourOverlay } from '../tour/TourOverlay'
+import { TourPrompt } from '../tour/TourPrompt'
 import {
   BagIcon, CollapseIcon, DiceIcon, ExternalIcon, HelpIcon, HomeIcon, LogoutIcon, ScanIcon, SearchIcon, ShelfIcon, SparkIcon, ToolIcon, UserIcon,
 } from './icons'
@@ -11,7 +13,7 @@ import {
 /* Liens du rail (bureau). Le « À quoi on joue » est la page de recommandation. */
 const MAIN_LINKS = [
   { to: '/', label: 'Accueil', Icon: HomeIcon, end: true },
-  { to: '/recommander', label: 'À quoi on joue', Icon: SparkIcon },
+  { to: '/recommander', label: 'À quoi on joue\u00a0?', Icon: SparkIcon },
   { to: '/rechercher', label: 'Explorer', Icon: SearchIcon },
   { to: '/ludotheque', label: 'Ma ludothèque', Icon: ShelfIcon },
   { to: '/a-emmener', label: 'À emmener', Icon: BagIcon },
@@ -27,7 +29,7 @@ function Brand({ compact = false, iconOnly = false }) {
       {/* Sur téléphone, la mascotte seule : la place va à la recherche. */}
       <span className={iconOnly ? 'hidden' : compact ? 'hidden min-w-0 sm:block' : 'block min-w-0'}>
         <strong className="block font-display text-[1.65rem] leading-none whitespace-nowrap">Envie de Jouer</strong>
-        <span className="text-xs font-bold uppercase text-stone-500">À quoi on joue</span>
+        <span className="text-xs font-bold uppercase text-stone-500">À quoi on joue&nbsp;?</span>
       </span>
     </Link>
   )
@@ -247,6 +249,8 @@ export default function AppShell({ children }) {
         <Footer />
       </div>
       <TabBar user={user} />
+      <TourPrompt />
+      <TourOverlay />
     </div>
   )
 }

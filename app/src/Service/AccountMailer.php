@@ -28,7 +28,7 @@ final readonly class AccountMailer
         $link = rtrim($this->publicUrl, '/').'/reinitialiser-mot-de-passe?jeton='.$token;
 
         $this->send($user, 'Réinitialiser votre mot de passe', [
-            'Vous avez demandé à réinitialiser votre mot de passe sur « À quoi on joue ».',
+            "Vous avez demandé à réinitialiser votre mot de passe sur « À quoi on joue\u{a0}? ».",
             "Ce lien est valable une heure et ne sert qu'une fois :",
             $link,
             "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.",
@@ -40,7 +40,7 @@ final readonly class AccountMailer
         $link = rtrim($this->publicUrl, '/').'/verifier-adresse?jeton='.$token;
 
         $this->send($user, 'Confirmez votre adresse e-mail', [
-            'Bienvenue sur « À quoi on joue » ! Une dernière étape : confirmer que cette adresse est bien la vôtre.',
+            "Bienvenue sur « À quoi on joue\u{a0}? » ! Une dernière étape : confirmer que cette adresse est bien la vôtre.",
             'Ce lien est valable sept jours et ne sert qu\'une fois :',
             $link,
             "Si vous n'avez pas créé de compte, ignorez ce message : sans confirmation, le compte est supprimé au bout de quatorze jours.",
@@ -50,7 +50,7 @@ final readonly class AccountMailer
     public function sendPasswordChanged(User $user): void
     {
         $this->send($user, 'Votre mot de passe a été modifié', [
-            'Le mot de passe de votre compte « À quoi on joue » vient d\'être modifié.',
+            "Le mot de passe de votre compte « À quoi on joue\u{a0}? » vient d'être modifié.",
             "Si ce n'est pas vous, utilisez « Mot de passe oublié » sans attendre, puis prévenez l'association.",
         ]);
     }
@@ -67,7 +67,7 @@ final readonly class AccountMailer
 
         $this->mailer->send(
             (new Email())
-                ->from(new Address($this->from, 'À quoi on joue'))
+                ->from(new Address($this->from, "À quoi on joue\u{a0}?"))
                 ->to($user->getEmail())
                 ->subject($subject)
                 ->text(implode("\n\n", $lines))

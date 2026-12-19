@@ -12,7 +12,7 @@ import { BagIcon, DiceIcon, DownloadIcon, SearchIcon, ShelfIcon, SparkIcon } fro
 
 /* ── Bandeau d'accueil : titre et raccourcis vers les fonctionnalités ─── */
 const SHORTCUTS = [
-  { to: '/recommander', label: 'À quoi on joue', text: 'Des idées selon la table et le temps.', Icon: SparkIcon, accent: 'bg-brand-red' },
+  { to: '/recommander', label: 'À quoi on joue\u00a0?', text: 'Des idées selon la table et le temps.', Icon: SparkIcon, accent: 'bg-brand-red' },
   { to: '/rechercher', label: 'Explorer', text: 'Chercher un jeu, filtrer par style.', Icon: SearchIcon, accent: 'bg-brand-blue text-paper' },
   { to: '/ludotheque', label: 'Ma ludothèque', text: 'Votre collection, jeu par jeu.', Icon: ShelfIcon, accent: 'bg-brand-green text-paper' },
   { to: '/a-emmener', label: 'À emmener', text: 'Les jeux que les autres aimeraient jouer.', Icon: BagIcon, accent: 'bg-brand-yellow' },
@@ -223,7 +223,7 @@ function DiscoverTabs({ id: section, title, intro, tabs }) {
 
 const ENTRIES = [
   { to: '/rechercher', label: 'Chercher un jeu', text: 'Par son nom, en français ou en anglais.', Icon: SearchIcon },
-  { to: '/recommander', label: 'À quoi on joue', text: 'Des idées selon la table et le temps.', Icon: DiceIcon },
+  { to: '/recommander', label: 'À quoi on joue\u00a0?', text: 'Des idées selon la table et le temps.', Icon: DiceIcon },
   { to: '/ludotheque', label: 'Ma ludothèque', text: 'Votre collection, jeu par jeu.', Icon: ShelfIcon },
   { to: '/ludotheque?import=myludo', label: 'Importer ma collection', text: 'Depuis MyLudo, ou BGG depuis votre compte.', Icon: DownloadIcon },
 ]

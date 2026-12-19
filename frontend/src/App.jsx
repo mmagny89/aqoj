@@ -4,6 +4,7 @@ import { lazyPage } from './utils/lazyPage'
 import { AuthProvider } from './context/AuthContext'
 import { MyGamesProvider } from './context/MyGamesContext'
 import AppShell from './components/AppShell'
+import { TourProvider } from './tour/TourProvider'
 import ProtectedRoute from './components/ProtectedRoute'
 import HomePage from './pages/HomePage'
 import LandingPage from './pages/LandingPage'
@@ -82,6 +83,7 @@ export default function App() {
   return (
     <AuthProvider>
       <MyGamesProvider>
+        <TourProvider>
         <AppShell>
           <Suspense fallback={<p role="status" className="px-4 py-12 text-center text-stone-600 sm:px-6 lg:px-10">Chargement…</p>}>
           <WelcomeRedirect />
@@ -137,6 +139,7 @@ export default function App() {
           </Routes>
           </Suspense>
         </AppShell>
+        </TourProvider>
       </MyGamesProvider>
     </AuthProvider>
   )

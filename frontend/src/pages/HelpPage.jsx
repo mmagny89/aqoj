@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom'
+import { useTour } from '../tour/TourContext'
+import { TOURS } from '../tour/tours'
 
 function Section({ id, title, children }) {
   return (
@@ -41,6 +43,28 @@ const SIMILARITY = [
   ['Durée', '10 %'],
 ]
 
+function Tours() {
+  const { start } = useTour()
+  return (
+    <Section id="h-visites" title="Visites guidées">
+      <p>Une courte visite par page, pour voir à quoi servent les boutons et les filtres. Elle est proposée la première fois que vous ouvrez une page ; vous pouvez la relancer ici à tout moment.</p>
+      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+        {TOURS.map(tour => (
+          <li key={tour.id} className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="m-0 font-bold text-ink">{tour.title}</p>
+              <p className="m-0 text-sm text-stone-600">{tour.summary}</p>
+            </div>
+            {tour.path && (
+              <button type="button" onClick={() => start(tour.id)} className="btn btn-secondary" aria-label={`Lancer la visite : ${tour.title}`}>Lancer</button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Section>
+  )
+}
+
 export default function HelpPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8">
@@ -53,9 +77,11 @@ export default function HelpPage() {
         </p>
       </header>
 
+      <Tours />
+
       <Section id="h-quoi" title="C'est quoi ce site ?">
         <p>
-          <strong>À quoi on joue</strong> est l'application de recommandation de jeux de société des adhérents d'<strong>Envie de Jouer</strong>.
+          <strong>À quoi on joue&nbsp;?</strong> est l'application de recommandation de jeux de société des adhérents d'<strong>Envie de Jouer</strong>.
           Elle importe votre collection depuis <strong>BoardGameGeek (BGG)</strong> ou depuis un export <strong>MyLudo</strong>,
           puis vous propose des jeux adaptés à votre table : dans votre ludothèque, celle de l'association ou tout le catalogue.
         </p>
@@ -68,7 +94,7 @@ export default function HelpPage() {
         <ol className="m-0 flex list-none flex-col gap-4 p-0">
           <Step n={1} title="Créez un compte" desc="L'inscription est réservée aux adhérents : indiquez votre numéro d'adhérent et l'e-mail de votre adhésion (l'association confirme qu'elle est à jour ; on ne garde que le numéro et la date de fin), puis confirmez votre adresse e-mail. Un code d'invitation remis par l'association ouvre l'autre voie. Un compte plus ancien est invité à rattacher son adhésion à sa première visite (Mon compte). Aucune donnée n'est partagée publiquement." />
           <Step n={2} title="Importez votre collection" desc="Dans « Mon compte », renseignez votre pseudo BoardGameGeek (l'application récupère vos jeux possédés, vos notes et vos extensions ; « Synchroniser avec BGG », dans Ma ludothèque, les reprend ensuite) ou, dans Ma ludothèque, « Importer depuis MyLudo » prend l'export CSV de MyLudo (les codes-barres des boîtes qu'il contient sont conservés pour reconnaître ces jeux ; ceux qui restent douteux sont vérifiés par un administrateur). Pas de compte ni de fichier ? Sur « Construire ma ludothèque », cochez « Je l'ai » sur les jeux que vous possédez (ceux de l'association d'abord) ou cherchez-les par leur nom." />
-          <Step n={3} title="Explorez les recommandations" desc="Sur « À quoi on joue », les résultats arrivent d’eux-mêmes selon vos styles favoris et votre table ; choisissez un scénario ou réglez joueurs, durée, difficulté… et la liste se met à jour. Trois onglets : votre ludothèque, l’association (toutes les ludothèques) et tout le catalogue." />
+          <Step n={3} title="Explorez les recommandations" desc="Sur « À quoi on joue&nbsp;? », les résultats arrivent d’eux-mêmes selon vos styles favoris et votre table ; choisissez un scénario ou réglez joueurs, durée, difficulté… et la liste se met à jour. Trois onglets : votre ludothèque, l’association (toutes les ludothèques) et tout le catalogue." />
           <Step n={4} title="Dites ce que vous en pensez" desc="Enregistrez vos parties et, sur les cartes, signalez les jeux qui ne vous intéressent pas ou que vous aimeriez jouer. Cela améliore vos recommandations futures." />
         </ol>
       </Section>
@@ -126,9 +152,9 @@ export default function HelpPage() {
         </p>
       </Section>
 
-      <Section id="h-table" title="Les filtres de « À quoi on joue »">
+      <Section id="h-table" title="Les filtres de « À quoi on joue&nbsp;? »">
         <p>
-          Sur la page <Link to="/recommander" className="font-bold text-brand-blue underline underline-offset-4">À quoi on joue</Link>,
+          Sur la page <Link to="/recommander" className="font-bold text-brand-blue underline underline-offset-4">À quoi on joue&nbsp;?</Link>,
           répondez à la question « qu'est-ce qu'on joue maintenant, avec ces gens et ce temps ? ». Les réglages sont dans l'adresse de la page :
           vous pouvez la partager telle quelle.
         </p>
@@ -152,7 +178,7 @@ export default function HelpPage() {
 
       <Section id="h-groupe" title="On joue à plusieurs ?">
         <p>
-          Sur <Link to="/recommander" className="font-bold text-brand-blue underline underline-offset-4">À quoi on joue</Link>, le bouton
+          Sur <Link to="/recommander" className="font-bold text-brand-blue underline underline-offset-4">À quoi on joue&nbsp;?</Link>, le bouton
           « On joue à plusieurs ? » ouvre une fenêtre pour décrire jusqu'à 8 invités. Chaque invité se décrit par un
           <strong> membre de la plateforme</strong> ou par 1 à 6 <strong>jeux qu'il aime</strong> ; sans rien, ses goûts sont inconnus
           et il compte comme joueur sans orienter la liste. « Valider » applique le groupe, « Annuler » le retire.
@@ -172,7 +198,7 @@ export default function HelpPage() {
       <Section id="h-retours" title="Vos retours sur les propositions">
         <p>Quatre boutons sur chaque carte vous laissent affiner les propositions :</p>
         <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
-          <li><strong>Pas intéressé</strong> : le jeu n'est plus proposé (cochez « Afficher les jeux masqués » dans « À quoi on joue » pour le revoir).</li>
+          <li><strong>Pas intéressé</strong> : le jeu n'est plus proposé (cochez « Afficher les jeux masqués » dans « À quoi on joue&nbsp;? » pour le revoir).</li>
           <li><strong>Déjà joué, bof</strong> : le jeu reste proposé, il compte seulement comme joué.</li>
           <li><strong>J'aimerais jouer</strong> : le jeu rejoint « Mes envies de jeu » sur l'accueil, jusqu'à ce que vous enregistriez une partie. Si d'autres membres partagent leurs envies, la page « <Link to="/a-emmener" className="font-bold text-brand-blue underline underline-offset-4">À emmener</Link> » (menu, sous Ma ludothèque) montre ceux de vos jeux qu'ils aimeraient jouer.</li>
           <li><strong>J'ai joué, et j'aime</strong> : le jeu pèse davantage dans vos goûts.</li>

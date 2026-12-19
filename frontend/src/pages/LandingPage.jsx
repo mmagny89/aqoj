@@ -50,7 +50,7 @@ export default function LandingPage() {
           </div>
         </div>
         <div className="relative mx-auto w-full max-w-xl pb-6 pr-6">
-          <img src="/captures/recommander-desktop.png" alt="Page À quoi on joue : des jeux classés selon la table et les goûts" width="1100" height="825" className="w-full rounded-2xl border-[3px] border-ink bg-paper shadow-token" />
+          <img src="/captures/recommander-desktop.png" alt="Page À quoi on joue&nbsp;? : des jeux classés selon la table et les goûts" width="1100" height="825" className="w-full rounded-2xl border-[3px] border-ink bg-paper shadow-token" />
           <img src="/captures/accueil-mobile.png" alt="" width="520" height="1125" className="absolute bottom-0 right-0 w-[26%] rounded-2xl border-[3px] border-ink bg-paper shadow-token" />
         </div>
       </section>

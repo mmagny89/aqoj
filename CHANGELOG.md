@@ -11,6 +11,12 @@ version devient le texte de sa release GitHub.
 ## [Non publié]
 
 ### Ajouté
+- **Visites guidées** : une courte visite par page (accueil, À quoi on joue ?, Explorer, ludothèque, parties, scanner, compte…), proposée la première fois qu'on ouvre la page (« Lancer la visite », « Plus tard », « Non merci »), et relançable depuis la page d'aide.
+
+### Modifié
+- Le nom du site s'écrit partout « À quoi on joue ? » (accent et point d'interrogation).
+
+### Ajouté
 - **Anti-robot** : la connexion, l'inscription et « mot de passe oublié » demandent une petite preuve de travail ALTCHA, résolue par le navigateur sans service tiers ni suivi (refus : « captcha_failed »). **À la mise en service** : poser `ALTCHA_HMAC_SECRET` (`openssl rand -hex 32`) dans `.env.<env>.local` ; vide en production, tout est refusé. Pas de migration.
 - « À emmener » : une page, sous « Ma ludothèque », liste les jeux de votre ludothèque que d'autres membres aimeraient jouer, avec leurs noms (20 au plus, puis « et N autres ») ; seuls comptent les membres qui ont accepté de montrer leurs envies et dont l'accès est actif, jamais vous-même. Le réglage du partage y figure aussi.
 - Partage de mes envies : un réglage en tête de « Mes envies de jeu » permet de montrer ses envies aux autres membres sous un nom de son choix (décoché par défaut, retrait en un clic, les envies restent intactes). Le partage figure dans l'export des données et la politique de confidentialité le décrit.
@@ -69,7 +75,7 @@ version devient le texte de sa release GitHub.
 
 ### Ajouté
 
-- **Filtres de contexte dans « À quoi on joue »** : « qu'est-ce qu'on joue maintenant, avec ces gens et ce temps ? ». Des scénarios en
+- **Filtres de contexte dans « À quoi on joue ? »** : « qu'est-ce qu'on joue maintenant, avec ces gens et ce temps ? ». Des scénarios en
   un clic (« 4 joueurs · 1 h · léger », « En famille », « Coopératif à 4 »…) et « déjà joué / jamais joué » en haut de la liste ; dans la barre
   latérale, le nombre de joueurs et la durée en jauges, la difficulté (léger, moyen, costaud), le mode (coopératif ou compétitif)
   et l'âge du plus jeune joueur. Le nombre de joueurs distingue **jouable**, **conseillé** et **idéal**, d'après le vote de la communauté
@@ -86,7 +92,7 @@ version devient le texte de sa release GitHub.
   fait par code d'invitation, pré-rempli par un lien `/inscription?code=…`, et la session démarre après confirmation de l'adresse e-mail.
 - **Accueil** : titre qui suit l'heure, filtre de difficulté, périmètre « ludothèque de l'asso et des membres » ou « tout le catalogue », onglets
   Nouveautés, Oubliés et Par époque, invitation à renseigner BGG, MyLudo ou des parties tant qu'il n'y a pas d'historique.
-- **À quoi on joue** : résultats en direct (sans bouton), trois onglets (ma ludothèque, l'association, tout le catalogue), 30 résultats par page
+- **À quoi on joue ?** : résultats en direct (sans bouton), trois onglets (ma ludothèque, l'association, tout le catalogue), 30 résultats par page
   avec « Voir plus de jeux », jeux de base et extensions séparés, filtre de difficulté, étiquettes « Nouveauté » et « À paraître ».
 - **Mes parties** : regroupées par mois, avec bilan, filtres, statistiques, origine MyLudo et suppression d'une partie (jamais une
   partie importée). Import des **parties MyLudo**, rejouable sans doublon.
@@ -124,9 +130,9 @@ version devient le texte de sa release GitHub.
 
 ### Modifié
 
-- La **page d'aide** décrit l'inscription par invitation, les filtres de « À quoi on joue » et les retours sur les propositions.
+- La **page d'aide** décrit l'inscription par invitation, les filtres de « À quoi on joue ? » et les retours sur les propositions.
 - « Déjà joué » compte une partie enregistrée, une note BGG ou un vote « j'ai joué » ; la ludothèque range les jeux joués selon la même règle.
-- La page « À quoi on joue » ne propose plus le bloc « Vos styles favoris » : les styles favoris sont présélectionnés dans « Style / Moteur ».
+- La page « À quoi on joue ? » ne propose plus le bloc « Vos styles favoris » : les styles favoris sont présélectionnés dans « Style / Moteur ».
 - Les nouveautés couvrent les **cinq dernières années** (trois auparavant) avec un bonus de récence continu, et la page
   « À découvrir » ajoute des jeux récents à sa sélection au lieu d'être dominée par les classiques.
 - La recherche classe le titre exact en premier, puis les titres qui commencent par la saisie.

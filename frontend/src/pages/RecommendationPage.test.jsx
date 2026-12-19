@@ -60,7 +60,7 @@ describe('RecommendationPage', () => {
   it('part tout seul de la table et des styles favoris, sans bouton de recherche', async () => {
     render(<MemoryRouter><RecommendationPage /></MemoryRouter>)
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('À quoi on joue…')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('À quoi on joue ?')
     await waitFor(() => expect(getRecommendations).toHaveBeenCalledTimes(3))
     expect(getRecommendations).toHaveBeenCalledWith({ players: 5, maxTime: 90, families: ['cooperatif'], verbs: [], categories: [], scope: 'library' })
     expect(screen.queryByRole('button', { name: /Trouver des jeux/ })).not.toBeInTheDocument()

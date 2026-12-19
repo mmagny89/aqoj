@@ -1,4 +1,4 @@
-# À quoi on joue
+# À quoi on joue ?
 
 [![Qualité et déploiement](https://github.com/mmagny89/aqoj/actions/workflows/qualite.yml/badge.svg?branch=main)](https://github.com/mmagny89/aqoj/actions/workflows/qualite.yml)
 [![Release](https://github.com/mmagny89/aqoj/actions/workflows/release.yml/badge.svg)](https://github.com/mmagny89/aqoj/actions/workflows/release.yml)
@@ -45,7 +45,7 @@ Plateforme de découverte et de recommandation de jeux de société pour les mem
   - Recalcul automatique si les préférences sont absentes
 
 ### Accueil
-- **Bandeau** : le titre « À quoi on joue ce soir ? » (« ce matin », « cet après-midi »… selon l'heure) et des raccourcis vers les fonctionnalités (À quoi on joue, Ma ludothèque, Explorer, Mes parties, Scanner une boîte). Aucun filtre sur l'accueil : la table (joueurs, durée, difficulté) se règle sur la page de recommandation, qui la retient sur le compte.
+- **Bandeau** : le titre « À quoi on joue ? ce soir ? » (« ce matin », « cet après-midi »… selon l'heure) et des raccourcis vers les fonctionnalités (À quoi on joue ?, Ma ludothèque, Explorer, Mes parties, Scanner une boîte). Aucun filtre sur l'accueil : la table (joueurs, durée, difficulté) se règle sur la page de recommandation, qui la retient sur le compte.
 - **À l'association** — deux rangées sur la ludothèque commune, sans filtre :
   - **Ce que jouent les autres membres** : jeux de base joués dans l'année par au moins deux joueurs distincts. Seuls des totaux sortent, jamais qui a joué.
   - **Faciles à expliquer** : jeux du catalogue de complexité ≤ 2,5, nouveautés favorisées.
@@ -56,7 +56,7 @@ Plateforme de découverte et de recommandation de jeux de société pour les mem
 - Un même jeu ne s'affiche qu'une fois sur la page.
 
 ### On joue à plusieurs ? (bouton de `/recommander`)
-Sur « À quoi on joue » (`/groupe` y redirige) : un membre décrit 1 à 8 invités, chacun par 1 à 6 jeux repères aimés, par un membre de la plateforme (qui a donné un nom affiché dans son compte et n'a pas refusé d'être proposé) ou sans rien (goûts inconnus). Il obtient les jeux qui conviennent au groupe, dans sa ludothèque, celle de l'association ou le catalogue, en jeux de base ou en extensions. Hors de sa ludothèque, ses jeux écartés ou déjà joués sont exclus. Rien n'est enregistré.
+Sur « À quoi on joue ? » (`/groupe` y redirige) : un membre décrit 1 à 8 invités, chacun par 1 à 6 jeux repères aimés, par un membre de la plateforme (qui a donné un nom affiché dans son compte et n'a pas refusé d'être proposé) ou sans rien (goûts inconnus). Il obtient les jeux qui conviennent au groupe, dans sa ludothèque, celle de l'association ou le catalogue, en jeux de base ou en extensions. Hors de sa ludothèque, ses jeux écartés ou déjà joués sont exclus. Rien n'est enregistré.
 
 ### Mes goûts (questionnaire)
 - Jusqu'à six genres (les huit genres grand public : Enfants, Coopératif, Duo, Enquête, Ambiance, Rapide, Familial, Stratégie), à remplir sur l'accueil (démarrage à froid) ou dans **Mon compte → Mes goûts**, où on peut aussi tout effacer.
@@ -71,10 +71,10 @@ Sur « À quoi on joue » (`/groupe` y redirige) : un membre décrit 1 à 8 invi
 - **Compte BGG** : dans « Mon compte », entrée « Compte BGG » (lier son pseudo, importer, délier). Une fois lié, « Synchroniser avec BGG » de « Ma ludothèque » reprend la collection.
 - **Ludothèque MyLudo** : bouton « Importer depuis MyLudo » de « Ma ludothèque » (`/ludotheque?import=myludo`). On dépose l'export CSV de sa ludothèque. MyLudo ne donne pas d'identifiant BGG : le fichier est rapproché du catalogue par le titre (avec ou sans sous-titre, sans accents ni ponctuation) et l'année d'édition. Une interface permet ensuite de **départager les homonymes**, de **chercher les jeux introuvables** ou de les laisser de côté. Les codes-barres de la colonne `EAN`, quand elle existe, sont conservés avec les jeux confirmés (voir `app/CLAUDE.md`, « Codes-barres »). Rien n'est ajouté avant la confirmation ; le fichier n'est pas conservé ; la note personnelle est reprise sans effacer une note existante.
 - **Parties MyLudo** : bouton « Importer mes parties MyLudo » de « Mes parties » (`/parties?import=myludo`). On dépose l'export CSV des parties ; les jeux sont rapprochés du catalogue (comme la collection), puis seules les parties des jeux confirmés entrent dans « Mes parties » (date, nombre de joueurs, lieu, commentaire ; l'avis découle de la note du jeu). Le même fichier peut être rejoué sans créer de doublon, ce qui permet de traiter les jeux douteux après coup.
-- **Ludothèque de l'association** : dans l'administration (`/admin/association`, « Ludothèque de l'asso »), un administrateur voit la liste, retire un jeu mal importé, ajoute un jeu à la main, importe un export MyLudo ou le compte BGG de l'association (pseudo obligatoire, jamais celui de l'administrateur). Elle alimente l'accueil et l'onglet « À l'association » de « À quoi on joue ».
+- **Ludothèque de l'association** : dans l'administration (`/admin/association`, « Ludothèque de l'asso »), un administrateur voit la liste, retire un jeu mal importé, ajoute un jeu à la main, importe un export MyLudo ou le compte BGG de l'association (pseudo obligatoire, jamais celui de l'administrateur). Elle alimente l'accueil et l'onglet « À l'association » de « À quoi on joue ? ».
 - L'ancienne adresse `/importer?onglet=bgg|myludo|parties` redirige vers ces emplacements.
 
-### Recommandations personnalisées (page « À quoi on joue »)
+### Recommandations personnalisées (page « À quoi on joue ? »)
 - **Dans ma ludothèque** — recommande parmi les jeux possédés, scorés par note personnelle + fraîcheur + qualité BGG
 - **À l'association** — les jeux de la ludothèque de l'association et de tous les membres (le vôtre compris), sans seuil de note
 - **Tout le catalogue** — suggère des jeux hors collection (qualité BGG ≥ 6.5), avec un lot de nouveautés ajouté à la sélection et une qualité notée de façon continue, pour que les jeux récents ne soient pas noyés par les classiques
@@ -99,7 +99,7 @@ Le joueur ne voit que des mots courants. Tout est calculé côté serveur à l'e
 | Niveau | Contenu | Où il apparaît |
 |---|---|---|
 | **8 genres** (trois au plus par jeu) | Enfants, Coopératif, Duo, Enquête, Ambiance, Rapide, Familial, Stratégie : règles en code (âge, durée, complexité, joueurs, catégories, mécaniques) | Fiche, cartes, recherche, recommandations, goûts |
-| **10 univers** | regroupement des catégories BGG, éditable en admin | Fiche, filtres d'Explorer et de « À quoi on joue » |
+| **10 univers** | regroupement des catégories BGG, éditable en admin | Fiche, filtres d'Explorer et de « À quoi on joue ? » |
 | **13 façons de jouer** (verbes d'action) | placer ses ouvriers, construire son paquet, construire un moteur, se disputer des territoires, jouer ses cartes, enchérir et négocier, poser des tuiles, déplacer ses pions, gérer ses ressources, lancer les dés et tenter sa chance, bluffer et déduire, jouer ensemble, adresse / mémoire / rapidité | Filtres avancés repliés ; similarité et recommandations en interne |
 | **Étiquettes de format** | Jouable en solo, Campagne (`isSolo`, `isCampaign`) | Fiche d'un jeu |
 
@@ -122,10 +122,10 @@ Quand le jeu consulté est une extension :
 ### Thématiques admin
 L'interface d'administration permet de rattacher chaque catégorie BGG (en anglais) à l'un des 10 univers, ou de la masquer ; libellé et emoji suivent l'univers.
 
-Ces mappings alimentent directement les univers de la fiche, d'Explorer et de « À quoi on joue ».
+Ces mappings alimentent directement les univers de la fiche, d'Explorer et de « À quoi on joue ? ».
 
 ### Page d'aide (`/aide`)
-Explications sur le fonctionnement du site, des filtres de « À quoi on joue » (scénarios, jouable / conseillé / idéal, jeux « inconnus »), des retours sur les propositions, du modèle de recommandation, des genres, univers et façons de jouer, du score de similarité et du calcul de préférences.
+Explications sur le fonctionnement du site, des filtres de « À quoi on joue ? » (scénarios, jouable / conseillé / idéal, jeux « inconnus »), des retours sur les propositions, du modèle de recommandation, des genres, univers et façons de jouer, du score de similarité et du calcul de préférences.
 
 ### Recherche
 - Recherche textuelle dans le catalogue (jusqu'à 200 résultats), le titre exact d'abord, puis les titres qui commencent par la saisie, puis le reste
@@ -347,7 +347,7 @@ aqoj/
 │   │   ├── Security/               # Authentification JWT du pare-feu
 │   │   └── Service/                # Logique métier
 │   │       ├── BggApiService.php         # Appels API BGG
-│   │       ├── ContextFilters.php        # filtres de contexte de « À quoi on joue » (joueurs idéal/conseillé, poids, mode, âge, joué)
+│   │       ├── ContextFilters.php        # filtres de contexte de « À quoi on joue ? » (joueurs idéal/conseillé, poids, mode, âge, joué)
 │   │       ├── GameEnrichmentService.php # Hydratation des entités
 │   │       ├── MechanicFamilyResolver.php
 │   │       ├── RecommendationService.php # accueil, découverte, table du soir, démarrage à froid
@@ -368,7 +368,7 @@ aqoj/
         ├── components/
         │   ├── GameCard.jsx           # Carte jeu (badge extension, % similarité)
         │   ├── TasteForm.jsx          # Questionnaire de goûts (accueil et compte)
-        │   ├── ContextFilters.jsx     # Scénarios, « joué » et jauge des filtres de « À quoi on joue »
+        │   ├── ContextFilters.jsx     # Scénarios, « joué » et jauge des filtres de « À quoi on joue ? »
         │   ├── GameFeedback.jsx, VoteHistory.jsx  # Boutons de retour, explication, historique des votes
         │   ├── ImportBggTab.jsx, ImportMyLudoTab.jsx  # Import BGG (compte) et MyLudo (LibraryImportPanel, rapprochement)
         │   ├── AssociationLibraryPanel.jsx            # Contenu de la ludothèque de l'asso (admin)

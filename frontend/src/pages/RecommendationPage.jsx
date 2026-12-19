@@ -345,7 +345,7 @@ export default function RecommendationPage() {
     <div className="px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
 
       <div className="mb-6">
-        <h1 className="text-4xl leading-tight sm:text-5xl">À quoi on joue…</h1>
+        <h1 className="text-4xl leading-tight sm:text-5xl">À quoi on joue&nbsp;?</h1>
         <p className="mt-1 text-lg text-stone-600">Selon vos styles favoris et votre table : les résultats se mettent à jour à chaque changement.</p>
       </div>
 
@@ -506,7 +506,7 @@ export default function RecommendationPage() {
               </div>
             </ActionDialog>
             {/* Scénarios, « joué » et jeux masqués restent en haut de la liste ; les autres réglages de table sont dans la barre latérale */}
-            <div className="panel mb-4 flex flex-col gap-3 bg-snow px-3 py-3">
+            <div data-tour="reco-scenarios" className="panel mb-4 flex flex-col gap-3 bg-snow px-3 py-3">
               <ScenarioRow filters={context} onChange={setContext} idPrefix="reco-ctx" />
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 {/* « Joué » : un seul contrôle à trois positions plutôt que deux puces à bascule */}

@@ -1,4 +1,4 @@
-# TODO — À quoi on joue
+# TODO — À quoi on joue ?
 
 Feuille de route issue de l'audit du 2026-12-15, mise à jour le 2026-12-19.
 

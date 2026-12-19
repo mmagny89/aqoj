@@ -2,7 +2,7 @@
 # Les routes sont préfixées /api par config/routes/api_platform.yaml : le pare-feu
 # `api` et le routage Caddy les couvrent sans changement.
 api_platform:
-    title: 'À quoi on joue — catalogue'
+    title: 'À quoi on joue ? — catalogue'
     description: 'Fiches de jeux de société issues de BoardGameGeek, en lecture seule.'
     version: '1.0.0'
     formats:
