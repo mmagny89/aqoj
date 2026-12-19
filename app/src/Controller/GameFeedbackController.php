@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Repository\UserGameRepository;
 use App\Repository\GameRepository;
+use App\Repository\UserGameRepository;
 use App\Service\RecommendationService;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
