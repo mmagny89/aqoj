@@ -4,6 +4,10 @@
 # Ne se déclenche pas sur un fast-forward ni un squash : utiliser `make merger BRANCHE=…`.
 # SKIP_CHECKS=1 l'emporte, à justifier.
 cd "$(git rev-parse --show-toplevel)" || exit 1
-[ "${SKIP_CHECKS:-}" = "1" ] && { echo "pre-merge-commit : contrôles ignorés (SKIP_CHECKS=1)."; exit 0; }
+if [ "${SKIP_CHECKS:-}" = "1" ]; then
+	printf '%s\tpre-merge-commit\t%s\n' "$(date '+%F %H:%M')" "${RAISON:-sans raison}" >> "$(git rev-parse --git-common-dir)/derogations.log"
+	echo "pre-merge-commit : contrôles ignorés (SKIP_CHECKS=1, journalisé)."
+	exit 0
+fi
 [ -x outils/controles.sh ] || exit 0
 outils/controles.sh exiger || { echo "pre-merge-commit : contrôle de fusion échoué, fusion non validée (git merge --abort)." >&2; exit 1; }

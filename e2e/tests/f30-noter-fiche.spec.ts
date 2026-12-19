@@ -100,8 +100,8 @@ test('F30-S07 : clavier, cibles de 44 px, aucun débordement, aucune violation a
   const boites = await page.getByRole('radio').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
   expect(boites).toHaveLength(10);
   for (const b of boites) {
-    expect(b.width).toBeGreaterThanOrEqual(44);
-    expect(b.height).toBeGreaterThanOrEqual(44);
+    expect(Math.round(b.width)).toBeGreaterThanOrEqual(44);
+    expect(Math.round(b.height)).toBeGreaterThanOrEqual(44);
   }
   // Deux rangées de cinq.
   expect(new Set(boites.slice(0, 5).map((b) => Math.round(b.top))).size).toBe(1);

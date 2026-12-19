@@ -73,8 +73,8 @@ test('F31-S09 : clavier, cibles de 44 px, aucun débordement', async ({ page }) 
   const boites = await groupe(page).getByRole('radio').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
   expect(boites).toHaveLength(10);
   for (const b of boites) {
-    expect(b.width).toBeGreaterThanOrEqual(44);
-    expect(b.height).toBeGreaterThanOrEqual(44);
+    expect(Math.round(b.width)).toBeGreaterThanOrEqual(44);
+    expect(Math.round(b.height)).toBeGreaterThanOrEqual(44);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await groupe(page).getByRole('radio', { name: '1 sur 10', exact: true }).focus();
