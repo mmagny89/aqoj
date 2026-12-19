@@ -19,6 +19,10 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
  *  - par adresse : 20 échecs en 10 minutes (balayage de numéros) ;
  *  - par numéro, toutes adresses : 30 échecs par heure (essais répartis).
  * L'e-mail d'adhésion n'est ni stocké, ni journalisé, ni utilisé comme clé de limiteur.
+ *
+ * Les plafonds se lisent avant l'appel à edj et se consomment après : sans verrou, des tentatives lancées en
+ * parallèle liraient toutes un compteur encore intact et passeraient toutes. Un verrou consultatif PostgreSQL par
+ * adresse et par numéro met ces tentatives en file, de sorte que chacune lise le compteur laissé par la précédente.
  */
 final class MembershipVerifier
 {
@@ -34,6 +38,8 @@ final class MembershipVerifier
         private readonly RateLimiterFactoryInterface $ipLimiter,
         #[Target('adhesion_failure_number.limiter')]
         private readonly RateLimiterFactoryInterface $numberLimiter,
+        /** Attente maximale d'un verrou, en millisecondes : au-delà, l'essai est refusé comme trop fréquent. */
+        private readonly int $lockWaitMs = 8000,
     ) {
     }
 
@@ -52,22 +58,62 @@ final class MembershipVerifier
             return null;
         }
 
-        $limiters = $this->limiters($ip, $number ?? mb_strtoupper(trim($rawNumber)));
-        $this->assertNotThrottled($limiters);
+        $subject = $number ?? mb_strtoupper(trim($rawNumber));
+        $limiters = $this->limiters($ip, $subject);
 
-        $membership = null;
-        if (null !== $number && !$this->isTaken($number, $ownerId)) {
-            $until = $this->client->verify($number, $email);
-            $membership = null === $until ? null : new Membership($number, $until);
-        }
+        return $this->locked(['ip-'.$ip, 'numero-'.sha1($subject)], function () use ($limiters, $number, $email, $ownerId): ?Membership {
+            $this->assertNotThrottled($limiters);
 
-        if (null === $membership) {
-            foreach ($limiters as $limiter) {
-                $limiter->consume();
+            $membership = null;
+            if (null !== $number && !$this->isTaken($number, $ownerId)) {
+                $until = $this->client->verify($number, $email);
+                $membership = null === $until ? null : new Membership($number, $until);
+            }
+
+            if (null === $membership) {
+                foreach ($limiters as $limiter) {
+                    $limiter->consume();
+                }
+            }
+
+            return $membership;
+        });
+    }
+
+    /**
+     * Exécute `$action` en tenant un verrou consultatif par clé, toujours pris dans l'ordre où elles sont données
+     * (pas d'interblocage) et relâché quoi qu'il arrive.
+     *
+     * @template T
+     *
+     * @param list<string>  $keys
+     * @param callable(): T $action
+     *
+     * @return T
+     *
+     * @throws AdhesionThrottledException verrou non obtenu à temps
+     */
+    private function locked(array $keys, callable $action): mixed
+    {
+        $held = [];
+        try {
+            foreach ($keys as $key) {
+                $deadline = microtime(true) + $this->lockWaitMs / 1000;
+                while (!$this->connection->fetchOne('SELECT pg_try_advisory_lock(hashtextextended(?, 0))', ['adhesion|'.$key])) {
+                    if (microtime(true) >= $deadline) {
+                        throw new AdhesionThrottledException(5);
+                    }
+                    usleep(50_000);
+                }
+                $held[] = $key;
+            }
+
+            return $action();
+        } finally {
+            foreach (array_reverse($held) as $key) {
+                $this->connection->fetchOne('SELECT pg_advisory_unlock(hashtextextended(?, 0))', ['adhesion|'.$key]);
             }
         }
-
-        return $membership;
     }
 
     /** Compte un échec que la base a révélé après coup (index unique, concurrence). */

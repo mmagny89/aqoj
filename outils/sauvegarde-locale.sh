@@ -16,6 +16,8 @@
 # Périmètre : PostgreSQL derrière le service compose `database` (le stack de l'agence). MariaDB
 # n'est pas géré ici : le script s'arrête avec un message, sans rien écrire.
 set -uo pipefail
+# Un dump contient les comptes et les hachages de mot de passe : fichiers et dossier lisibles par moi seul.
+umask 077
 
 cd "$(dirname "$0")/.." || exit 1
 projet=$(basename "$PWD")
@@ -30,6 +32,7 @@ dc 'command -v pg_dump > /dev/null' 2> /dev/null \
 	|| { echo "sauvegarde-locale : pas de PostgreSQL derrière le service « database » (stack lancé ? MariaDB n'est pas géré)." >&2; exit 2; }
 
 mkdir -p "$dossier" || exit 1
+chmod 700 "$dossier" || exit 1
 fichier="$dossier/$projet-$(date +%Y%m%d-%H%M%S).dump"
 
 echo "── Sauvegarde : $fichier"

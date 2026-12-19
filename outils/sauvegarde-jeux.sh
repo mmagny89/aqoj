@@ -11,6 +11,8 @@
 # Vider d'abord les tables (TRUNCATE game, mechanic_mapping, theme_mapping CASCADE (reference_game suit game) : CASCADE efface
 # aussi les tables qui référencent game). Puis recaler les séquences (setval) si l'on ajoute des jeux.
 set -uo pipefail
+# Un dump contient les comptes et les hachages de mot de passe : fichiers et dossier lisibles par moi seul.
+umask 077
 
 cd "$(dirname "$0")/.." || exit 1
 projet=$(basename "$PWD")
@@ -24,6 +26,7 @@ dc 'command -v pg_dump > /dev/null' 2> /dev/null \
 	|| { echo "sauvegarde-jeux : pas de PostgreSQL derrière le service « database » (stack lancé ?)." >&2; exit 2; }
 
 mkdir -p "$dossier" || exit 1
+chmod 700 "$dossier" || exit 1
 fichier="$dossier/$projet-catalogue-$(date +%Y%m%d-%H%M%S).dump"
 options=""
 for t in "${tables[@]}"; do options="$options -t public.$t"; done
