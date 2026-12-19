@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { edjSite } from '../legal'
 import { ExternalIcon } from './icons'
 
 export default function Footer({ guest = false }) {
@@ -8,6 +9,11 @@ export default function Footer({ guest = false }) {
         <nav aria-label="Informations légales" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
           <Link to="/mentions-legales" className="relative inline-flex min-h-7 items-center underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] hover:underline">Mentions légales</Link>
           <Link to="/confidentialite" className="relative inline-flex min-h-7 items-center underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] hover:underline">Confidentialité</Link>
+          <a href={edjSite.url} target="_blank" rel="noopener noreferrer" className="relative inline-flex min-h-7 items-center gap-1 underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] hover:underline">
+            Site d’Envie de jouer
+            <ExternalIcon aria-hidden="true" width={12} height={12} />
+            <span className="sr-only"> (nouvel onglet)</span>
+          </a>
           {!guest && <Link to="/aide" className="relative inline-flex min-h-7 items-center underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] hover:underline">Aide</Link>}
         </nav>
         <a

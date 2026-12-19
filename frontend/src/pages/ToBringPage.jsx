@@ -41,7 +41,7 @@ export default function ToBringPage() {
       <ErrorMessage>{error}</ErrorMessage>
 
       {items !== null && items.length === 0 && (
-        <p className="m-0 max-w-prose text-stone-700">
+        <p className="panel mx-auto m-0 max-w-prose bg-snow p-6 text-center text-lg leading-relaxed text-stone-700 sm:p-8">
           Personne ne partage encore d’envie sur un jeu de votre ludothèque. Les membres qui acceptent de montrer leurs envies apparaissent ici ;
           {' '}<Link to="/compte#profil" className="font-bold text-brand-blue underline underline-offset-4">réglez le partage de vos propres envies</Link>{' '}
           dans Mon compte, ou <Link to="/ludotheque/construire" className="font-bold text-brand-blue underline underline-offset-4">complétez votre ludothèque</Link>.

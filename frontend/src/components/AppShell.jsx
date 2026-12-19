@@ -3,8 +3,9 @@ import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Footer from './Footer'
+import { edjSite } from '../legal'
 import {
-  BagIcon, CollapseIcon, DiceIcon, HelpIcon, HomeIcon, LogoutIcon, ScanIcon, SearchIcon, ShelfIcon, SparkIcon, ToolIcon, UserIcon,
+  BagIcon, CollapseIcon, DiceIcon, ExternalIcon, HelpIcon, HomeIcon, LogoutIcon, ScanIcon, SearchIcon, ShelfIcon, SparkIcon, ToolIcon, UserIcon,
 } from './icons'
 
 /* Liens du rail (bureau). Le « À quoi on joue » est la page de recommandation. */
@@ -49,6 +50,23 @@ function RailLink({ to, label, Icon, end, collapsed = false }) {
       <Icon className="shrink-0" />
       <span className={collapsed ? 'sr-only' : ''}>{label}</span>
     </NavLink>
+  )
+}
+
+/* Lien vers le site de l'association : même aspect qu'un lien du rail, s'ouvre dans un nouvel onglet. */
+function ExternalRailLink({ href, label, collapsed = false }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={collapsed ? label : undefined}
+      className={`flex min-h-12 items-center gap-3 rounded-xl border-[3px] border-transparent font-bold text-stone-700 transition-colors hover:bg-amber-200 ${collapsed ? 'justify-center px-0' : 'px-3.5'}`}
+    >
+      <ExternalIcon className="shrink-0" />
+      <span className={collapsed ? 'sr-only' : ''}>{label}</span>
+      <span className="sr-only"> (nouvel onglet)</span>
+    </a>
   )
 }
 
@@ -105,6 +123,7 @@ function SideRail({ user, onLogout, collapsed, onToggle }) {
         {MAIN_LINKS.map(link => <RailLink key={link.to} {...link} collapsed={collapsed} />)}
       </nav>
       <div className="mt-auto flex flex-col gap-3">
+        <ExternalRailLink href={edjSite.url} label="Site d’Envie de jouer" collapsed={collapsed} />
         <RailLink to="/aide" label="Aide" Icon={HelpIcon} collapsed={collapsed} />
         {/* Un animateur n'y voit que les jeux repères ; un administrateur, tout. */}
         {(user?.isAnimator || user?.isAdmin) && <RailLink to="/admin" label="Administration" Icon={ToolIcon} collapsed={collapsed} />}
@@ -181,8 +200,17 @@ function GuestShell({ children }) {
         Aller au contenu
       </a>
       <header className="flex items-center justify-between gap-3 border-b-[3px] border-ink/15 bg-paper px-4 py-3 sm:px-6 lg:px-10">
-        <Brand />
-        <Link to="/connexion" className="btn btn-secondary">Connexion</Link>
+        <span className="sm:hidden"><Brand iconOnly /></span>
+        <span className="hidden sm:block"><Brand /></span>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <a href={edjSite.url} target="_blank" rel="noopener noreferrer" className="btn gap-2 bg-snow" title="Site d’Envie de jouer">
+            <ExternalIcon aria-hidden="true" width={18} height={18} />
+            <span className="hidden sm:inline">Site d’Envie de jouer</span>
+            <span className="sr-only sm:hidden">Site d’Envie de jouer</span>
+            <span className="sr-only"> (nouvel onglet)</span>
+          </a>
+          <Link to="/connexion" className="btn btn-secondary">Connexion</Link>
+        </div>
       </header>
       <main id="contenu" className="flex-1">{children}</main>
       <Footer guest />

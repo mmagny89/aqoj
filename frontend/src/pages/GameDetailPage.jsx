@@ -329,12 +329,16 @@ function GameDetail({ id }) {
               {game.isExpansion && <span className="badge mb-1 bg-cream">Extension</span>}
               {/* Titre (et, en petit dessous, le titre d'origine s'il diffère), notes à droite. */}
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1 basis-72">
                   <h1 className="text-4xl leading-[1.05] sm:text-5xl">{displayName}</h1>
-                  {hasFrName && <p className="mt-0.5 text-sm text-stone-500"><span className="sr-only">Titre d'origine : </span>{game.nameOriginal}</p>}
-                  {game.altNames?.length > 0 && <p className="mt-0.5 text-sm text-stone-500">Aussi connu sous : {game.altNames.join(', ')}</p>}
+                  {(hasFrName || game.altNames?.length > 0) && (
+                    <p className="mt-0.5 text-sm text-stone-500">
+                      {hasFrName && <><span className="sr-only">Titre d'origine : </span>{game.nameOriginal}</>}
+                      {game.altNames?.length > 0 && <>{hasFrName ? ' ' : ''}<span className="sr-only">{hasFrName ? ', ' : ''}aussi connu sous : </span>({game.altNames.join(', ')})</>}
+                    </p>
+                  )}
                 </div>
-                <div className="flex flex-wrap items-stretch gap-2">
+                <div className="flex shrink-0 flex-wrap items-stretch gap-2">
                   {/* F30 : « Ma note », pour un membre connecté, à gauche de la note BGG (jeu possédé ou non). */}
                   {auth?.user && (
                     <GameRating key={`note-${game.id}-${game.myRating ?? 'x'}`} gameId={game.id} rating={game.myRating ?? null} source={game.myRatingSource ?? null} />
