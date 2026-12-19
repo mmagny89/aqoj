@@ -52,11 +52,12 @@ export const register = (email, password, extras = {}) =>
 export const attachMembership = (membershipNumber, membershipEmail) =>
   request('/account/membership', { method: 'POST', body: JSON.stringify({ membershipNumber, membershipEmail }) })
 
-// Dit comment on s'inscrit : { mode: 'adhesion' | 'code' | 'libre' }
+// Dit comment on s'inscrit : { mode: 'adhesion' | 'code' | 'libre', captcha: boolean }
 export const getRegistrationConfig = () => request('/auth/registration')
 
-export const login = (email, password) =>
-  request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) })
+// `altchaPayload` : preuve du widget anti-robot (absente quand la vérification est désactivée).
+export const login = (email, password, altchaPayload) =>
+  request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password, altchaPayload }) })
 
 export const getMe = () => request('/auth/me')
 
@@ -70,8 +71,8 @@ export const resendVerification = (email) =>
   request('/auth/resend-verification', { method: 'POST', body: JSON.stringify({ email }) })
 
 // Mot de passe oublié, réinitialisation et changement ; numéro d'adhérent
-export const forgotPassword = (email) =>
-  request('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) })
+export const forgotPassword = (email, altchaPayload) =>
+  request('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email, altchaPayload }) })
 export const resetPassword = (token, password) =>
   request('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, password }) })
 export const changePassword = (currentPassword, newPassword) =>

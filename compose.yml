@@ -51,6 +51,9 @@ services:
       # Jamais de valeur committee ; vides en dev, la verification repond alors « momentanement impossible ».
       EDJ_URL: ${EDJ_URL:-}
       AQOJ_PARTAGE_SECRET: ${AQOJ_PARTAGE_SECRET:-}
+      # ALTCHA (anti-robot de la connexion, de l'inscription et du mot de passe oublie) : secret de signature des
+      # defis. Vide = verification desactivee hors production ; en production, vide = tout est refuse. Jamais committe.
+      ALTCHA_HMAC_SECRET: ${ALTCHA_HMAC_SECRET:-}
       # Adresse publique du site, pour les liens des e-mails (réinitialisation du mot de passe). Jamais déduite
       # de l'en-tête Host d'une requête : un lien empoisonné mènerait ailleurs.
       PUBLIC_URL: ${PUBLIC_URL:?PUBLIC_URL manquante — adresse publique du site, par exemple https://aqoj.exemple.fr}

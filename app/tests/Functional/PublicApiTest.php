@@ -15,6 +15,17 @@ final class PublicApiTest extends ApiTestCase
         self::assertResponseIsSuccessful();
     }
 
+    public function testLeDefiAntiRobotEstPublicMaisAbsentQuandLaVerificationEstDesactivee(): void
+    {
+        $client = static::createClient();
+
+        $this->call($client, 'GET', '/api/auth/captcha');
+
+        // 404 et non 401 : la route est publique ; les tests tournent sans secret ALTCHA.
+        self::assertResponseStatusCodeSame(404);
+        self::assertFalse($this->call($client, 'GET', '/api/auth/registration')['captcha']);
+    }
+
     public function testLaRechercheSansResultatNeCasseRienQuandBggEstIndisponible(): void
     {
         $client = static::createClient();

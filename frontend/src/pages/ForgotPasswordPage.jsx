@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { forgotPassword } from '../api'
+import Captcha, { useCaptcha } from '../components/Captcha'
 import { AuthCard, ErrorMessage, Field } from '../components/forms'
 
 export default function ForgotPasswordPage() {
@@ -8,16 +9,18 @@ export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
+  const captcha = useCaptcha()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError(null)
     setLoading(true)
     try {
-      await forgotPassword(email.trim())
+      await forgotPassword(email.trim(), ...(captcha.enabled ? [captcha.payload] : []))
       setSent(true)
     } catch (err) {
       setError(err.message)
+      captcha.reset()
     } finally {
       setLoading(false)
     }
@@ -37,8 +40,9 @@ export default function ForgotPasswordPage() {
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <p className="text-stone-700">Indiquez l'adresse de votre compte : nous vous envoyons un lien pour choisir un nouveau mot de passe.</p>
           <Field label="E-mail" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Captcha captcha={captcha} />
           <ErrorMessage>{error}</ErrorMessage>
-          <button type="submit" disabled={loading || !email.trim()} className="btn btn-primary w-full">
+          <button type="submit" disabled={loading || !email.trim() || captcha.pending} className="btn btn-primary w-full">
             {loading ? 'Envoi…' : 'Envoyer le lien'}
           </button>
         </form>

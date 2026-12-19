@@ -25,5 +25,5 @@ security:
         - { path: '^/api/admin/(barcodes|videos|stats)(/|$)', roles: ROLE_ANIMATOR }
         - { path: ^/api/admin, roles: ROLE_ADMIN }
         - { path: ^/api/(catalogue|docs)(/|\.|$), roles: PUBLIC_ACCESS }
-        - { path: ^/api/(health|auth/(login|register|registration|forgot-password|reset-password|verify-email|resend-verification))$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/(health|auth/(login|register|registration|captcha|forgot-password|reset-password|verify-email|resend-verification))$, roles: PUBLIC_ACCESS }
         - { path: ^/api, roles: ROLE_USER }

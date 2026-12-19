@@ -13,6 +13,7 @@ use App\Membership\RegistrationMode;
 use App\Membership\RegistrationPolicy;
 use App\Repository\InvitationCodeRepository;
 use App\Repository\UserRepository;
+use App\Security\Captcha;
 use App\Service\AccountMailer;
 use App\Service\JwtService;
 use App\Service\UserTokens;
@@ -31,11 +32,27 @@ class AuthController extends AbstractController
 
     private const INVALID_CODE = "Code d'invitation invalide ou expiré.";
 
-    /** Dit au formulaire d'inscription par quelle voie on entre : `adhesion`, `code` ou `libre`. */
+    /**
+     * Dit au formulaire d'inscription par quelle voie on entre (`adhesion`, `code` ou `libre`) et si les trois
+     * formulaires d'accès portent le widget anti-robot (`captcha`).
+     */
     #[Route('/api/auth/registration', name: 'api_auth_registration', methods: ['GET'])]
-    public function registration(RegistrationPolicy $policy): JsonResponse
+    public function registration(RegistrationPolicy $policy, Captcha $captcha): JsonResponse
     {
-        return $this->json(['mode' => $policy->mode()->value]);
+        return $this->json(['mode' => $policy->mode()->value, 'captcha' => $captcha->isEnabled()]);
+    }
+
+    /** Défi anti-robot signé pour le widget ; chaque appel en rend un neuf. Sans secret, rien à résoudre. */
+    #[Route('/api/auth/captcha', name: 'api_auth_captcha', methods: ['GET'])]
+    public function captchaChallenge(Captcha $captcha): JsonResponse
+    {
+        if (!$captcha->isEnabled()) {
+            return $this->json(['error' => 'Vérification anti-robot désactivée.'], 404);
+        }
+        $response = $this->json($captcha->challenge());
+        $response->headers->set('Cache-Control', 'no-store');
+
+        return $response;
     }
 
     #[Route('/api/auth/register', name: 'api_auth_register', methods: ['POST'])]
@@ -49,6 +66,7 @@ class AuthController extends AbstractController
         AccountMailer $mailer,
         RegistrationPolicy $policy,
         MembershipVerifier $verifier,
+        Captcha $captcha,
     ): JsonResponse {
         $ip = $request->getClientIp() ?? 'inconnue';
         $limit = $registerLimiter->create($ip)->consume();
@@ -58,6 +76,9 @@ class AuthController extends AbstractController
 
         $data = json_decode($request->getContent(), true);
         $data = \is_array($data) ? $data : [];
+        if (!$captcha->verify($data['altchaPayload'] ?? null)) {
+            return $this->captchaFailed();
+        }
         $email = trim(strtolower((string) ($data['email'] ?? '')));
         $password = (string) ($data['password'] ?? '');
 
@@ -235,6 +256,7 @@ class AuthController extends AbstractController
         JwtService $jwt,
         RateLimiterFactoryInterface $loginLimiter,
         RateLimiterFactoryInterface $loginIpLimiter,
+        Captcha $captcha,
     ): JsonResponse {
         $data = json_decode($request->getContent(), true);
         $email = trim(strtolower($data['email'] ?? ''));
@@ -247,6 +269,11 @@ class AuthController extends AbstractController
         $limitPair = $loginLimiter->create($ip.'|'.$email)->consume();
         if (!$limit->isAccepted() || !$limitPair->isAccepted()) {
             return $this->tooManyAttempts($limitPair->isAccepted() ? $limit : $limitPair);
+        }
+
+        // Après les limiteurs : un robot refusé par le captcha consomme quand même ses essais.
+        if (!$captcha->verify(\is_array($data) ? ($data['altchaPayload'] ?? null) : null)) {
+            return $this->captchaFailed();
         }
 
         $user = $userRepository->findByEmail($email);
@@ -269,6 +296,12 @@ class AuthController extends AbstractController
             'token' => $jwt->generateToken($user),
             'user' => $user,
         ]);
+    }
+
+    /** La preuve ALTCHA manque, est périmée (5 min, un seul usage) ou refusée : le front relance le widget. */
+    private function captchaFailed(): JsonResponse
+    {
+        return $this->json(['error' => 'Vérification anti-robot échouée, réessayez.', 'code' => 'captcha_failed'], 422);
     }
 
     private function tooManyAttempts(RateLimit $limit): JsonResponse
@@ -296,6 +329,7 @@ class AuthController extends AbstractController
         UserTokens $tokens,
         AccountMailer $mailer,
         RateLimiterFactoryInterface $passwordResetLimiter,
+        Captcha $captcha,
     ): JsonResponse {
         $data = json_decode($request->getContent(), true);
         $email = trim(strtolower((string) (\is_array($data) ? ($data['email'] ?? '') : '')));
@@ -304,6 +338,10 @@ class AuthController extends AbstractController
         $byEmail = $passwordResetLimiter->create('mail-'.sha1($email))->consume();
         if (!$byAddress->isAccepted() || !$byEmail->isAccepted()) {
             return $this->tooManyAttempts($byAddress->isAccepted() ? $byEmail : $byAddress);
+        }
+
+        if (!$captcha->verify(\is_array($data) ? ($data['altchaPayload'] ?? null) : null)) {
+            return $this->captchaFailed();
         }
 
         $user = '' !== $email ? $userRepository->findByEmail($email) : null;

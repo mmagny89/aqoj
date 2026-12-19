@@ -142,7 +142,7 @@ export default function PrivacyPage() {
       <LegalSection title="Combien de temps">
         <p>
           Vos données restent tant que votre compte existe, y compris votre numéro d'adhérent et la date de fin de saison. Si vous le supprimez, elles sont effacées immédiatement et
-          définitivement. Pour limiter les tentatives abusives, votre adresse IP est retenue 15 minutes à la connexion et
+          définitivement. Pour limiter les tentatives abusives, un petit calcul anti-robot (ALTCHA) est demandé sur les pages de connexion, d'inscription et de « mot de passe oublié » : il s'effectue dans votre navigateur, sans service tiers ni cookie, et le serveur ne garde qu'une empreinte du défi pendant 5 minutes ; votre adresse IP est retenue 15 minutes à la connexion et
           une heure à l'inscription ; une vérification d'adhésion refusée garde, 10 minutes (une heure pour un même numéro), votre adresse IP et une empreinte du numéro saisi, sans l'e-mail d'adhésion ; lorsque vous cochez ou retirez des jeux de votre ludothèque, ou que vous proposez d'expliquer un jeu, le numéro de votre compte est retenu une heure pour plafonner le nombre de modifications, et un jour quand vous proposez le jeu d'un code-barres. Les jetons de confirmation et de réinitialisation sont supprimés au bout de 7 jours,
           les journaux des tâches automatiques au bout de 90 jours. Les journaux techniques du serveur (accès au site, adresse IP comprise) sont plafonnés en taille : les plus anciennes lignes
           sont écrasées au fil du trafic, et l'ensemble est supprimé à chaque mise à jour du site.
