@@ -35,13 +35,13 @@ describe('ToBringPage (F33)', () => {
     expect(screen.getByText('Souhaité par Bob et 1 autre')).toBeInTheDocument()
   })
 
-  it('F33-S10 : état vide expliqué, avec un lien vers le réglage réellement présent sur la page', async () => {
+  it('F33-S10 : état vide expliqué, avec un lien vers le réglage dans Mon compte', async () => {
     getToBring.mockResolvedValue([])
     ouvrir()
 
     const lien = await screen.findByRole('link', { name: /réglez le partage de vos propres envies/ })
-    expect(lien).toHaveAttribute('href', '#partage')
-    expect(document.getElementById('partage')).toContainElement(await screen.findByRole('checkbox', { name: 'Montrer mes envies aux autres membres' }))
+    expect(lien).toHaveAttribute('href', '/compte#profil')
+    expect(screen.queryByRole('checkbox')).toBeNull()
   })
 
   it('F33-S10 : invite à partager (sans l’exiger) quand le réglage est coupé', async () => {
@@ -49,14 +49,15 @@ describe('ToBringPage (F33)', () => {
     getWishSharing.mockResolvedValue({ enabled: false, displayName: null })
     ouvrir()
 
-    expect(await screen.findByText(/ce n’est pas obligatoire/)).toBeInTheDocument()
+    expect(await screen.findByText(/ne sont pas montrées aux autres membres/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Régler dans Mon compte' })).toHaveAttribute('href', '/compte#profil')
   })
 
-  it('F33-S10 : aucune invitation quand je partage déjà', async () => {
+  it('F33-S10 : quand je partage déjà, une ligne d’état avec mon nom', async () => {
     getToBring.mockResolvedValue([])
     ouvrir()
 
-    await screen.findByRole('checkbox', { name: 'Montrer mes envies aux autres membres' })
-    expect(screen.queryByText(/ce n’est pas obligatoire/)).toBeNull()
+    expect(await screen.findByText(/sous le nom « Moi »/)).toBeInTheDocument()
+    expect(screen.queryByText(/ne sont pas montrées/)).toBeNull()
   })
 })

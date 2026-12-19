@@ -18,7 +18,6 @@ export default function ToBringPage() {
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
   // Réglage de partage de l'appelant, rapporté par le composant : sert à la phrase d'invitation.
-  const [sharing, setSharing] = useState(null)
 
   useEffect(() => {
     let cancelled = false
@@ -39,8 +38,8 @@ export default function ToBringPage() {
       {items !== null && items.length === 0 && (
         <p className="m-0 max-w-prose text-stone-700">
           Personne ne partage encore d’envie sur un jeu de votre ludothèque. Les membres qui acceptent de montrer leurs envies apparaissent ici ;
-          {' '}<a href="#partage" className="font-bold text-brand-blue underline underline-offset-4">réglez le partage de vos propres envies</a>{' '}
-          plus bas, ou <Link to="/ludotheque/construire" className="font-bold text-brand-blue underline underline-offset-4">complétez votre ludothèque</Link>.
+          {' '}<Link to="/compte#profil" className="font-bold text-brand-blue underline underline-offset-4">réglez le partage de vos propres envies</Link>{' '}
+          dans Mon compte, ou <Link to="/ludotheque/construire" className="font-bold text-brand-blue underline underline-offset-4">complétez votre ludothèque</Link>.
         </p>
       )}
 
@@ -55,13 +54,7 @@ export default function ToBringPage() {
         </ul>
       )}
 
-      <section id="partage" aria-labelledby="partage-titre" className="max-w-2xl">
-        <h2 id="partage-titre" className="mb-2 text-2xl">Mes envies</h2>
-        {sharing === false && (
-          <p className="mt-0 text-stone-700">Vous ne montrez pas vos envies : les autres membres ne voient pas ce que vous aimeriez jouer. Libre à vous de le faire, ce n’est pas obligatoire.</p>
-        )}
-        <WishSharing onChange={setSharing} />
-      </section>
+      <WishSharing compact />
     </div>
   )
 }
