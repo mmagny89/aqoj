@@ -174,6 +174,59 @@ final class VideosDisplayTest extends ApiTestCase
         self::assertSame('pending', $this->row($id)['match_status']);
     }
 
+    // Une vidéo peut expliquer plusieurs jeux : chaque fiche l'expose, la file manuelle les liste, chaque lien se retire seul
+    public function testUneVideoPeutServirPlusieursJeux(): void
+    {
+        $client = static::createClient();
+        $admin = $this->admin($client);
+        $a = $this->jeu('Zzd Multi A');
+        $b = $this->jeu('Zzd Multi B');
+        $video = $this->video('zd-multi', 'Ludochrono - Zzd Multi A et B');
+
+        $this->call($client, 'POST', "/api/admin/videos/$video/attach", ['gameId' => $a], $admin);
+        $this->call($client, 'POST', "/api/admin/videos/$video/attach", ['gameId' => $b], $admin);
+        self::assertResponseStatusCodeSame(200);
+
+        foreach ([$a, $b] as $jeu) {
+            self::assertSame('zd-multi', $this->call($client, 'GET', "/api/games/$jeu", token: $admin)['ruleVideo']['youtubeId']);
+        }
+        $file = $this->call($client, 'GET', '/api/admin/videos?tab=manual&q=multi', token: $admin);
+        self::assertSame(1, $file['manualTotal']);
+        self::assertSame([$a, $b], array_column($file['manual'][0]['games'], 'id'));
+
+        // Un autre jeu qui a déjà cette vidéo ne la perd pas : on retire seulement le lien demandé.
+        $this->call($client, 'POST', "/api/admin/videos/$video/detach", ['gameId' => $a], $admin);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame($b, (int) $this->row($video)['game_id']);
+        self::assertSame('manual', $this->row($video)['match_status']);
+        self::assertNull($this->call($client, 'GET', "/api/games/$a", token: $admin)['ruleVideo']);
+
+        $this->call($client, 'POST', "/api/admin/videos/$video/detach", ['gameId' => $b], $admin);
+        self::assertSame('detached', $this->row($video)['match_status']);
+        self::assertNull($this->row($video)['game_id']);
+    }
+
+    // Remplacer la vidéo d'un jeu retire ce seul jeu à l'ancienne, qui garde les autres
+    public function testRemplacerNeRetireQueCeJeuALAncienneVideo(): void
+    {
+        $client = static::createClient();
+        $admin = $this->admin($client);
+        $a = $this->jeu('Zzd Garde A');
+        $b = $this->jeu('Zzd Garde B');
+        $ancienne = $this->video('zd-garde1', 'Ludochrono - Zzd Garde');
+        $neuve = $this->video('zd-garde2', 'Ludochrono - Zzd Garde bis');
+        $this->call($client, 'POST', "/api/admin/videos/$ancienne/attach", ['gameId' => $a], $admin);
+        $this->call($client, 'POST', "/api/admin/videos/$ancienne/attach", ['gameId' => $b], $admin);
+
+        $this->call($client, 'POST', "/api/admin/videos/$neuve/attach", ['gameId' => $a], $admin);
+        self::assertResponseStatusCodeSame(409);
+        $this->call($client, 'POST', "/api/admin/videos/$neuve/attach", ['gameId' => $a, 'replace' => true], $admin);
+        self::assertResponseStatusCodeSame(200);
+
+        self::assertSame('zd-garde2', $this->call($client, 'GET', "/api/games/$a", token: $admin)['ruleVideo']['youtubeId']);
+        self::assertSame('zd-garde1', $this->call($client, 'GET', "/api/games/$b", token: $admin)['ruleVideo']['youtubeId']);
+    }
+
     // F17-S06 : l'admin voit la vidéo en attente avec ses candidats, la rattache (manual), elle apparaît sur la fiche
     public function testAdminRattacheUnePending(): void
     {
